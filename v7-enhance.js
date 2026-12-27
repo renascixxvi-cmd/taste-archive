@@ -109,27 +109,7 @@
       const formCls = cat === "fashion" ? resolveFashionForm(item) : (item.form || "");
       return `<div class="item ${cat}${formCls ? " " + formCls : ""}" data-i="${i}" style="--hvar:1">${shelfItemHTML(item, i, cat)}</div>`;
     }).join("");
-    if (cat === "fashion" && window.Fashion3D) {
-      shelfFashionViewers = shelfItems.map(() => null);
-      rackSpin = shelfItems.map(() => ({ rotY: 0, velY: 0, targetRotY: null, dragging: false }));
-      const flipBtn = document.getElementById("rackFlipBtn");
-      if (flipBtn) flipBtn.textContent = "뒷면 보기";
-      let nextViewer = 0;
-      const makeNextViewer = () => {
-        if (buildToken !== shelfBuildToken || shelfEl.hidden) return;
-        while (nextViewer < shelfItems.length) {
-          const idx = nextViewer++;
-          const row = trackEl.children[idx];
-          const cv = row && row.querySelector(".garment-3d-canvas");
-          const item = shelfItems[idx];
-          if (!cv || !item) continue;
-          shelfFashionViewers[idx] = window.Fashion3D.createViewer(cv, Object.assign({}, item, { form: resolveFashionForm(item) }));
-          if (nextViewer < shelfItems.length) setTimeout(makeNextViewer, 60);
-          return;
-        }
-      };
-      setTimeout(makeNextViewer, 140);
-    }
+    if (cat === "fashion") setupFashionPool(buildToken); // v8: pooled WebGL viewers (max 5 contexts)
     refreshEmptyAndCount(cat, shelfItems.length, all.length);
     layoutShelf();
     startPhysics();

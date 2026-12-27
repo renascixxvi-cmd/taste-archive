@@ -531,9 +531,14 @@
     next.setAttribute("aria-label", "다음 영화"); next.textContent = "›"; next.hidden = true;
     const count = document.createElement("span");
     count.id = "filmNavCount"; count.className = "film-nav-count"; count.hidden = true;
-    detailEl.appendChild(prev);
-    detailEl.appendChild(count);
-    detailEl.appendChild(next);
+    // v8: one transparent layer holds ‹ · count · › so compact landscape can tuck the whole
+    // strip into a single bottom-centre bar (`‹ 5 / 30 ›`) that can never collide with the chrome.
+    const navBar = document.createElement("div");
+    navBar.id = "filmNavBar"; navBar.className = "film-navbar";
+    navBar.appendChild(prev);
+    navBar.appendChild(count);
+    navBar.appendChild(next);
+    detailEl.appendChild(navBar);
 
     const info = $("#detailInfo");
     const craft = document.createElement("div");
@@ -579,7 +584,7 @@
       if (target) switchToFilm(target);
     });
 
-    detailRefs = { prev, next, count, craft, similar, row: similar.querySelector("#fsRow"), info, synMore };
+    detailRefs = { prev, next, count, navBar, craft, similar, row: similar.querySelector("#fsRow"), info, synMore };
     return detailRefs;
   }
   function updateNav(idx) {
@@ -603,6 +608,7 @@
     lastDetailItem = isFilm ? item : null;
     if (!isFilm) {
       refs.prev.hidden = true; refs.next.hidden = true; refs.count.hidden = true;
+      if (refs.navBar) refs.navBar.hidden = true;
       refs.craft.hidden = true; refs.similar.hidden = true;
       refs.synMore.hidden = true;
       const dSyn = $("#dSynopsis");
@@ -633,6 +639,7 @@
     const infoEl = $("#detailInfo");
     if (infoEl) infoEl.scrollTop = 0; // each film starts from the top of its info column
     refs.prev.hidden = false; refs.next.hidden = false; refs.count.hidden = false;
+    if (refs.navBar) refs.navBar.hidden = false;
     refs.craft.hidden = false; refs.similar.hidden = false;
     renderCraft(item);
     renderSimilar(item);

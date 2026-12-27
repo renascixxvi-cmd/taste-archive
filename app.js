@@ -459,7 +459,13 @@ function backToRoom() {
   setTimeout(() => { if (token === navToken) roomEl.classList.remove("returning"); }, REDUCED ? 60 : 880);
   startRoomAtmosphere();
   shelfEl.classList.remove("shelf-in", "entering", "receded");
-  setTimeout(() => { if (token === navToken) shelfEl.hidden = true; }, REDUCED ? 40 : 620);
+  setTimeout(() => {
+    if (token !== navToken) return;
+    shelfEl.hidden = true;
+    // release the rack's pooled WebGL contexts once the shelf is fully gone (room / other rooms
+    // stay well inside the browser's context budget)
+    if (currentCat === "fashion") destroyShelfFashionViewers();
+  }, REDUCED ? 40 : 620);
   wakeChrome();
 }
 
@@ -496,10 +502,103 @@ function furnitureModelHTML(form) {
 let shelfFashionViewers = [];
 let rackSpin = [];
 let shelfBuildToken = 0;
+/* v8: browsers cap live WebGL contexts (~16 on Chromium/Android). A rack of 17 garments
+   used to open 17 contexts, so the oldest ones — the first coats on the rack — were
+   silently dropped and rendered blank. The shelf now keeps a small pool of viewers and
+   rebinds them to the garments around the centre: never more than RANGE*2+1 contexts. */
+const FASHION_POOL_RANGE = 2; // centre ±2 → 5 viewers
+let fashionPool = [];
 function destroyShelfFashionViewers() {
   for (const v of shelfFashionViewers) if (v) v.destroy();
   shelfFashionViewers = [];
+  for (const slot of fashionPool) if (slot && slot.viewer) slot.viewer.destroy();
+  fashionPool = [];
   rackSpin = [];
+}
+function unbindFashionSlot(slot) {
+  if (!slot || slot.idx < 0) return;
+  const row = trackEl.children[slot.idx];
+  if (slot.cv.parentNode) slot.cv.parentNode.removeChild(slot.cv);
+  slot.cv.classList.remove("ready");
+  if (row) {
+    const wrap = row.querySelector(".garment-wrap");
+    const fb = wrap && wrap.querySelector(".garment-fallback");
+    if (wrap && row._garmentCanvas) {
+      if (fb) wrap.insertBefore(row._garmentCanvas, fb); else wrap.appendChild(row._garmentCanvas);
+    }
+  }
+  if (shelfFashionViewers[slot.idx] === slot.viewer) shelfFashionViewers[slot.idx] = null;
+  slot.idx = -1;
+}
+function bindFashionSlot(slot, idx) {
+  const row = trackEl.children[idx];
+  const item = shelfItems[idx];
+  if (!row || !item) return;
+  const wrap = row.querySelector(".garment-wrap");
+  if (!wrap) return;
+  if (row._garmentCanvas && row._garmentCanvas.parentNode) row._garmentCanvas.parentNode.removeChild(row._garmentCanvas);
+  const fb = wrap.querySelector(".garment-fallback");
+  if (fb) wrap.insertBefore(slot.cv, fb); else wrap.appendChild(slot.cv);
+  slot.idx = idx;
+  slot.cv.classList.remove("ready");
+  slot.viewer.setItem({ ...item, form: resolveFashionForm(item) });
+  shelfFashionViewers[idx] = slot.viewer;
+}
+function assignFashionPool(ci) {
+  if (currentCat !== "fashion" || !fashionPool.length) return;
+  const n = shelfItems.length;
+  if (!n) return;
+  const center = Math.max(0, Math.min(n - 1, Math.round(ci || 0)));
+  const want = [];
+  for (let d = -FASHION_POOL_RANGE; d <= FASHION_POOL_RANGE; d++) {
+    const i = center + d;
+    if (i >= 0 && i < n) want.push(i);
+  }
+  for (const slot of fashionPool) {
+    if (slot.idx >= 0 && want.indexOf(slot.idx) < 0) unbindFashionSlot(slot);
+  }
+  for (const i of want) {
+    if (shelfFashionViewers[i]) continue;
+    const slot = fashionPool.find((s) => s.idx < 0);
+    if (!slot) break;
+    bindFashionSlot(slot, i);
+  }
+}
+function setupFashionPool(buildToken) {
+  // called right after the rack rows are in the DOM (buildShelf · FILTER rebuild)
+  rackSpin = shelfItems.map(() => ({ rotY: 0, velY: 0, targetRotY: null, dragging: false }));
+  shelfFashionViewers = shelfItems.map(() => null);
+  fashionPool = [];
+  const n = shelfItems.length;
+  if (!n || !window.Fashion3D) return;
+  for (let i = 0; i < trackEl.children.length; i++) {
+    const row = trackEl.children[i];
+    row._garmentCanvas = row.querySelector(".garment-3d-canvas");
+  }
+  const flipBtn = $("#rackFlipBtn");
+  if (flipBtn) flipBtn.textContent = "뒷면 보기";
+  const poolSize = Math.min(n, FASHION_POOL_RANGE * 2 + 1);
+  let made = 0;
+  // Create the pool one per tick so shader setup never blocks the room→shelf breath on
+  // mobile GPUs (the 2D cutout fallbacks cover the gap).
+  const makeNext = () => {
+    if (buildToken !== shelfBuildToken || shelfEl.hidden) return;
+    while (made < poolSize) {
+      const cv = document.createElement("canvas");
+      cv.className = "garment-3d-canvas";
+      cv.setAttribute("aria-hidden", "true");
+      const viewer = window.Fashion3D.createViewer(cv, null);
+      if (!viewer) return; // WebGL unavailable — the 2D cutouts stay on screen
+      fashionPool.push({ cv, viewer, idx: -1 });
+      made++;
+      if (made < poolSize) { setTimeout(makeNext, 60); return; }
+      break;
+    }
+    assignFashionPool(Math.round(pos));
+    // warm the remaining meshes quietly so a fast swipe never waits on geometry
+    if (window.Fashion3D.prewarm) window.Fashion3D.prewarm(shelfItems.map((it) => ({ ...it, form: resolveFashionForm(it) })));
+  };
+  setTimeout(makeNext, 360);
 }
 const KNOWN_FASHION_FORMS = new Set([
   "outer", "top", "bottom", "bag", "cap", "shoes",
@@ -585,7 +684,17 @@ function shelfItemHTML(item, i, cat) {
       <div class="bk-bottom" aria-hidden="true"></div>
       ${face}`;
   }
-  if (cat === "furniture") return `${furnitureModelHTML(item.form || "chair")}<div class="shade model-shade"></div>`;
+  if (cat === "furniture") {
+    // v8: real 3D chair cutouts (Chair No. 2 · S-Chair · 45 Chair · B4) on the shelf; the
+    // procedural CSS piece stays only for example rows that have no local cutout.
+    const cut = item.frontImageUrl || (item.metadata && item.metadata.model_url ? item.imageUrl : "") || "";
+    if (cut) {
+      const alt = item.imageUrl && item.imageUrl !== cut ? item.imageUrl : "";
+      const errAttr = alt ? ` data-alt="${escapeHtml(alt)}" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.removeAttribute('data-alt');}else{this.classList.add('is-broken');}"` : ` onerror="this.classList.add('is-broken')"`;
+      return `<div class="furn-cutout"><img src="${escapeHtml(cut)}" alt="" decoding="async" draggable="false"${errAttr}></div><div class="shade model-shade"></div>`;
+    }
+    return `${furnitureModelHTML(item.form || "chair")}<div class="shade model-shade"></div>`;
+  }
   if (cat === "fashion") return `${garmentHTML(item)}<div class="shade model-shade"></div>`;
   return `
     <div class="spine l" ${item.imageUrl ? `style="background-image:url('${item.imageUrl}')"` : ""}></div><div class="spine r" ${item.imageUrl ? `style="background-image:url('${item.imageUrl}')"` : ""}></div>${face}`;
@@ -828,30 +937,7 @@ function buildShelf(cat, amp = 1) {
       ${shelfItemHTML(item, i, cat)}
     </div>`;
   }).join("");
-  if (cat === "fashion" && window.Fashion3D) {
-    // Create the WebGL garment viewers one per tick so shader setup never blocks the
-    // room→shelf transition on mobile GPUs (fallback cutouts show until each canvas is ready).
-    shelfFashionViewers = shelfItems.map(() => null);
-    rackSpin = shelfItems.map(() => ({ rotY: 0, velY: 0, targetRotY: null, dragging: false }));
-    const flipBtn = $("#rackFlipBtn");
-    if (flipBtn) flipBtn.textContent = "뒷면 보기";
-    let nextViewer = 0;
-    const makeNextViewer = () => {
-      if (buildToken !== shelfBuildToken || shelfEl.hidden) return;
-      while (nextViewer < shelfItems.length) {
-        const idx = nextViewer++;
-        const row = trackEl.children[idx];
-        const cv = row && row.querySelector(".garment-3d-canvas");
-        const item = shelfItems[idx];
-        if (!cv || !item) continue;
-        shelfFashionViewers[idx] = window.Fashion3D.createViewer(cv, { ...item, form: resolveFashionForm(item) });
-        if (nextViewer < shelfItems.length) setTimeout(makeNextViewer, 60);
-        return;
-      }
-    };
-    // start after the room→shelf breath has fully landed (fallback cutouts cover the gap)
-    setTimeout(makeNextViewer, 360);
-  }
+  if (cat === "fashion") setupFashionPool(buildToken);
   const isYears = cat === "book" && bookViewMode === "years";
   shelfEl.classList.toggle("year-view", isYears);
   const ys = $("#bookYearShelf");
@@ -891,6 +977,9 @@ function syncStageSize() {
   // cap out on desktop so the rail composition stays centered
   const unit = Math.min(st.clientHeight, st.clientWidth * 0.72, 760);
   document.documentElement.style.setProperty("--fashion-unit", unit + "px");
+  // v8: short landscape stage (915×412 phone, ~690×380 fullscreen, or the CSS-rotated 412×915 view)
+  // → compact two-column detail layout and a bottom-centre film nav bar (see v7-enhance.css · Taste v8)
+  document.body.classList.toggle("compact-landscape", st.clientWidth > st.clientHeight && st.clientHeight <= 560);
 }
 
 /* ---------------- responsive room layout: in-scene pills vs. bottom dock ----------------
@@ -1094,6 +1183,7 @@ function syncRoomLayout() {
 
 function layoutShelf() {
   syncStageSize();
+  if (currentCat === "fashion" && fashionPool.length) assignFashionPool(Math.round(pos));
   const els = trackEl.children;
   const spacing = shelfSpacing();
   const stageH = $("#stage").clientHeight || 390;

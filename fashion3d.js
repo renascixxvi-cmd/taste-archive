@@ -680,8 +680,14 @@
     return tex;
   }
 
-  /* ---- Individual 3D Garment Viewport Instance ---- */
-  function createViewer(canvas, item) {
+  /* ---- 3D Garment Viewport Instance (reusable: setItem swaps the garment inside one context) ----
+     A WebGL context is expensive and browsers cap how many can be alive at once (~16 on
+     Chromium / Android; the oldest is silently dropped past the cap, which used to blank
+     the first coats on the rack). The shelf therefore keeps a small pool of viewers and
+     rebinds them to whichever garments are on screen, so the count never grows with the
+     wardrobe. If a context is lost anyway, the 2D cutout fallback takes over (never blank)
+     and the garment is re-uploaded when the context is restored. */
+  function createViewer(canvas, initialItem) {
     const gl = canvas.getContext("webgl", {
       alpha: true,
       antialias: true,
@@ -690,59 +696,69 @@
     });
     if (!gl) return null;
 
-    const extUint = gl.getExtension("OES_element_index_uint");
-    const gProg = createProgram(gl, GARMENT_VS, GARMENT_FS);
-    const hProg = createProgram(gl, HANGER_VS, HANGER_FS);
-    if (!gProg || !hProg) return null;
-
-    const spec = getSpec(item.form);
     const state = {
       gl,
       canvas,
-      spec,
+      spec: getSpec((initialItem && initialItem.form) || "top"),
       ready: false,
       destroyed: false,
+      lost: false,
       rotY: 0,
       rotX: 0,
       rotZ: 0,
       shade: 0,
-      gProg,
-      hProg,
+      gProg: null,
+      hProg: null,
       gVbo: null,
       gIbo: null,
       gCount: 0,
-      gIdxType: extUint ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT,
+      gIdxType: gl.UNSIGNED_SHORT,
       hVbo: null,
       hIbo: null,
       hCount: 0,
       frontTex: null,
       backTex: null,
       texel: [1 / 512, 1 / 512],
+      item: null,
+      itemKey: null,
+      loadToken: 0,
     };
+    let extUint = null;
+    let gLoc = null;
+    let hLoc = null;
 
-    const gLoc = {
-      aPos: gl.getAttribLocation(gProg, "aPos"),
-      aNorm: gl.getAttribLocation(gProg, "aNorm"),
-      aUv: gl.getAttribLocation(gProg, "aUv"),
-      aSide: gl.getAttribLocation(gProg, "aSide"),
-      uMVP: gl.getUniformLocation(gProg, "uMVP"),
-      uModel: gl.getUniformLocation(gProg, "uModel"),
-      uFrontTex: gl.getUniformLocation(gProg, "uFrontTex"),
-      uBackTex: gl.getUniformLocation(gProg, "uBackTex"),
-      uTexel: gl.getUniformLocation(gProg, "uTexel"),
-      uBump: gl.getUniformLocation(gProg, "uBump"),
-      uSheen: gl.getUniformLocation(gProg, "uSheen"),
-      uShade: gl.getUniformLocation(gProg, "uShade"),
-      uCloth: gl.getUniformLocation(gProg, "uCloth"),
-    };
-    const hLoc = {
-      aPos: gl.getAttribLocation(hProg, "aPos"),
-      aNorm: gl.getAttribLocation(hProg, "aNorm"),
-      aMat: gl.getAttribLocation(hProg, "aMat"),
-      uMVP: gl.getUniformLocation(hProg, "uMVP"),
-      uModel: gl.getUniformLocation(hProg, "uModel"),
-      uShade: gl.getUniformLocation(hProg, "uShade"),
-    };
+    function initGL() {
+      extUint = gl.getExtension("OES_element_index_uint");
+      state.gIdxType = extUint ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT;
+      state.gProg = createProgram(gl, GARMENT_VS, GARMENT_FS);
+      state.hProg = createProgram(gl, HANGER_VS, HANGER_FS);
+      if (!state.gProg || !state.hProg) return false;
+      gLoc = {
+        aPos: gl.getAttribLocation(state.gProg, "aPos"),
+        aNorm: gl.getAttribLocation(state.gProg, "aNorm"),
+        aUv: gl.getAttribLocation(state.gProg, "aUv"),
+        aSide: gl.getAttribLocation(state.gProg, "aSide"),
+        uMVP: gl.getUniformLocation(state.gProg, "uMVP"),
+        uModel: gl.getUniformLocation(state.gProg, "uModel"),
+        uFrontTex: gl.getUniformLocation(state.gProg, "uFrontTex"),
+        uBackTex: gl.getUniformLocation(state.gProg, "uBackTex"),
+        uTexel: gl.getUniformLocation(state.gProg, "uTexel"),
+        uBump: gl.getUniformLocation(state.gProg, "uBump"),
+        uSheen: gl.getUniformLocation(state.gProg, "uSheen"),
+        uShade: gl.getUniformLocation(state.gProg, "uShade"),
+        uCloth: gl.getUniformLocation(state.gProg, "uCloth"),
+      };
+      hLoc = {
+        aPos: gl.getAttribLocation(state.hProg, "aPos"),
+        aNorm: gl.getAttribLocation(state.hProg, "aNorm"),
+        aMat: gl.getAttribLocation(state.hProg, "aMat"),
+        uMVP: gl.getUniformLocation(state.hProg, "uMVP"),
+        uModel: gl.getUniformLocation(state.hProg, "uModel"),
+        uShade: gl.getUniformLocation(state.hProg, "uShade"),
+      };
+      return true;
+    }
+    if (!initGL()) return null;
 
     function resizeIfNeeded() {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -756,7 +772,7 @@
     }
 
     function render(rotYDeg, rotXDeg, rotZDeg, shade, cloth) {
-      if (state.destroyed || !state.ready) return;
+      if (state.destroyed || state.lost || !state.ready) return;
       state.rotY = rotYDeg;
       state.rotX = rotXDeg;
       state.rotZ = rotZDeg;
@@ -787,10 +803,11 @@
       model = mat4Mul(model, mat4RotY(ry));
 
       const mvp = mat4Mul(proj, mat4Mul(view, model));
+      const spec = state.spec;
 
       // 1. Draw minimalist twin line-clips & suspension wires
       gl.disable(gl.CULL_FACE);
-      gl.useProgram(hProg);
+      gl.useProgram(state.hProg);
       gl.bindBuffer(gl.ARRAY_BUFFER, state.hVbo);
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, state.hIbo);
       gl.enableVertexAttribArray(hLoc.aPos);
@@ -807,7 +824,7 @@
       // 2. Draw 3D Garment with hanging-on-a-line cloth dynamics
       gl.enable(gl.CULL_FACE);
       gl.cullFace(gl.BACK);
-      gl.useProgram(gProg);
+      gl.useProgram(state.gProg);
       gl.bindBuffer(gl.ARRAY_BUFFER, state.gVbo);
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, state.gIbo);
       gl.enableVertexAttribArray(gLoc.aPos);
@@ -837,25 +854,53 @@
       gl.drawElements(gl.TRIANGLES, state.gCount, state.gIdxType, 0);
     }
 
-    function destroy() {
-      state.destroyed = true;
-      if (state.gVbo) gl.deleteBuffer(state.gVbo);
-      if (state.gIbo) gl.deleteBuffer(state.gIbo);
-      if (state.hVbo) gl.deleteBuffer(state.hVbo);
-      if (state.hIbo) gl.deleteBuffer(state.hIbo);
-      if (state.frontTex) gl.deleteTexture(state.frontTex);
-      if (state.backTex && state.backTex !== state.frontTex) gl.deleteTexture(state.backTex);
+    function releaseItem() {
+      try {
+        if (state.gVbo) gl.deleteBuffer(state.gVbo);
+        if (state.gIbo) gl.deleteBuffer(state.gIbo);
+        if (state.hVbo) gl.deleteBuffer(state.hVbo);
+        if (state.hIbo) gl.deleteBuffer(state.hIbo);
+        if (state.frontTex) gl.deleteTexture(state.frontTex);
+        if (state.backTex && state.backTex !== state.frontTex) gl.deleteTexture(state.backTex);
+      } catch (e) {}
+      state.gVbo = state.gIbo = state.hVbo = state.hIbo = null;
+      state.frontTex = state.backTex = null;
+      state.gCount = 0;
+      state.hCount = 0;
     }
 
-    // Load 2D front + back cutouts and build 3D mesh. If the cutout fails, retry the product
-    // photo (and raw image) so the shelf never ends up as a blank card.
-    const md = (item && item.metadata) || {};
-    const frontUrl = item.frontImageUrl || item.imageUrl;
-    const backUrl = item.backImageUrl || frontUrl;
-    const frontCandidates = [frontUrl, item.imageUrl, md.raw_image_url];
-    const backCandidates = [item.backImageUrl, frontUrl, item.imageUrl];
-    Promise.all([loadFirst(frontCandidates), loadFirst(backCandidates)]).then(([fImg, bImg]) => {
-      if (state.destroyed || !fImg) return;
+    function destroy() {
+      if (state.destroyed) return;
+      state.destroyed = true;
+      state.loadToken++;
+      state.ready = false;
+      canvas.classList.remove("ready");
+      try {
+        releaseItem();
+        if (state.gProg) gl.deleteProgram(state.gProg);
+        if (state.hProg) gl.deleteProgram(state.hProg);
+        // hand the context back immediately — otherwise a few shelf visits would exhaust
+        // the browser's WebGL context budget and blank the first garments on the rack
+        const lose = gl.getExtension("WEBGL_lose_context");
+        if (lose) lose.loseContext();
+      } catch (e) {}
+    }
+
+    // Load 2D front + back cutouts. If the cutout fails, retry the product photo (and raw
+    // image) so the shelf never ends up as a blank card.
+    function loadItemImages(item) {
+      const md = (item && item.metadata) || {};
+      const frontUrl = item.frontImageUrl || item.imageUrl;
+      const backUrl = item.backImageUrl || frontUrl;
+      const frontCandidates = [frontUrl, item.imageUrl, md.raw_image_url];
+      const backCandidates = [item.backImageUrl, frontUrl, item.imageUrl];
+      return Promise.all([loadFirst(frontCandidates), loadFirst(backCandidates)]);
+    }
+
+    function uploadItem(item, fImg, bImg) {
+      const spec = getSpec(item.form);
+      const frontUrl = item.frontImageUrl || item.imageUrl;
+      const backUrl = item.backImageUrl || frontUrl;
       const cacheKey = `${item.form || "def"}|${frontUrl}|${backUrl}`;
       let geom = MESH_CACHE.get(cacheKey);
       if (!geom) {
@@ -865,6 +910,8 @@
         MESH_CACHE.set(cacheKey, geom);
       }
 
+      releaseItem();
+      state.spec = spec;
       state.frontTex = createTexture(gl, fImg);
       state.backTex = bImg && bImg !== fImg ? createTexture(gl, bImg) : state.frontTex;
       state.texel = [1 / (fImg.naturalWidth || 512), 1 / (fImg.naturalHeight || 512)];
@@ -891,10 +938,98 @@
       state.ready = true;
       canvas.classList.add("ready");
       render(state.rotY, state.rotX, state.rotZ, state.shade);
+    }
+
+    /* Bind a garment to this viewer. The canvas stays `ready`-less (2D cutout visible) until
+       the mesh + textures are on the GPU. Same item again is a no-op. */
+    function setItem(item) {
+      if (state.destroyed) return;
+      if (!item) {
+        state.item = null; state.itemKey = null; state.ready = false;
+        state.loadToken++; canvas.classList.remove("ready");
+        return;
+      }
+      const key = `${item.id != null ? item.id : ""}|${item.form || ""}|${item.frontImageUrl || item.imageUrl || ""}|${item.backImageUrl || ""}`;
+      if (key === state.itemKey) return;
+      state.item = item;
+      state.itemKey = key;
+      state.ready = false;
+      canvas.classList.remove("ready");
+      const token = ++state.loadToken;
+      loadItemImages(item).then(([fImg, bImg]) => {
+        if (state.destroyed || token !== state.loadToken || state.lost || !fImg) return;
+        try { uploadItem(item, fImg, bImg); } catch (e) { console.warn("Fashion3D upload failed:", e); }
+      });
+    }
+
+    canvas.addEventListener("webglcontextlost", (e) => {
+      if (state.destroyed) return;
+      e.preventDefault();
+      state.lost = true;
+      state.ready = false;
+      state.gVbo = state.gIbo = state.hVbo = state.hIbo = null;
+      state.frontTex = state.backTex = null;
+      state.gCount = 0;
+      state.hCount = 0;
+      canvas.classList.remove("ready"); // 2D cutout fallback covers the loss, never a blank card
+    });
+    canvas.addEventListener("webglcontextrestored", () => {
+      if (state.destroyed) return;
+      state.lost = false;
+      if (!initGL()) return;
+      const item = state.item;
+      if (!item) return;
+      const token = ++state.loadToken;
+      loadItemImages(item).then(([fImg, bImg]) => {
+        if (state.destroyed || token !== state.loadToken || state.lost || !fImg) return;
+        try { uploadItem(item, fImg, bImg); } catch (e) {}
+      });
     });
 
-    return { render, destroy, get ready() { return state.ready; } };
+    if (initialItem) setItem(initialItem);
+
+    return {
+      render,
+      setItem,
+      destroy,
+      get ready() { return state.ready; },
+      get lost() { return state.lost; },
+    };
   }
 
-  window.Fashion3D = { createViewer };
+  /* Pre-build garment geometry + hanger mesh for items that have not been on screen yet
+     (the image is already in the HTTP cache via the 2D cutout <img>). One item per tick,
+     so the first time a garment reaches the centre its mesh is already cached and binding
+     the pooled viewer is just a texture upload. */
+  function prewarm(items) {
+    const list = (items || []).slice();
+    let k = 0;
+    const step = () => {
+      while (k < list.length) {
+        const item = list[k++];
+        if (!item) continue;
+        const spec = getSpec(item.form);
+        const md = item.metadata || {};
+        const frontUrl = item.frontImageUrl || item.imageUrl;
+        const backUrl = item.backImageUrl || frontUrl;
+        const key = `${item.form || "def"}|${frontUrl}|${backUrl}`;
+        if (MESH_CACHE.has(key)) continue;
+        const frontCandidates = [frontUrl, item.imageUrl, md.raw_image_url];
+        const backCandidates = [item.backImageUrl, frontUrl, item.imageUrl];
+        Promise.all([loadFirst(frontCandidates), loadFirst(backCandidates)]).then(([fImg, bImg]) => {
+          if (fImg && !MESH_CACHE.has(key)) {
+            try {
+              const gMesh = buildGarmentGeometry(fImg, bImg, spec);
+              MESH_CACHE.set(key, { gMesh, hMesh: buildHangerGeometry(spec, gMesh.halfW) });
+            } catch (e) {}
+          }
+          setTimeout(step, 60);
+        });
+        return;
+      }
+    };
+    setTimeout(step, 80);
+  }
+
+  window.Fashion3D = { createViewer, prewarm };
 })();
