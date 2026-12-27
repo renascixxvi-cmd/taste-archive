@@ -281,12 +281,14 @@ function decorateRoom() {
    lamp glows) while the camera dollies in, then shelf items arrive with
    per-category physics. */
 const ENTRY = {
-  // dur/stagger in ms; roomMs = full object transition breath before room is put away (~0.88–0.92s)
-  book:      { dur: 880, stagger: 50, roomMs: 900 },
-  music:     { dur: 800, stagger: 54, roomMs: 900 },
-  film:      { dur: 960, stagger: 44, roomMs: 920 },
-  fashion:   { dur: 920, stagger: 60, roomMs: 920 },
-  furniture: { dur: 960, stagger: 60, roomMs: 920 }
+  // dur/stagger in ms; roomMs = full object transition breath before room is put away (taste-v4: 1.15–1.2s)
+  // — mirrored by the .tm-* CSS keyframe durations in styles.css (book 1.18s · film 1.2s · music 1.15s ·
+  //   fashion 1.18s [veils .68s + hangers .78s] · furniture 1.15s)
+  book:      { dur: 880, stagger: 50, roomMs: 1180 },
+  music:     { dur: 800, stagger: 54, roomMs: 1150 },
+  film:      { dur: 960, stagger: 44, roomMs: 1200 },
+  fashion:   { dur: 920, stagger: 60, roomMs: 1180 },
+  furniture: { dur: 960, stagger: 60, roomMs: 1150 }
 };
 
 function openCategory(cat, objEl) {
@@ -404,8 +406,8 @@ function backToRoom() {
   if (detailState) detailState.raf = null;
   detailEl.hidden = true;
   detailEl.classList.remove("open");
-  // putting it back: the room reappears one step in front of the work, soft and dim,
-  // then takes a gentle step back to the full gallery panorama (scale 1.06→1.0, blur 4px→0)
+  // putting it back: a weighty, clean return — the room emerges a step in front of the work, warm and dim,
+  // then settles back to the full gallery panorama (scale 1.05→1.0, blur 5px→0, opacity .55→1 in .86s)
   roomEl.hidden = false;
   restoreRoomPan();
   roomEl.classList.remove("elevating", "zooming", "parallax-live");
@@ -417,19 +419,20 @@ function backToRoom() {
     stage.style.transformOrigin = "50% 50%";
     stage.style.transition = "none";
     if (!REDUCED) {
-      stage.style.transform = "translate3d(0,0,0) scale(calc(var(--room-scale,1.06) * 1.06)) translate3d(0,0,0) rotateY(0deg) rotateX(0deg)";
-      stage.style.filter = "blur(4px) brightness(.84)";
+      stage.style.transform = "translate3d(0,0,0) scale(calc(var(--room-scale,1.06) * 1.05)) translate3d(0,0,0) rotateY(0deg) rotateX(0deg)";
+      stage.style.filter = "blur(5px) brightness(.80) saturate(.96)";
+      stage.style.opacity = ".55";
     }
     void stage.getBoundingClientRect();
     stage.style.transition = "";
-    if (!REDUCED) requestAnimationFrame(() => { stage.style.transform = ""; stage.style.filter = ""; });
-    else { stage.style.transform = ""; stage.style.filter = ""; }
+    if (!REDUCED) requestAnimationFrame(() => { stage.style.transform = ""; stage.style.filter = ""; stage.style.opacity = ""; });
+    else { stage.style.transform = ""; stage.style.filter = ""; stage.style.opacity = ""; }
   }
   roomEl.classList.add("returning");
-  setTimeout(() => { if (token === navToken) roomEl.classList.remove("returning"); }, REDUCED ? 60 : 780);
+  setTimeout(() => { if (token === navToken) roomEl.classList.remove("returning"); }, REDUCED ? 60 : 880);
   startRoomAtmosphere();
   shelfEl.classList.remove("shelf-in", "entering", "receded");
-  setTimeout(() => { if (token === navToken) shelfEl.hidden = true; }, REDUCED ? 40 : 560);
+  setTimeout(() => { if (token === navToken) shelfEl.hidden = true; }, REDUCED ? 40 : 620);
   wakeChrome();
 }
 

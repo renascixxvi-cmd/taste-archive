@@ -97,8 +97,8 @@ body.rotated .chrome,body.guide-on .chrome{padding-right:calc(var(--chrome-px) +
   filter:blur(8px) brightness(.74) saturate(.95);
   opacity:.68;
   transition:transform .80s cubic-bezier(.22,1,.36,1),filter .80s cubic-bezier(.22,1,.36,1),opacity .80s cubic-bezier(.22,1,.36,1)}
-/* return ← 방: one soft step back — scale(1.06 → 1.0) + blur(4px → 0) */
-#room.returning #roomStage{transition:transform .72s cubic-bezier(.22,1,.36,1),filter .72s cubic-bezier(.22,1,.36,1),opacity .6s var(--ease-out)}
+/* return ← 방: one weighty, clean step back — scale(1.05 → 1.0) + blur(5px → 0) + warm bloom out */
+#room.returning #roomStage{transition:transform .86s cubic-bezier(.16,.84,.24,1),filter .86s cubic-bezier(.16,.84,.24,1),opacity .74s cubic-bezier(.16,.84,.24,1)}
 #roomSvg{position:absolute;inset:0;width:100%;height:100%;display:block;
   -webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;outline:none;touch-action:manipulation}
 #roomDust{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;
@@ -218,8 +218,9 @@ body.rotated .chrome,body.guide-on .chrome{padding-right:calc(var(--chrome-px) +
 .film-lens{opacity:.12;mix-blend-mode:screen;pointer-events:none;transition:opacity .55s var(--ease-out)}
 .obj[data-cat="film"]:hover .film-lens,.obj[data-cat="film"]:focus-visible .film-lens,.obj[data-cat="film"].hot .film-lens{opacity:.72}
 #room[data-cat="film"].elevating .film-lens,
-#room[data-cat="film"].zooming .film-lens{animation:projector .76s cubic-bezier(.22,1,.36,1) both}
-@keyframes projector{0%{opacity:.28}22%{opacity:.82}44%{opacity:.48}72%{opacity:.94}100%{opacity:.65}}
+#room[data-cat="film"].zooming .film-lens{animation:projector 1.2s linear both}
+/* v4 tungsten ignition inside the lens: warm-up ramp, two tiny 2-frame flickers (never a strobe) */
+@keyframes projector{0%{opacity:.14}8%{opacity:.20}14%{opacity:.36}18%{opacity:.62}20%{opacity:.80}22%{opacity:.74}25%{opacity:.86}40%{opacity:.60}44%{opacity:.78}48%{opacity:.62}52%{opacity:.84}74%{opacity:.60}100%{opacity:.30}}
 #lampGlowCircle{opacity:.34;mix-blend-mode:screen;pointer-events:none;transform-box:fill-box;transform-origin:center;
   animation:lampBreathe 6.5s ease-in-out infinite;
   transition:opacity .55s var(--ease-out),transform .55s var(--ease-out)}
@@ -228,15 +229,18 @@ body.rotated .chrome,body.guide-on .chrome{padding-right:calc(var(--chrome-px) +
 .obj[data-cat="furniture"].hot #lampGlowCircle{
   animation:none;opacity:.88;transform:scale(1.16)}
 #room[data-cat="furniture"].elevating #lampGlowCircle,
-#room[data-cat="furniture"].zooming #lampGlowCircle{animation:lampUp .76s cubic-bezier(.22,1,.36,1) both}
-@keyframes lampUp{from{transform:scale(.95);opacity:.48}to{transform:scale(1.42);opacity:.96}}
+#room[data-cat="furniture"].zooming #lampGlowCircle{animation:lampUp 1.15s linear both}
+/* v4 staged ignition: core first, then the shade bloom swells (no switch-flash pre-tick) */
+@keyframes lampUp{0%{transform:scale(.93);opacity:.34}18%{transform:scale(.97);opacity:.44}30%{transform:scale(1.06);opacity:.62}44%{transform:scale(1.20);opacity:.88}70%{transform:scale(1.32);opacity:.94}100%{transform:scale(1.44);opacity:.96}}
 #room[data-cat="book"].zooming .obj[data-cat="book"] .bay-spot,
 #room[data-cat="film"].zooming .obj[data-cat="film"] .bay-spot,
 #room[data-cat="music"].zooming .obj[data-cat="music"] .bay-spot,
 #room[data-cat="fashion"].zooming .obj[data-cat="fashion"] .bay-spot,
 #room[data-cat="furniture"].zooming .obj[data-cat="furniture"] .bay-spot{opacity:.66}
 
-/* ---------- A24 / gallery object transitions — each object's own physical gesture, no clip-art ---------- */
+/* ---------- v4: A24 / Kinfolk object transitions — micro-sequenced physical gestures (1.05–1.25s breath) ----------
+   Each room→shelf breath mirrors ENTRY[cat].roomMs in app.js so the overlay sequence lands exactly as the
+   shelf fades in. Every layer is GPU-composited (transform / opacity / clip-path); no clip-art, no neon. */
 #thematicStage{position:absolute;inset:0;pointer-events:none;z-index:18;overflow:hidden}
 .tm-layer{position:absolute;inset:0;opacity:0;pointer-events:none}
 #room[data-cat="book"].zooming .tm-book,
@@ -245,89 +249,267 @@ body.rotated .chrome,body.guide-on .chrome{padding-right:calc(var(--chrome-px) +
 #room[data-cat="fashion"].zooming .tm-fashion,
 #room[data-cat="furniture"].zooming .tm-furniture{opacity:1}
 
-/* ===== 1. BOOK — a linen hardcover pulls out of the bookcase and opens ===== */
+/* focused warm dim, shaped per object (bookcase shelf · projector bench · credenza · hanger aisle · lamp corner) */
+#room[data-cat="book"].elevating #roomFocusDim,
+#room[data-cat="book"].zooming #roomFocusDim{background:radial-gradient(ellipse 24% 58% at var(--fx) var(--fy),transparent 20%,rgba(24,16,9,.76) 94%)}
+#room[data-cat="film"].elevating #roomFocusDim,
+#room[data-cat="film"].zooming #roomFocusDim{background:radial-gradient(ellipse 32% 52% at var(--fx) var(--fy),transparent 22%,rgba(22,14,8,.74) 94%)}
+#room[data-cat="music"].elevating #roomFocusDim,
+#room[data-cat="music"].zooming #roomFocusDim{background:radial-gradient(ellipse 30% 54% at var(--fx) var(--fy),transparent 22%,rgba(24,16,9,.74) 94%)}
+#room[data-cat="fashion"].elevating #roomFocusDim,
+#room[data-cat="fashion"].zooming #roomFocusDim{background:radial-gradient(ellipse 32% 68% at var(--fx) var(--fy),transparent 24%,rgba(28,20,12,.72) 94%)}
+#room[data-cat="furniture"].elevating #roomFocusDim,
+#room[data-cat="furniture"].zooming #roomFocusDim{background:radial-gradient(ellipse 34% 60% at var(--fx) var(--fy),transparent 24%,rgba(22,14,8,.74) 94%)}
+
+/* ===== 1. BOOK — "a linen hardcover slides out of the shelf spine-first, turns to face you, and opens" =====
+   0.00–0.28s dolly onto the bookcase shelf + warm dim around the bay
+   0.22–0.58s spine juts out and tilts upright (spine-first extract) → turns to a 3/4 face-front pose:
+              fine linen weave, restrained embossed frame, one gold-foil serif line, right page-block thickness
+   0.52–1.12s cover swings on its hinge to rotateY(-142deg): inside-board endpaper, gutter fold shadow,
+              a second-layer first page that flutters a hair, cream page → shelf fades in */
 .tm-book{display:flex;align-items:center;justify-content:center;perspective:1100px;transform:translateX(var(--tm-shift-x,0px))}
 .tm-book3d{position:relative;width:clamp(104px,min(var(--stage-w,1000px) * .17,var(--stage-h,600px) * .34),190px);aspect-ratio:2/3;
   transform-style:preserve-3d;opacity:0;will-change:transform,opacity}
-.tmb-back,.tmb-pages,.tmb-hinge{position:absolute;inset:0}
-.tmb-back{inset:0.8% -0.6% 0.8% 0.6%;border-radius:2px 5px 5px 2px;
+.tmb-back,.tmb-pages,.tmb-fore,.tmb-endpaper,.tmb-gutter,.tmb-leaf,.tmb-hinge{position:absolute}
+.tmb-back{inset:.8% -.6% .8% .6%;border-radius:2px 5px 5px 2px;
   background:
     repeating-linear-gradient(0deg,rgba(92,74,48,.05) 0 1px,transparent 1px 3px),
     repeating-linear-gradient(90deg,rgba(92,74,48,.05) 0 1px,transparent 1px 3px),
     linear-gradient(135deg,#cfc3aa 0%,#b9ab90 55%,#9b8c72 100%);
-  box-shadow:0 30px 64px rgba(0,0,0,.58),inset 0 0 0 1px rgba(255,248,234,.22);transform:translateZ(-4px)}
+  box-shadow:0 30px 64px rgba(0,0,0,.58),inset 0 0 0 1px rgba(255,248,234,.22);transform:translateZ(-9px)}
 .tmb-pages{inset:1.8% 1.2% 1.8% 2.4%;border-radius:2px 4px 4px 2px;
   background:repeating-linear-gradient(90deg,#f4ede0 0 1px,#d6cab2 1px 2px,#efe6d3 2px 3px);
-  box-shadow:inset 0 0 14px rgba(92,70,38,.24),3px 4px 0 rgba(0,0,0,.12);transform:translateZ(-1px)}
-.tmb-hinge{transform-origin:0% 50%;transform-style:preserve-3d;will-change:transform;
-  transform:translateZ(2px) rotateY(0deg)}
-.tmb-spine{position:absolute;left:0;top:0;bottom:0;width:10%;border-radius:3px 0 0 3px;
-  background:linear-gradient(90deg,#8c7c64 0%,#b6a78b 42%,#94846a 78%,#7d6e57 100%);
-  box-shadow:inset 1px 0 0 rgba(255,248,232,.30),inset -2px 0 5px rgba(0,0,0,.22),2px 0 8px rgba(0,0,0,.24)}
-.tmb-cover{position:absolute;left:10%;right:0;top:1.2%;bottom:1.2%;border-radius:1px 4px 4px 1px;
+  box-shadow:inset 0 0 14px rgba(92,70,38,.24),3px 4px 0 rgba(0,0,0,.12);transform:translateZ(-4px)}
+/* right-hand page block (fore-edge) thickness — stacked leaves peeking past the cover edge */
+.tmb-fore{left:99.2%;top:1.9%;bottom:1.9%;width:5.4%;transform:translateZ(-4px) skewY(-1.2deg);
+  border-radius:0 2px 2px 0;
   background:
-    repeating-linear-gradient(0deg,rgba(92,74,48,.045) 0 1px,transparent 1px 3px),
-    repeating-linear-gradient(90deg,rgba(92,74,48,.045) 0 1px,transparent 1px 3px),
-    linear-gradient(135deg,#ece4d3 0%,#d8ccb6 48%,#bfb094 100%);
-  box-shadow:inset 0 0 0 1px rgba(255,250,240,.42),inset -10px 0 18px rgba(84,64,38,.20),inset 2px 0 8px rgba(84,64,38,.16),0 12px 26px rgba(0,0,0,.32)}
-.tmb-cover::before{content:"";position:absolute;inset:9% 11%;border:1px solid rgba(96,78,50,.20);border-radius:1px}
-.tmb-cover::after{content:"";position:absolute;left:0;top:0;bottom:0;width:14%;
-  background:linear-gradient(90deg,rgba(70,52,30,.20),transparent)}
-#room[data-cat="book"].zooming .tm-book3d{animation:tmBookIn .86s cubic-bezier(.22,1,.36,1) both}
+    repeating-linear-gradient(0deg,rgba(120,98,64,.26) 0 1px,transparent 1px 2.4px),
+    linear-gradient(90deg,#cfc2a8 0%,#efe6d4 32%,#d6cab1 70%,#b6a88c 100%);
+  box-shadow:inset 1px 0 0 rgba(255,250,240,.55),inset -1px 0 2px rgba(80,60,34,.30),2px 3px 6px rgba(0,0,0,.30)}
+/* flyleaf endpaper on the block — warm marbled cream */
+.tmb-endpaper{left:10%;right:.5%;top:1.4%;bottom:1.4%;border-radius:1px 4px 4px 1px;transform:translateZ(-2px);
+  background:
+    radial-gradient(120% 90% at 22% 30%,rgba(196,168,124,.22),transparent 58%),
+    radial-gradient(90% 80% at 82% 76%,rgba(168,136,92,.18),transparent 62%),
+    linear-gradient(135deg,#f4ecdd 0%,#e9ddc7 58%,#d8c9ad 100%);
+  box-shadow:inset 0 0 0 1px rgba(120,98,62,.16),inset 10px 0 16px -6px rgba(70,50,26,.32)}
+/* gutter fold shadow along the spine hinge — blooms as the cover passes 70° */
+.tmb-gutter{left:9.2%;top:1.2%;bottom:1.2%;width:5.6%;border-radius:2px 0 0 2px;transform:translateZ(-1.4px);opacity:0;
+  background:linear-gradient(90deg,rgba(50,34,17,.58) 0%,rgba(68,48,25,.28) 38%,rgba(68,48,25,.06) 78%,transparent 100%)}
+/* first page — the second layer; lifts after the cover, flutters a hair, settles */
+.tmb-leaf{left:10%;right:1%;top:1.8%;bottom:1.8%;border-radius:1px 4px 4px 1px;transform-origin:0% 50%;
+  transform:translateZ(-.6px) rotateY(0deg);opacity:0;will-change:transform,opacity;
+  background:linear-gradient(90deg,#d5c8ad 0%,#eee4d1 10%,#f6efe1 44%,#ede2cd 100%);
+  box-shadow:inset 0 0 0 1px rgba(255,250,240,.30),inset -9px 0 15px rgba(96,74,42,.16)}
+.tmb-leaf::after{content:"";position:absolute;left:16%;right:15%;top:15%;height:1px;background:rgba(112,88,54,.15);
+  box-shadow:0 8px 0 rgba(112,88,54,.11),0 16px 0 rgba(112,88,54,.11),0 24px 0 rgba(112,88,54,.10),
+    0 32px 0 rgba(112,88,54,.10),0 40px 0 rgba(112,88,54,.09),0 50px 0 rgba(112,88,54,.08),0 60px 0 rgba(112,88,54,.07)}
+.tmb-hinge{inset:0;transform-origin:0% 50%;transform-style:preserve-3d;will-change:transform;transform:translateZ(1.5px) rotateY(0deg)}
+.tmb-spine{position:absolute;left:0;top:0;bottom:0;width:10%;border-radius:3px 0 0 3px;
+  background:linear-gradient(90deg,#8e7f68 0%,#c1b297 30%,#a8997f 62%,#84765f 100%);
+  box-shadow:inset 1px 0 0 rgba(255,248,232,.32),inset -2px 0 5px rgba(0,0,0,.24),2px 0 8px rgba(0,0,0,.26)}
+.tmb-spine::before,.tmb-spine::after{content:"";position:absolute;left:16%;right:16%;height:2px;border-radius:2px;
+  background:linear-gradient(90deg,rgba(226,190,120,0),rgba(232,200,138,.85) 30%,rgba(244,218,162,.92) 50%,rgba(226,190,120,0))}
+.tmb-spine::before{top:9%}
+.tmb-spine::after{bottom:9%}
+.tmb-cover{position:absolute;left:10%;right:0;top:1.2%;bottom:1.2%;border-radius:1px 4px 4px 1px;
+  transform:translateZ(1.5px);backface-visibility:hidden;overflow:hidden;
+  background:
+    repeating-linear-gradient(0deg,rgba(96,78,50,.055) 0 1px,transparent 1px 3px),
+    repeating-linear-gradient(90deg,rgba(96,78,50,.055) 0 1px,transparent 1px 3px),
+    radial-gradient(120% 120% at 16% 10%,rgba(255,250,238,.55) 0%,transparent 44%),
+    linear-gradient(135deg,#efe6d5 0%,#dccfb9 46%,#c6b698 100%);
+  box-shadow:inset 0 0 0 1px rgba(255,250,240,.5),inset -10px 0 18px rgba(84,64,38,.22),inset 2px 0 8px rgba(84,64,38,.18),0 12px 26px rgba(0,0,0,.32)}
+.tmb-cover::after{content:"";position:absolute;left:0;top:0;bottom:0;width:13%;
+  background:linear-gradient(90deg,rgba(70,52,30,.22),transparent)}
+.tmb-emboss{position:absolute;inset:6.5% 8%;border:1px solid rgba(104,84,54,.30);border-radius:1px;
+  box-shadow:inset 0 0 0 1px rgba(255,250,240,.34),0 0 0 1px rgba(255,250,240,.12)}
+.tmb-foil{position:absolute;left:0;right:0;top:15%;text-align:center;font-family:var(--font-serif);font-weight:500;
+  font-size:clamp(9px,calc(var(--stage-h,900px)*.0152),12.5px);letter-spacing:.34em;text-indent:.34em;line-height:1;
+  background:linear-gradient(100deg,#6b5124 0%,#a5823c 26%,#c09d55 44%,#987639 62%,#684f23 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.tmb-rule{position:absolute;left:26%;right:26%;top:23.5%;height:1px;
+  background:linear-gradient(90deg,rgba(214,178,112,0),rgba(232,200,138,.85),rgba(214,178,112,0))}
+/* back face of the front cover = inside board, lined with cream endpaper */
+.tmb-cover-in{position:absolute;left:10%;right:0;top:1.2%;bottom:1.2%;border-radius:1px 4px 4px 1px;
+  transform:translateZ(-1.5px) rotateY(180deg);backface-visibility:hidden;
+  background:
+    radial-gradient(120% 100% at 30% 40%,rgba(188,158,112,.20),transparent 62%),
+    linear-gradient(135deg,#f0e6d4 0%,#e3d6bf 60%,#d0c0a3 100%);
+  box-shadow:inset 0 0 0 1px rgba(120,98,62,.20),inset 6px 0 14px rgba(72,52,28,.20)}
+#room[data-cat="book"].zooming .tm-book3d{animation:tmBookIn 1.18s linear both}
 @keyframes tmBookIn{
-  0%{opacity:0;transform:translate3d(0,4%,-130px) scale(.72) rotateX(9deg) rotateY(-18deg);animation-timing-function:cubic-bezier(.22,1,.36,1)}
-  28%{opacity:1;transform:translate3d(0,0,0) scale(1) rotateX(2deg) rotateY(-13deg);animation-timing-function:linear}
-  62%{opacity:1;transform:translate3d(0,0,12px) scale(1.01) rotateX(0deg) rotateY(-9deg);animation-timing-function:cubic-bezier(.5,0,.75,.3)}
-  100%{opacity:0;transform:translate3d(0,-2%,30px) scale(1.07) rotateX(0deg) rotateY(-4deg)}
+  0%,15%{opacity:0;transform:translate3d(-12%,2%,-90px) rotateX(5deg) rotateY(-80deg) scale(.8);animation-timing-function:cubic-bezier(.22,1,.36,1)}
+  19%{opacity:1;transform:translate3d(-10%,1.6%,46px) rotateX(3deg) rotateY(-78deg) scale(.84);animation-timing-function:cubic-bezier(.32,.02,.3,1)}
+  33%{transform:translate3d(-3%,.6%,72px) rotateX(2deg) rotateY(-40deg) scale(.94);animation-timing-function:cubic-bezier(.3,.3,.2,1)}
+  49%{opacity:1;transform:translate3d(0,0,0) rotateX(0deg) rotateY(9deg) scale(1);animation-timing-function:cubic-bezier(.3,.2,.3,1)}
+  62%{transform:translate3d(0,0,6px) rotateX(0deg) rotateY(6.5deg) scale(1.005);animation-timing-function:cubic-bezier(.5,0,.5,1)}
+  84%{opacity:1;transform:translate3d(0,-1%,22px) rotateX(0deg) rotateY(4.5deg) scale(1.035);animation-timing-function:cubic-bezier(.4,0,.6,1)}
+  100%{opacity:0;transform:translate3d(0,-2.4%,50px) rotateX(0deg) rotateY(3deg) scale(1.07)}
 }
-#room[data-cat="book"].zooming .tmb-hinge{animation:tmBookOpen .86s linear both}
+#room[data-cat="book"].zooming .tmb-hinge{animation:tmBookOpen 1.18s linear both}
 @keyframes tmBookOpen{
-  0%,14%{transform:translateZ(2px) rotateY(0deg);animation-timing-function:cubic-bezier(.45,0,.2,1)}
-  68%{transform:translateZ(2px) rotateY(-135deg);animation-timing-function:linear}
-  100%{transform:translateZ(2px) rotateY(-138deg)}
+  0%,44%{transform:translateZ(1.5px) rotateY(0deg);animation-timing-function:cubic-bezier(.45,.05,.18,1)}
+  92%{transform:translateZ(1.5px) rotateY(-142deg);animation-timing-function:ease-out}
+  100%{transform:translateZ(1.5px) rotateY(-140.5deg)}
 }
+#room[data-cat="book"].zooming .tmb-leaf{animation:tmBookLeaf 1.18s linear both}
+@keyframes tmBookLeaf{
+  0%,50%{opacity:0;transform:translateZ(-.6px) rotateY(0deg);animation-timing-function:ease-out}
+  55%{opacity:1;transform:translateZ(-.6px) rotateY(0deg);animation-timing-function:cubic-bezier(.35,.05,.25,1)}
+  78%{transform:translateZ(-.6px) rotateY(-122deg);animation-timing-function:ease-in-out}
+  83%{transform:translateZ(-.6px) rotateY(-117.5deg);animation-timing-function:ease-in-out}
+  88%{transform:translateZ(-.6px) rotateY(-124.5deg);animation-timing-function:ease-in-out}
+  93%{transform:translateZ(-.6px) rotateY(-121.5deg);animation-timing-function:ease-in-out}
+  100%{opacity:1;transform:translateZ(-6px) rotateY(-123deg)}
+}
+#room[data-cat="book"].zooming .tmb-gutter{animation:tmBookGutter 1.18s linear both}
+@keyframes tmBookGutter{0%,52%{opacity:0}70%{opacity:1}100%{opacity:1}}
 
-/* ===== 2. FILM — projector amber bloom + 2.39:1 letterbox settles then opens ===== */
+/* ===== 2. FILM — "reels turn, tungsten filament warms in the lens, dusty beam spreads, 2.39:1 gate closes then opens" =====
+   0.00–0.28s dolly to the projector lens (--lens-x/y) + tungsten filament ignition
+   0.22–0.60s slow analog reel turn + dusty volumetric projector cone + 2-frame film flicker (0.92↔1.0, no glare)
+   0.45–1.12s 2.39:1 letterbox slides in with weight, beam blooms into a warm screen, opens to shelf
+              (clapper = one restrained shadow tick only) */
 .tm-film-glow{position:absolute;inset:0;opacity:0;will-change:opacity;mix-blend-mode:screen;
   background:
-    radial-gradient(circle at var(--lens-x,28%) var(--lens-y,60%),rgba(255,204,134,.56) 0%,rgba(255,184,106,.22) 10%,rgba(255,176,96,.06) 26%,transparent 48%),
+    radial-gradient(circle at var(--lens-x,28%) var(--lens-y,60%),rgba(255,204,134,.58) 0%,rgba(255,184,106,.24) 10%,rgba(255,176,96,.06) 26%,transparent 48%),
     linear-gradient(112deg,rgba(255,196,122,.14) 0%,rgba(255,186,110,.05) 22%,transparent 46%)}
-#room[data-cat="film"].zooming .tm-film-glow{animation:tmFilmGlow .86s cubic-bezier(.22,1,.36,1) both}
+#room[data-cat="film"].zooming .tm-film-glow{animation:tmFilmGlow 1.2s linear both}
 @keyframes tmFilmGlow{
-  0%{opacity:0}
-  32%{opacity:.95}
-  66%{opacity:.6}
+  0%,10%{opacity:0}
+  20%{opacity:.42}
+  27%{opacity:.86}
+  29%{opacity:.79}
+  31%{opacity:.88}
+  44%{opacity:.78}
+  46%{opacity:.88}
+  50%{opacity:.80}
+  52%{opacity:.90}
+  72%{opacity:.60}
   100%{opacity:0}
 }
-.tm-letterbox{position:absolute;left:0;right:0;height:0;background:#050403;will-change:height}
+.tm-filament{position:absolute;left:var(--lens-x,28%);top:var(--lens-y,60%);width:clamp(38px,calc(var(--stage-h,900px)*.062),58px);aspect-ratio:1;
+  translate:-50% -50%;border-radius:50%;opacity:0;mix-blend-mode:screen;pointer-events:none;will-change:transform,opacity;
+  background:radial-gradient(circle,rgba(255,246,222,1) 0%,rgba(255,220,156,.92) 16%,rgba(255,184,104,.5) 38%,rgba(255,164,84,.14) 62%,transparent 80%)}
+.tm-filament::after{content:"";position:absolute;left:50%;top:50%;width:24%;height:24%;translate:-50% -50%;border-radius:50%;opacity:0;
+  background:radial-gradient(circle,rgba(255,252,240,1) 0%,rgba(255,238,196,.9) 55%,transparent 100%)}
+#room[data-cat="film"].zooming .tm-filament{animation:tmFilament 1.2s linear both}
+@keyframes tmFilament{
+  0%,6%{opacity:0;scale:.35}
+  12%{opacity:.16;scale:.55}
+  18%{opacity:.46;scale:.74}
+  24%{opacity:.82;scale:.92}
+  28%{opacity:1;scale:1}
+  30%{opacity:.9}
+  32%{opacity:1}
+  56%{opacity:.88;scale:1.02}
+  80%{opacity:.5;scale:1.05}
+  100%{opacity:0;scale:1.1}
+}
+#room[data-cat="film"].zooming .tm-filament::after{animation:tmFilamentCore 1.2s linear both}
+@keyframes tmFilamentCore{
+  0%,8%{opacity:0;scale:.3}
+  16%{opacity:.2;scale:.6}
+  24%{opacity:.85;scale:.92}
+  28%{opacity:1;scale:1}
+  30%{opacity:.86}
+  32%{opacity:1}
+  60%{opacity:.9}
+  82%{opacity:.4}
+  100%{opacity:0}
+}
+.tm-beam{position:absolute;left:var(--lens-x,28%);top:var(--lens-y,60%);width:min(74vw,860px);height:min(44vh,360px);
+  translate:0 -50%;transform-origin:0% 50%;opacity:0;mix-blend-mode:screen;will-change:transform,opacity;pointer-events:none}
+.tm-beam i{position:absolute;inset:0;display:block;transform-origin:0% 50%;opacity:0;
+  clip-path:polygon(0 47%,100% 0,100% 100%,0 53%);
+  -webkit-mask-image:radial-gradient(ellipse 68% 62% at 8% 50%,#000 0%,rgba(0,0,0,.6) 46%,transparent 100%);
+  mask-image:radial-gradient(ellipse 68% 62% at 8% 50%,#000 0%,rgba(0,0,0,.6) 46%,transparent 100%);
+  background:linear-gradient(90deg,rgba(255,224,172,.32) 0%,rgba(255,208,144,.14) 32%,rgba(255,198,130,.04) 60%,transparent 90%)}
+.tm-beam i:nth-child(1){transform:rotate(-7deg)}
+.tm-beam i:nth-child(2){transform:rotate(8deg) scaleY(.78);
+  background:linear-gradient(90deg,rgba(255,214,158,.26) 0%,rgba(255,200,136,.10) 36%,transparent 84%)}
+#room[data-cat="film"].zooming .tm-beam{animation:tmBeamSet 1.2s linear both}
+@keyframes tmBeamSet{
+  0%,16%{opacity:0;transform:scaleX(.05);animation-timing-function:cubic-bezier(.2,.7,.3,1)}
+  24%{opacity:.70;transform:scaleX(.3);animation-timing-function:linear}
+  32%{opacity:.86;transform:scaleX(.56)}
+  34%{opacity:.78}
+  37%{opacity:.88}
+  54%{opacity:.78;transform:scaleX(1)}
+  56%{opacity:.88}
+  76%{opacity:.62;transform:scaleX(1.05)}
+  96%{opacity:0;transform:scaleX(1.1)}
+  100%{opacity:0}
+}
+#room[data-cat="film"].zooming .tm-beam i:nth-child(1){animation:tmBeamA 1.2s linear both}
+#room[data-cat="film"].zooming .tm-beam i:nth-child(2){animation:tmBeamB 1.2s linear both}
+@keyframes tmBeamA{0%,16%{opacity:0}22%{opacity:.9}30%{opacity:.8}33%{opacity:.95}52%{opacity:.82}55%{opacity:.95}78%{opacity:.55}96%{opacity:0}100%{opacity:0}}
+@keyframes tmBeamB{0%,18%{opacity:0}26%{opacity:.7}34%{opacity:.6}37%{opacity:.75}54%{opacity:.62}57%{opacity:.75}78%{opacity:.4}96%{opacity:0}100%{opacity:0}}
+.tm-reel{position:absolute;left:calc(var(--lens-x,28%) - var(--stage-h,900px) * .10);top:calc(var(--lens-y,60%) - var(--stage-h,900px) * .07);
+  width:clamp(56px,min(calc(var(--stage-h,900px) * .128),14vw),116px);aspect-ratio:96/56;translate:-50% -50%;
+  color:rgba(240,216,176,.55);opacity:0;mix-blend-mode:screen;overflow:visible;will-change:transform,opacity}
+.tm-reel .reel-a,.tm-reel .reel-b{transform-box:fill-box;transform-origin:center}
+#room[data-cat="film"].zooming .tm-reel{animation:tmReelIn 1.2s linear both}
+@keyframes tmReelIn{0%,14%{opacity:0}22%{opacity:.85}46%{opacity:.7}72%{opacity:.5}96%{opacity:0}100%{opacity:0}}
+#room[data-cat="film"].zooming .tm-reel .reel-a{animation:tmReelA 1.2s linear both}
+#room[data-cat="film"].zooming .tm-reel .reel-b{animation:tmReelB 1.2s linear both}
+@keyframes tmReelA{0%,14%{transform:rotate(0deg)}100%{transform:rotate(210deg)}}
+@keyframes tmReelB{0%,14%{transform:rotate(0deg)}100%{transform:rotate(-140deg)}}
+.tm-screen{position:absolute;inset:0;opacity:0;mix-blend-mode:screen;pointer-events:none;will-change:transform,opacity;
+  background:radial-gradient(ellipse 46% 40% at 50% 48%,rgba(255,240,212,.60) 0%,rgba(255,226,184,.26) 40%,rgba(255,214,162,.06) 70%,transparent 86%)}
+#room[data-cat="film"].zooming .tm-screen{animation:tmScreen 1.2s linear both}
+@keyframes tmScreen{0%,46%{opacity:0;transform:scale(.82)}68%{opacity:.9;transform:scale(1)}82%{opacity:.58;transform:scale(1.03)}100%{opacity:0;transform:scale(1.1)}}
+.tm-clapper{position:absolute;left:7%;top:0;width:15%;height:var(--film-bar,12%);opacity:0;pointer-events:none;will-change:transform,opacity;
+  background:linear-gradient(180deg,rgba(0,0,0,.62) 0%,rgba(0,0,0,.28) 42%,transparent 78%);
+  clip-path:polygon(0 0,100% 0,84% 100%,0 100%)}
+#room[data-cat="film"].zooming .tm-clapper{animation:tmClapper 1.2s linear both}
+@keyframes tmClapper{0%,36%{opacity:0;transform:translateY(-14%)}39%{opacity:.6;transform:translateY(0)}41%{opacity:.55;transform:translateY(2.5%)}45%{opacity:0;transform:translateY(2.5%)}100%{opacity:0}}
+.tm-letterbox{position:absolute;left:0;right:0;height:0;background:#050403;will-change:height;overflow:hidden}
+.tm-letterbox::after{content:"";position:absolute;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent 4%,rgba(255,226,178,.30) 26%,rgba(255,226,178,.14) 60%,transparent 96%)}
 .tm-letterbox.top{top:0}
+.tm-letterbox.top::after{bottom:0}
 .tm-letterbox.bottom{bottom:0}
-#room[data-cat="film"].zooming .tm-letterbox.top{animation:tmLetterTop .86s cubic-bezier(.22,1,.36,1) both}
-#room[data-cat="film"].zooming .tm-letterbox.bottom{animation:tmLetterBottom .86s cubic-bezier(.22,1,.36,1) both}
+.tm-letterbox.bottom::after{top:0}
+#room[data-cat="film"].zooming .tm-letterbox.top{animation:tmLetterTop 1.2s linear both}
+#room[data-cat="film"].zooming .tm-letterbox.bottom{animation:tmLetterBottom 1.2s linear both}
 @keyframes tmLetterTop{
-  0%{height:0;animation-timing-function:cubic-bezier(.22,1,.36,1)}
-  20%{height:var(--film-bar,12%);animation-timing-function:linear}
-  62%{height:var(--film-bar,12%);animation-timing-function:cubic-bezier(.45,0,.2,1)}
+  0%,36%{height:0;animation-timing-function:cubic-bezier(.5,0,.12,1)}
+  54%{height:var(--film-bar,12%);animation-timing-function:linear}
+  64%{height:var(--film-bar,12%);animation-timing-function:cubic-bezier(.55,0,.25,1)}
+  94%{height:0}
   100%{height:0}
 }
 @keyframes tmLetterBottom{
-  0%{height:0;animation-timing-function:cubic-bezier(.22,1,.36,1)}
-  20%{height:var(--film-bar,12%);animation-timing-function:linear}
-  62%{height:var(--film-bar,12%);animation-timing-function:cubic-bezier(.45,0,.2,1)}
+  0%,36%{height:0;animation-timing-function:cubic-bezier(.5,0,.12,1)}
+  54%{height:var(--film-bar,12%);animation-timing-function:linear}
+  64%{height:var(--film-bar,12%);animation-timing-function:cubic-bezier(.55,0,.25,1)}
+  94%{height:0}
   100%{height:0}
 }
 
-/* ===== 3. MUSIC — dark matte sleeve, glossy LP slides out and slowly turns ===== */
+/* ===== 3. MUSIC — "matte sleeve tilts, the LP slides out past half-way, spins up to 33rpm, tonearm settles" =====
+   0.00–0.28s dolly to the credenza/turntable
+   0.22–0.62s matte paper sleeve tilts a hair; LP glides out with soft deceleration (conic groove sheen, brass label)
+   0.55–1.12s inertial spin-up (33rpm feel) while the thin anodized-aluminium tonearm lowers onto the record
+              → warm dissolve to shelf */
 .tm-music{display:flex;align-items:center;justify-content:center;transform:translateX(var(--tm-shift-x,0px))}
 .tm-lp-set{position:relative;width:clamp(120px,min(var(--stage-w,1000px) * .20,var(--stage-h,600px) * .40),220px);aspect-ratio:1/1;
   opacity:0;will-change:transform,opacity}
-.tm-lp-sleeve{position:absolute;inset:0;border-radius:3px;z-index:2;
-  background:linear-gradient(135deg,#2a2621 0%,#1b1916 46%,#100f0d 100%);
+.tm-lp-sleeve{position:absolute;inset:0;border-radius:3px;z-index:2;transform-origin:50% 100%;will-change:transform;
+  background:
+    repeating-linear-gradient(0deg,rgba(255,246,230,.022) 0 1px,transparent 1px 3px),
+    linear-gradient(135deg,#2c2822 0%,#1c1a17 46%,#11100e 100%);
   box-shadow:0 28px 62px rgba(0,0,0,.62),inset 0 0 0 1px rgba(236,228,212,.10),inset 0 1px 0 rgba(255,246,230,.10)}
+.tm-lp-sleeve::before{content:"";position:absolute;right:0;top:2%;bottom:2%;width:6%;
+  background:linear-gradient(270deg,rgba(0,0,0,.30),transparent 70%)}
 .tm-lp-sleeve::after{content:"";position:absolute;inset:0;border-radius:3px;
-  background:linear-gradient(115deg,transparent 34%,rgba(255,244,224,.08) 50%,transparent 65%)}
-.tm-lp-disc{position:absolute;left:0;top:0;width:100%;height:100%;border-radius:50%;z-index:1;
-  background:#0a0a09;box-shadow:0 18px 44px rgba(0,0,0,.70),inset 0 0 0 1px rgba(236,231,221,.10);will-change:transform}
+  background:linear-gradient(115deg,transparent 34%,rgba(255,244,224,.075) 50%,transparent 65%)}
+.tm-lp-disc{position:absolute;left:0;top:0;width:100%;height:100%;border-radius:50%;z-index:1;background:#0a0a09;
+  box-shadow:0 18px 44px rgba(0,0,0,.70),inset 0 0 0 1px rgba(236,231,221,.10);will-change:transform}
+.tm-lp-spin{position:absolute;inset:0;border-radius:50%;will-change:transform}
 .tm-lp-grooves{position:absolute;inset:0;border-radius:50%;
   background:
     radial-gradient(circle,transparent 0 33%,rgba(255,250,242,.06) 33.4% 40.5%,rgba(0,0,0,.45) 40.8% 41.4%,transparent 41.6% 55%,rgba(0,0,0,.52) 55.2% 56.1%,transparent 56.3% 71.2%,rgba(0,0,0,.50) 71.4% 72.3%,transparent 72.5% 86.2%,rgba(0,0,0,.46) 86.4% 87.1%,transparent 87.3% 97.1%,rgba(255,248,236,.12) 97.6% 98.8%,rgba(0,0,0,.6) 99.4% 100%),
@@ -337,66 +519,192 @@ body.rotated .chrome,body.guide-on .chrome{padding-right:calc(var(--chrome-px) +
   -webkit-mask-image:radial-gradient(circle,transparent 0 33.4%,#000 34.4% 100%);
   mask-image:radial-gradient(circle,transparent 0 33.4%,#000 34.4% 100%)}
 .tm-lp-label{position:absolute;left:50%;top:50%;width:33.3%;aspect-ratio:1/1;border-radius:50%;transform:translate(-50%,-50%);
-  background:radial-gradient(circle at 42% 38%,#c89a5e,#8a6a42 62%,#5e4527 100%);
+  background:radial-gradient(circle at 42% 38%,#cd9f62,#8d6c43 62%,#5e4527 100%);
   box-shadow:inset 0 0 0 1px rgba(0,0,0,.45),0 0 0 1px rgba(236,231,221,.10)}
 .tm-lp-label::after{content:"";position:absolute;left:50%;top:50%;width:7.2%;aspect-ratio:1/1;border-radius:50%;
   transform:translate(-50%,-50%);background:#070606}
 .tm-lp-label::before{content:"";position:absolute;left:50%;top:24%;width:2px;height:22%;margin-left:-1px;
   background:rgba(30,18,8,.55);border-radius:2px}
-#room[data-cat="music"].zooming .tm-lp-set{animation:tmLpSet .86s cubic-bezier(.22,1,.36,1) both}
+.tm-tonearm{position:absolute;left:34%;top:-22%;width:128%;aspect-ratio:1/1;z-index:3;opacity:0;overflow:visible;pointer-events:none;
+  transform-origin:86.67% 10%;will-change:transform,opacity}
+#room[data-cat="music"].zooming .tm-lp-set{animation:tmLpSet 1.15s linear both}
 @keyframes tmLpSet{
-  0%{opacity:0;transform:translateY(14%) scale(.82)}
-  26%{opacity:1;transform:translateY(0) scale(1)}
-  72%{opacity:1;transform:translateY(0) scale(1.01)}
-  100%{opacity:0;transform:translateY(-2%) scale(1.07)}
+  0%,10%{opacity:0;transform:translate3d(0,10%,0) scale(.84);animation-timing-function:cubic-bezier(.22,1,.36,1)}
+  22%{opacity:1;transform:translate3d(0,0,0) scale(1);animation-timing-function:cubic-bezier(.3,.2,.3,1)}
+  66%{opacity:1;transform:translate3d(0,0,0) scale(1.004);animation-timing-function:cubic-bezier(.4,0,.5,1)}
+  88%{opacity:1;transform:translate3d(0,-1%,0) scale(1.026);animation-timing-function:cubic-bezier(.4,0,.6,1)}
+  100%{opacity:0;transform:translate3d(0,-2%,0) scale(1.06)}
 }
-#room[data-cat="music"].zooming .tm-lp-disc{animation:tmLpOut .86s cubic-bezier(.22,1,.36,1) both}
+#room[data-cat="music"].zooming .tm-lp-sleeve{animation:tmLpSleeve 1.15s linear both}
+@keyframes tmLpSleeve{
+  0%,18%{transform:rotate(0deg) translate3d(0,0,0);animation-timing-function:cubic-bezier(.2,.7,.3,1)}
+  40%{transform:rotate(-2.6deg) translate3d(-3%,0,0)}
+  53%{transform:rotate(-3.2deg) translate3d(-4%,0,0)}
+  72%{transform:rotate(-3.5deg) translate3d(-4.4%,0,0)}
+  100%{transform:rotate(-3.5deg) translate3d(-4.4%,0,0)}
+}
+#room[data-cat="music"].zooming .tm-lp-disc{animation:tmLpOut 1.15s linear both}
 @keyframes tmLpOut{
-  0%,16%{transform:translate3d(0,0,0) rotate(0deg)}
-  76%{transform:translate3d(44%,-6%,0) rotate(150deg)}
-  100%{transform:translate3d(48%,-7%,0) rotate(168deg)}
+  0%,18%{transform:translate3d(0,0,0) rotate(0deg);animation-timing-function:cubic-bezier(.16,.84,.24,1)}
+  53%{transform:translate3d(58%,-4.5%,0) rotate(-2.5deg);animation-timing-function:cubic-bezier(.3,0,.4,1)}
+  72%{transform:translate3d(60.5%,-4.8%,0) rotate(-2.5deg)}
+  100%{transform:translate3d(62%,-5%,0) rotate(-2.5deg)}
+}
+#room[data-cat="music"].zooming .tm-lp-spin{animation:tmLpSpin 1.15s linear both}
+@keyframes tmLpSpin{
+  0%,48%{transform:rotate(0deg);animation-timing-function:cubic-bezier(.55,0,.85,.55)}
+  100%{transform:rotate(255deg)}
+}
+#room[data-cat="music"].zooming .tm-tonearm{animation:tmTonearm 1.15s linear both}
+@keyframes tmTonearm{
+  0%,46%{opacity:0;transform:rotate(-17deg)}
+  52%{opacity:.94;transform:rotate(-15deg);animation-timing-function:cubic-bezier(.4,.05,.3,1)}
+  84%{opacity:.96;transform:rotate(2.2deg);animation-timing-function:ease-in-out}
+  92%{transform:rotate(-.9deg);animation-timing-function:ease-in-out}
+  100%{opacity:.96;transform:rotate(0deg)}
 }
 
-/* ===== 4. FASHION — warm linen veils part left / right ===== */
-.tm-veil{position:absolute;top:-2%;bottom:-2%;width:55%;opacity:0;will-change:transform,opacity;
+/* ===== 4. FASHION — "two-ply ivory linen drapes part asymmetrically; hanger silhouettes settle in damped pendulum" =====
+   0.00–0.30s dolly to the rack + atelier warm ambient
+   0.18–0.75s translucent ivory linen drapes (two plies, vertical fold shading) part to both sides —
+              the right side leads by 0.06s
+   0.30–1.05s 4 restrained hanger line silhouettes on the rail swing in 0.05s stagger (±6° → ±2° → 0°)
+              + fabric sway impulse, then shelf opens clean */
+.tm-atelier{position:absolute;inset:0;opacity:0;mix-blend-mode:screen;pointer-events:none;will-change:opacity;
+  background:radial-gradient(ellipse 52% 64% at var(--fx,50%) var(--fy,50%),rgba(255,226,178,.24) 0%,rgba(255,210,156,.09) 42%,transparent 76%)}
+#room[data-cat="fashion"].zooming .tm-atelier{animation:tmAtelier 1.18s linear both}
+@keyframes tmAtelier{0%{opacity:0}10%{opacity:.9}26%{opacity:.72}60%{opacity:.5}86%{opacity:.22}100%{opacity:0}}
+.tm-hanger-rail{position:absolute;inset:0;display:flex;justify-content:center;align-items:flex-start;gap:clamp(8px,2.6vw,56px);padding-top:calc(var(--stage-h,100vh) * .135)}
+.tm-hanger-rail::before{content:"";position:absolute;left:14%;right:14%;top:calc(var(--stage-h,100vh) * .138);height:1px;
+  background:linear-gradient(90deg,transparent,rgba(224,198,152,.42) 18%,rgba(238,214,170,.55) 50%,rgba(224,198,152,.42) 82%,transparent);
+  box-shadow:0 2px 4px rgba(0,0,0,.35)}
+.tm-hang{display:block;height:clamp(110px,32vh,380px);color:rgba(232,216,190,.60);transform-origin:50% 2%;opacity:0;will-change:transform,opacity}
+.tm-hang svg{display:block;height:100%;width:auto}
+.tm-hang.h1{height:clamp(110px,30vh,360px);color:rgba(232,216,190,.56)}
+.tm-hang.h2{height:clamp(120px,37vh,430px);color:rgba(230,212,184,.46)}
+.tm-hang.h3{height:clamp(106px,28vh,330px);color:rgba(236,220,196,.54)}
+.tm-hang.h4{height:clamp(114px,34vh,400px);color:rgba(228,210,182,.44)}
+#room[data-cat="fashion"].zooming .tm-hang{animation:tmPendulum .78s linear both}
+#room[data-cat="fashion"].zooming .tm-hang.h1{animation-delay:.24s}
+#room[data-cat="fashion"].zooming .tm-hang.h2{animation-delay:.29s}
+#room[data-cat="fashion"].zooming .tm-hang.h3{animation-delay:.34s}
+#room[data-cat="fashion"].zooming .tm-hang.h4{animation-delay:.39s}
+@keyframes tmPendulum{
+  0%{opacity:0;transform:rotate(0deg);animation-timing-function:cubic-bezier(.2,.6,.3,1)}
+  7%{opacity:.95;transform:rotate(6deg);animation-timing-function:cubic-bezier(.37,.1,.63,.9)}
+  26%{transform:rotate(-2.4deg);animation-timing-function:cubic-bezier(.37,.1,.63,.9)}
+  48%{transform:rotate(1.4deg);animation-timing-function:cubic-bezier(.37,.1,.63,.9)}
+  68%{transform:rotate(-.7deg);animation-timing-function:cubic-bezier(.37,.1,.63,.9)}
+  84%{transform:rotate(.25deg);animation-timing-function:ease-out}
+  94%{opacity:.9;transform:rotate(0deg)}
+  100%{opacity:0;transform:rotate(0deg)}
+}
+.tm-veil{position:absolute;top:-2%;bottom:-2%;width:56%;opacity:0;overflow:hidden;will-change:transform,opacity;
   background:
-    repeating-linear-gradient(90deg,rgba(112,92,64,.05) 0 2px,transparent 2px 24px),
-    linear-gradient(100deg,rgba(232,220,201,.94) 0%,rgba(211,196,172,.90) 46%,rgba(188,170,144,.86) 100%);
-  box-shadow:inset 0 0 90px rgba(90,70,45,.20)}
-.tm-veil::after{content:"";position:absolute;top:0;bottom:0;width:26%}
-.tm-veil.l{left:0;border-right:1px solid rgba(255,248,234,.32)}
-.tm-veil.r{right:0;background:
-    repeating-linear-gradient(90deg,rgba(112,92,64,.05) 0 2px,transparent 2px 24px),
-    linear-gradient(260deg,rgba(232,220,201,.94) 0%,rgba(211,196,172,.90) 46%,rgba(188,170,144,.86) 100%)}
+    repeating-linear-gradient(90deg,rgba(255,250,240,.16) 0 1px,rgba(128,104,72,.05) 1px 10px,transparent 10px 24px,rgba(104,82,54,.085) 24px 33px,transparent 33px 52px),
+    linear-gradient(90deg,rgba(236,225,208,.88) 0%,rgba(220,208,187,.85) 38%,rgba(203,188,164,.82) 72%,rgba(186,169,143,.85) 100%);
+  box-shadow:inset 0 0 88px rgba(90,70,45,.22)}
+.tm-veil.l{left:0;border-right:1px solid rgba(255,248,234,.30)}
+.tm-veil.r{right:0;
+  background:
+    repeating-linear-gradient(90deg,rgba(255,250,240,.16) 0 1px,rgba(128,104,72,.05) 1px 10px,transparent 10px 24px,rgba(104,82,54,.085) 24px 33px,transparent 33px 52px),
+    linear-gradient(270deg,rgba(236,225,208,.88) 0%,rgba(220,208,187,.85) 38%,rgba(203,188,164,.82) 72%,rgba(186,169,143,.85) 100%)}
+.tm-veil::after{content:"";position:absolute;top:0;bottom:0;width:24%;pointer-events:none}
 .tm-veil.l::after{right:0;background:linear-gradient(90deg,transparent,rgba(86,64,40,.24))}
 .tm-veil.r::after{left:0;background:linear-gradient(270deg,transparent,rgba(86,64,40,.24))}
-#room[data-cat="fashion"].zooming .tm-veil.l{animation:tmVeilL .86s cubic-bezier(.22,1,.36,1) both}
-#room[data-cat="fashion"].zooming .tm-veil.r{animation:tmVeilR .86s cubic-bezier(.22,1,.36,1) both}
+.tm-veil-back{position:absolute;inset:0;display:block;opacity:.66;will-change:transform;
+  background:
+    repeating-linear-gradient(90deg,rgba(255,250,236,.10) 0 1px,rgba(112,90,60,.07) 1px 7px,transparent 7px 19px,rgba(96,74,48,.10) 19px 28px,transparent 28px 44px),
+    linear-gradient(90deg,rgba(210,194,168,.92) 0%,rgba(192,174,148,.9) 52%,rgba(170,151,124,.92) 100%)}
+#room[data-cat="fashion"].zooming .tm-veil.l{animation:tmVeilL .74s linear both}
+#room[data-cat="fashion"].zooming .tm-veil.r{animation:tmVeilR .74s linear both}
+#room[data-cat="fashion"].zooming .tm-veil.l .tm-veil-back{animation:tmVeilBackL .74s cubic-bezier(.5,0,.25,1) both}
+#room[data-cat="fashion"].zooming .tm-veil.r .tm-veil-back{animation:tmVeilBackR .74s cubic-bezier(.5,0,.25,1) both}
+/* right drape leads by 0.06s: it starts sweeping at 16% (~0.19s after tap), left at 24% (~0.25s) */
 @keyframes tmVeilL{
-  0%{opacity:0;transform:translateX(0);animation-timing-function:cubic-bezier(.22,1,.36,1)}
-  16%{opacity:1;transform:translateX(0);animation-timing-function:cubic-bezier(.45,0,.2,1)}
-  76%{opacity:1;transform:translateX(-104%);animation-timing-function:ease-out}
-  100%{opacity:0;transform:translateX(-107%)}
+  0%{opacity:0;transform:translate3d(0,0,0)}
+  5%{opacity:1;transform:translate3d(0,0,0);animation-timing-function:linear}
+  24%{transform:translate3d(0,0,0);animation-timing-function:cubic-bezier(.5,0,.25,1)}
+  98%{opacity:1;transform:translate3d(-101%,0,0) skewX(-.6deg);animation-timing-function:ease-out}
+  100%{opacity:0;transform:translate3d(-104%,0,0) skewX(-.4deg)}
 }
 @keyframes tmVeilR{
-  0%{opacity:0;transform:translateX(0);animation-timing-function:cubic-bezier(.22,1,.36,1)}
-  16%{opacity:1;transform:translateX(0);animation-timing-function:cubic-bezier(.45,0,.2,1)}
-  76%{opacity:1;transform:translateX(104%);animation-timing-function:ease-out}
-  100%{opacity:0;transform:translateX(107%)}
+  0%{opacity:0;transform:translate3d(0,0,0)}
+  5%{opacity:1;transform:translate3d(0,0,0);animation-timing-function:linear}
+  16%{transform:translate3d(0,0,0);animation-timing-function:cubic-bezier(.5,0,.25,1)}
+  92%{opacity:1;transform:translate3d(101%,0,0) skewX(.6deg);animation-timing-function:ease-out}
+  100%{opacity:0;transform:translate3d(106%,0,0) skewX(.4deg)}
 }
+@keyframes tmVeilBackL{0%,24%{transform:translate3d(0,0,0)}98%{transform:translate3d(11%,0,0)}100%{transform:translate3d(13%,0,0)}}
+@keyframes tmVeilBackR{0%,16%{transform:translate3d(0,0,0)}92%{transform:translate3d(-11%,0,0)}100%{transform:translate3d(-13%,0,0)}}
 
-/* ===== 5. FURNITURE — amber lamp sunlight spreads across the room ===== */
+/* ===== 5. FURNITURE — "the brass floor lamp warms up and amber heat spreads through the room" =====
+   0.00–0.26s soft dolly to the bouclé armchair + brass lamp (--lamp-x/y) + ambient dip
+   0.22–0.50s natural tungsten filament ignition: core brightens inside the brass shade first → cone washes out
+   0.42–1.12s two-ply warm amber radial bloom along the walls & bouclé + subtle shadow drift → shelf */
+.tm-bulb{position:absolute;left:var(--lamp-x,81%);top:var(--lamp-y,47%);width:clamp(28px,calc(var(--stage-h,900px) * .044),40px);aspect-ratio:1;
+  translate:-50% -50%;border-radius:50%;opacity:0;mix-blend-mode:screen;pointer-events:none;will-change:transform,opacity;
+  background:radial-gradient(circle,rgba(255,246,222,1) 0%,rgba(255,222,166,.92) 20%,rgba(255,190,118,.52) 44%,rgba(255,170,96,.16) 68%,transparent 84%)}
+#room[data-cat="furniture"].zooming .tm-bulb{animation:tmBulb 1.15s linear both}
+@keyframes tmBulb{
+  0%,18%{opacity:0;scale:.34}
+  24%{opacity:.24;scale:.56}
+  30%{opacity:.58;scale:.76}
+  36%{opacity:.86;scale:.92}
+  42%{opacity:1;scale:1}
+  60%{opacity:.94;scale:1.02}
+  82%{opacity:.52;scale:1.06}
+  100%{opacity:0;scale:1.12}
+}
+.tm-lamp-cone{position:absolute;inset:0;opacity:0;mix-blend-mode:screen;pointer-events:none;will-change:transform,opacity;
+  transform-origin:var(--lamp-x,81%) var(--lamp-y,47%);
+  background:conic-gradient(from 148deg at var(--lamp-x,81%) var(--lamp-y,47%),
+    transparent 0deg, rgba(255,224,170,0) 7deg, rgba(255,224,170,.30) 19deg, rgba(255,214,156,.44) 27deg,
+    rgba(255,224,170,.30) 35deg, rgba(255,224,170,0) 47deg, transparent 60deg 360deg);
+  -webkit-mask-image:radial-gradient(ellipse 44% 66% at var(--lamp-x,81%) var(--lamp-y,47%),#000 0%,rgba(0,0,0,.55) 30%,transparent 72%);
+  mask-image:radial-gradient(ellipse 44% 66% at var(--lamp-x,81%) var(--lamp-y,47%),#000 0%,rgba(0,0,0,.55) 30%,transparent 72%)}
+#room[data-cat="furniture"].zooming .tm-lamp-cone{animation:tmLampCone 1.15s linear both}
+@keyframes tmLampCone{
+  0%,20%{opacity:0;transform:scale(.4) rotate(1deg);animation-timing-function:cubic-bezier(.22,1,.36,1)}
+  32%{opacity:.52;transform:scale(.74) rotate(0deg)}
+  46%{opacity:.9;transform:scale(1) rotate(-2deg)}
+  70%{opacity:.72;transform:scale(1.03) rotate(-2deg);animation-timing-function:ease-out}
+  96%{opacity:0;transform:scale(1.08) rotate(-2deg)}
+  100%{opacity:0}
+}
 .tm-sun{position:absolute;inset:0;opacity:0;will-change:opacity,transform;
   transform-origin:var(--lamp-x,81%) var(--lamp-y,47%);
   background:
-    radial-gradient(92% 92% at var(--lamp-x,81%) var(--lamp-y,47%),rgba(255,206,140,.16) 0%,rgba(255,200,132,.05) 42%,transparent 70%),
-    radial-gradient(42% 54% at var(--lamp-x,81%) var(--lamp-y,47%),rgba(255,218,158,.54) 0%,rgba(255,196,124,.22) 36%,rgba(255,190,120,.06) 62%,transparent 82%)}
-#room[data-cat="furniture"].zooming .tm-sun{animation:tmSun .86s cubic-bezier(.22,1,.36,1) both}
+    radial-gradient(92% 92% at var(--lamp-x,81%) var(--lamp-y,47%),rgba(255,206,140,.14) 0%,rgba(255,200,132,.04) 42%,transparent 70%),
+    radial-gradient(42% 54% at var(--lamp-x,81%) var(--lamp-y,47%),rgba(255,220,162,.56) 0%,rgba(255,196,124,.24) 36%,rgba(255,190,120,.06) 62%,transparent 82%)}
+#room[data-cat="furniture"].zooming .tm-sun{animation:tmSun 1.15s linear both}
 @keyframes tmSun{
-  0%{opacity:0;transform:scale(.55)}
-  40%{opacity:1;transform:scale(1.05)}
-  72%{opacity:.9;transform:scale(1.3)}
-  100%{opacity:0;transform:scale(1.5)}
+  0%,32%{opacity:0;transform:scale(.56);animation-timing-function:cubic-bezier(.22,1,.36,1)}
+  50%{opacity:.92;transform:scale(1.02)}
+  74%{opacity:.86;transform:scale(1.24);animation-timing-function:ease-out}
+  96%{opacity:0;transform:scale(1.46)}
+  100%{opacity:0;transform:scale(1.48)}
+}
+.tm-sun-wide{position:absolute;inset:0;opacity:0;will-change:opacity,transform;mix-blend-mode:screen;
+  transform-origin:var(--lamp-x,81%) var(--lamp-y,47%);
+  background:
+    radial-gradient(54% 66% at var(--lamp-x,81%) var(--lamp-y,47%),rgba(255,204,138,.28) 0%,rgba(255,196,126,.12) 38%,rgba(255,190,122,.04) 62%,transparent 84%),
+    radial-gradient(120% 130% at var(--lamp-x,81%) var(--lamp-y,47%),rgba(255,186,116,.18) 0%,rgba(255,176,104,.07) 44%,transparent 72%)}
+#room[data-cat="furniture"].zooming .tm-sun-wide{animation:tmSunWide 1.15s cubic-bezier(.22,1,.36,1) both}
+@keyframes tmSunWide{
+  0%,36%{opacity:0;transform:scale(.6)}
+  54%{opacity:.78;transform:scale(.96)}
+  78%{opacity:.9;transform:scale(1.16)}
+  100%{opacity:0;transform:scale(1.34)}
+}
+.tm-furn-shadow{position:absolute;inset:0;opacity:0;mix-blend-mode:multiply;pointer-events:none;will-change:opacity,transform;
+  background:radial-gradient(ellipse 22% 9% at calc(var(--lamp-x,81%) - 10%) calc(var(--lamp-y,47%) + 30%),rgba(26,16,8,.6) 0%,rgba(26,16,8,.28) 46%,transparent 76%)}
+#room[data-cat="furniture"].zooming .tm-furn-shadow{animation:tmShadowDrift 1.15s cubic-bezier(.3,0,.3,1) both}
+@keyframes tmShadowDrift{
+  0%,36%{opacity:0;transform:translate3d(-10px,6px,0)}
+  52%{opacity:.42;transform:translate3d(-2px,2px,0)}
+  78%{opacity:.34;transform:translate3d(10px,-3px,0)}
+  100%{opacity:0;transform:translate3d(18px,-6px,0)}
 }
 
 @keyframes pendulum{0%{transform:rotate(0)}22%{transform:rotate(2.6deg)}48%{transform:rotate(-1.9deg)}
@@ -404,8 +712,8 @@ body.rotated .chrome,body.guide-on .chrome{padding-right:calc(var(--chrome-px) +
 
 /* ---------- shelf ---------- */
 #shelf{background:radial-gradient(90% 75% at 50% 46%,#100e0c 0%,#070606 58%,#040404 100%);
-  opacity:0;transform:scale(.955);will-change:opacity,transform;
-  transition:opacity .5s var(--ease-out),transform .62s var(--ease-out)}
+  opacity:0;transform:scale(.945);will-change:opacity,transform;
+  transition:opacity .46s cubic-bezier(.4,0,.2,1),transform .72s cubic-bezier(.22,1,.36,1)}
 #shelf.shelf-in{opacity:1;transform:scale(1)}
 /* film entry: house lights dim, projector iris opens from the poster wall */
 #shelf::after{content:"";position:absolute;inset:0;z-index:20;pointer-events:none;opacity:0;
@@ -1021,6 +1329,8 @@ body.hint-on #shelfHint{opacity:1}
   #room.zooming #roomStage{filter:blur(6px) brightness(.76) saturate(.95)}
   .tm-book3d,.tm-lp-set{will-change:transform,opacity}
   .tm-veil{box-shadow:inset 0 0 54px rgba(90,70,45,.18)}
+  .tm-hang,.tm-tonearm,.tm-reel,.tm-beam,.tm-lamp-cone{will-change:transform,opacity}
+  .tm-beam{width:min(88vw,560px);height:min(36vh,260px)}
   /* living artwork lightened for mobile GPUs: 2 shafts, static window eye, finer lighter grain */
   #roomSunbeam .s3{display:none}
   #roomSunbeam .sun-shaft{width:min(120%,920px)}

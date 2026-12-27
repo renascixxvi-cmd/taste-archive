@@ -25,8 +25,8 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Noto+Serif+KR:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="styles.css?v=20261227q">
-<link rel="stylesheet" href="film-enhance.css?v=20261227q">
+<link rel="stylesheet" href="styles.css?v=20261227r">
+<link rel="stylesheet" href="film-enhance.css?v=20261227r">
 </head>
 <body>
 <div id="stage">
@@ -202,37 +202,88 @@
     <div id="roomFocusDim" aria-hidden="true"></div>
     <div id="roomDim"></div>
     <div id="thematicStage" aria-hidden="true">
-      <!-- Book: linen hardcover pulls out of the shelf and opens (spine + front cover rotateY -135deg) -->
+      <!-- Book: linen hardcover slides out spine-first, turns to face, opens to cream endpaper -->
       <div class="tm-layer tm-book">
         <div class="tm-book3d">
           <div class="tmb-back"></div>
           <div class="tmb-pages"></div>
+          <div class="tmb-fore"></div>
+          <div class="tmb-endpaper"></div>
+          <div class="tmb-gutter"></div>
+          <div class="tmb-leaf"></div>
           <div class="tmb-hinge">
             <div class="tmb-spine"></div>
-            <div class="tmb-cover"></div>
+            <div class="tmb-cover">
+              <span class="tmb-emboss"></span>
+              <span class="tmb-foil">TASTE</span>
+              <span class="tmb-rule"></span>
+            </div>
+            <div class="tmb-cover-in"></div>
           </div>
         </div>
       </div>
-      <!-- Film: warm projector bloom + 2.39:1 cinema letterbox that settles, then opens -->
+      <!-- Film: tungsten filament warms, reels turn, dusty beam spreads, 2.39:1 gate closes then opens -->
       <div class="tm-layer tm-film">
+        <span class="tm-beam"><i></i><i></i></span>
         <span class="tm-film-glow"></span>
+        <svg class="tm-reel" viewBox="0 0 96 56" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+          <g class="reel-a"><circle cx="25" cy="31" r="22"/><circle cx="25" cy="31" r="16" stroke-dasharray="4 5.5"/><circle cx="25" cy="31" r="4.6"/><path d="M25 9v6M25 47v6M3 31h6M41 31h6"/></g>
+          <g class="reel-b"><circle cx="71" cy="24" r="15"/><circle cx="71" cy="24" r="10.4" stroke-dasharray="3 4.4"/><circle cx="71" cy="24" r="3.4"/><path d="M71 9v4.6M71 34.4v4.6M56 24h4.6M81.4 24h4.6"/></g>
+        </svg>
+        <span class="tm-filament"></span>
+        <span class="tm-screen"></span>
+        <span class="tm-clapper"></span>
         <span class="tm-letterbox top"></span>
         <span class="tm-letterbox bottom"></span>
       </div>
-      <!-- Music: dark matte sleeve, glossy LP slides out and turns -->
+      <!-- Music: matte sleeve tilts, LP slides out, spins up, aluminium tonearm settles -->
       <div class="tm-layer tm-music">
         <div class="tm-lp-set">
+          <div class="tm-lp-disc">
+            <span class="tm-lp-spin"><span class="tm-lp-grooves"></span><span class="tm-lp-label"></span></span>
+            <span class="tm-lp-sheen"></span>
+          </div>
           <div class="tm-lp-sleeve"></div>
-          <div class="tm-lp-disc"><span class="tm-lp-grooves"></span><span class="tm-lp-sheen"></span><span class="tm-lp-label"></span></div>
+          <svg class="tm-tonearm" viewBox="0 0 120 120" aria-hidden="true">
+            <defs>
+              <linearGradient id="tmArmMetal" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#cfc9be"/><stop offset=".4" stop-color="#918b81"/><stop offset=".62" stop-color="#b8b2a7"/><stop offset="1" stop-color="#6c685f"/>
+              </linearGradient>
+            </defs>
+            <g fill="none" stroke-linecap="round">
+              <path d="M104 14 C 100 40, 92 70, 86 96" stroke="rgba(0,0,0,.42)" stroke-width="3.4" transform="translate(7 9)"/>
+              <path d="M104 14 C 100 40, 92 70, 86 96" stroke="url(#tmArmMetal)" stroke-width="2.4"/>
+              <path d="M104 14 C 100 40, 92 70, 86 96" stroke="rgba(255,250,238,.34)" stroke-width=".8" transform="translate(-.7 -.7)"/>
+            </g>
+            <circle cx="104" cy="12" r="9" fill="#1c1916" stroke="url(#tmArmMetal)" stroke-width="1.4"/>
+            <circle cx="104" cy="12" r="3.2" fill="url(#tmArmMetal)"/>
+            <rect x="96.5" y="2.5" width="14" height="7" rx="3" fill="url(#tmArmMetal)" transform="rotate(10 103.5 6)"/>
+            <g transform="rotate(-13 86 100)">
+              <rect x="80.5" y="93" width="12" height="16" rx="2.6" fill="#22201c" stroke="url(#tmArmMetal)" stroke-width="1"/>
+              <line x1="86.5" y1="109" x2="86.5" y2="114.5" stroke="url(#tmArmMetal)" stroke-width="1.4"/>
+            </g>
+          </svg>
         </div>
       </div>
-      <!-- Fashion: warm linen veils part left / right -->
+      <!-- Fashion: two-ply ivory linen drapes part asymmetrically while hanger lines swing in stagger -->
       <div class="tm-layer tm-fashion">
-        <span class="tm-veil l"></span><span class="tm-veil r"></span>
+        <span class="tm-atelier"></span>
+        <div class="tm-hanger-rail" aria-hidden="true">
+          <span class="tm-hang h1"><svg viewBox="0 0 60 220" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"><path d="M30 10c0-5 7-5 7 0 0 4-7 5-7 9"/><path d="M30 19 5 47h50L30 19Z"/><path d="M15 47c-2 44-4 104-3 160h36c1-56-1-116-3-160"/><path d="M30 47v52l-9-24M30 99l9-24"/></svg></span>
+          <span class="tm-hang h2"><svg viewBox="0 0 60 220" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"><path d="M30 10c0-5 7-5 7 0 0 4-7 5-7 9"/><path d="M30 19 5 47h50L30 19Z"/><path d="M14 47c-3 52-5 120-3 172h38c2-52 0-120-3-172"/><path d="M30 47v34M14 96h32M18 96l4 10M42 96l-4 10M30 138v80"/></svg></span>
+          <span class="tm-hang h3"><svg viewBox="0 0 60 220" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"><path d="M30 10c0-5 7-5 7 0 0 4-7 5-7 9"/><path d="M30 19 5 47h50L30 19Z"/><path d="M16 47c-2 40-3 86-2 124h32c1-38 0-84-2-124"/><path d="M22 47q8 8 16 0"/></svg></span>
+          <span class="tm-hang h4"><svg viewBox="0 0 60 220" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"><path d="M30 10c0-5 7-5 7 0 0 4-7 5-7 9"/><path d="M30 19 5 47h50L30 19Z"/><path d="M18 47c0 16-1 30-2 40l14 6v112M42 47c0 16 1 30 2 40l-14 6"/><path d="M18 47h24"/></svg></span>
+        </div>
+        <span class="tm-veil l"><span class="tm-veil-back"></span></span>
+        <span class="tm-veil r"><span class="tm-veil-back"></span></span>
       </div>
-      <!-- Furniture: amber lamp sunlight spreads across the room -->
+      <!-- Furniture: brass shade filament ignites, two-ply amber bloom & shadow drift -->
       <div class="tm-layer tm-furniture">
+        <span class="tm-furn-shadow"></span>
+        <span class="tm-sun-wide"></span>
         <span class="tm-sun"></span>
+        <span class="tm-lamp-cone"></span>
+        <span class="tm-bulb"></span>
       </div>
     </div>
     <header class="chrome" id="roomChrome">
@@ -432,11 +483,11 @@
   </button>
 </div>
 
-<script src="data.js?v=20261227q"></script>
-<script src="fashion3d.js?v=20261227q"></script>
-<script src="app.js?v=20261227q"></script>
-<script src="film-enhance.js?v=20261227q"></script>
-<script src="tilt-physics.js?v=20261227q"></script>
-<script src="pwa.js?v=20261227q"></script>
+<script src="data.js?v=20261227r"></script>
+<script src="fashion3d.js?v=20261227r"></script>
+<script src="app.js?v=20261227r"></script>
+<script src="film-enhance.js?v=20261227r"></script>
+<script src="tilt-physics.js?v=20261227r"></script>
+<script src="pwa.js?v=20261227r"></script>
 </body>
 </html>
