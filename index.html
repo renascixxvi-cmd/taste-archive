@@ -25,13 +25,16 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Noto+Serif+KR:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="styles.css?v=20261227p">
-<link rel="stylesheet" href="film-enhance.css?v=20261227p">
+<link rel="stylesheet" href="styles.css?v=20261227q">
+<link rel="stylesheet" href="film-enhance.css?v=20261227q">
 </head>
 <body>
 <div id="stage">
   <!-- ===== Room (home) ===== -->
   <section id="room" aria-label="취향의 방">
+    <!-- portrait: #roomViewport pans horizontally across the full 16:9 #roomPan stage (desktop/landscape/rotated: exact fit, no scroll) -->
+    <div id="roomViewport">
+      <div id="roomPan">
     <div id="roomStage">
       <svg id="roomSvg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" role="img" aria-label="햇살 드는 취향의 방 전경">
         <defs>
@@ -194,6 +197,8 @@
       <canvas id="roomDust" aria-hidden="true"></canvas>
       <div id="roomGrain" aria-hidden="true"></div>
     </div>
+      </div>
+    </div>
     <div id="roomFocusDim" aria-hidden="true"></div>
     <div id="roomDim"></div>
     <div id="thematicStage" aria-hidden="true">
@@ -231,7 +236,13 @@
       </div>
     </div>
     <header class="chrome" id="roomChrome">
-      <button class="ghost" id="openInbox" type="button">인박스</button>
+      <button class="glass-icon" id="openInbox" type="button" aria-label="인박스" title="인박스">
+        <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <path d="M3 10.9V14.6A1.9 1.9 0 0 0 4.9 16.5H15.1A1.9 1.9 0 0 0 17 14.6V10.9"/>
+          <path d="M3 10.9L5.2 4.9A1.6 1.6 0 0 1 6.7 3.8H13.3A1.6 1.6 0 0 1 14.8 4.9L17 10.9"/>
+          <path d="M3 10.9H7L8.1 12.9H11.9L13 10.9H17"/>
+        </svg>
+      </button>
     </header>
     <nav id="roomDock" aria-label="방 선택">
       <button class="dock-pill" type="button" data-cat="book" aria-label="도서 열기"><span class="dock-label">도서</span><span class="obj-count dock-count" data-count="book"></span></button>
@@ -405,19 +416,27 @@
     </div>
   </section>
 
-  <!-- ===== Portrait guidance ===== -->
+  <!-- ===== Portrait guidance: quiet glass icon beside the inbox button ===== -->
   <div id="rotateGuide" hidden>
-    <p>가로로 보면 방이 펼쳐져요</p>
-    <button id="rotateBtn" type="button">가로로 보기</button>
+    <button id="rotateBtn" class="glass-icon" type="button" aria-label="가로로 보기" title="가로로 보기">
+      <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        <path d="M16.2 10A6.2 6.2 0 1 1 14.4 5.6"/>
+        <path d="M11.5 5.6H14.4V2.7"/>
+      </svg>
+    </button>
   </div>
-  <button id="exitRotate" class="ghost" type="button" hidden>✕ 세로로</button>
+  <button id="exitRotate" class="glass-icon" type="button" aria-label="세로로 돌아가기" title="세로로 돌아가기" hidden>
+    <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true" focusable="false">
+      <path d="M5.4 5.4L14.6 14.6M14.6 5.4L5.4 14.6"/>
+    </svg>
+  </button>
 </div>
 
-<script src="data.js?v=20261227p"></script>
-<script src="fashion3d.js?v=20261227p"></script>
-<script src="app.js?v=20261227p"></script>
-<script src="film-enhance.js?v=20261227p"></script>
-<script src="tilt-physics.js?v=20261227p"></script>
-<script src="pwa.js?v=20261227p"></script>
+<script src="data.js?v=20261227q"></script>
+<script src="fashion3d.js?v=20261227q"></script>
+<script src="app.js?v=20261227q"></script>
+<script src="film-enhance.js?v=20261227q"></script>
+<script src="tilt-physics.js?v=20261227q"></script>
+<script src="pwa.js?v=20261227q"></script>
 </body>
 </html>

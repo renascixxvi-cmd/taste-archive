@@ -8,6 +8,8 @@
   --stage-h:100dvh; --stage-w:100dvw; --fashion-unit:min(100dvh,72dvw,760px);
   --pad-t:env(safe-area-inset-top,0px); --pad-r:env(safe-area-inset-right,0px);
   --pad-b:env(safe-area-inset-bottom,0px); --pad-l:env(safe-area-inset-left,0px);
+  /* chrome rhythm + round glass icon size (touch media tightens the padding) */
+  --chrome-px:18px; --chrome-pt:12px; --glass-btn:34px;
 }
 /* body.rotated turns the stage 90deg clockwise: local top = screen right, local right = screen bottom,
    local bottom = screen left, local left = screen top — remap the device insets to match. */
@@ -32,7 +34,7 @@ section{position:absolute;inset:0}
 /* ---------- chrome (thin overlays, fade when idle) ---------- */
 .chrome{position:absolute;left:0;right:0;z-index:30;display:flex;align-items:center;
   justify-content:space-between;gap:12px;
-  padding:calc(12px + var(--pad-t)) calc(18px + var(--pad-r)) 12px calc(18px + var(--pad-l));
+  padding:calc(var(--chrome-pt) + var(--pad-t)) calc(var(--chrome-px) + var(--pad-r)) var(--chrome-pt) calc(var(--chrome-px) + var(--pad-l));
   transition:opacity .7s var(--ease);pointer-events:none}
 .chrome>*{pointer-events:auto}
 body.idle .chrome{opacity:.07}
@@ -46,12 +48,40 @@ body.idle #roomChrome{opacity:1}
 .ghost{transition:background .25s var(--ease),border-color .25s var(--ease)}
 .ghost:hover{border-color:rgba(236,231,221,.34);background:rgba(236,231,221,.07)}
 .ghost:active{background:rgba(236,231,221,.12)}
-.ghost:focus-visible,#rotateBtn:focus-visible{outline:2px solid rgba(246,223,174,.85);outline-offset:2px}
-body.rotated .chrome{padding-right:calc(118px + var(--pad-r))} /* clear the ✕ 세로로 button */
+.ghost:focus-visible{outline:2px solid rgba(246,223,174,.85);outline-offset:2px}
+/* clear the 34px glass button anchored top-right (rotated: exit · portrait: rotate to landscape) */
+body.rotated .chrome,body.guide-on .chrome{padding-right:calc(var(--chrome-px) + var(--glass-btn) + 8px + var(--pad-r))}
+
+/* ---------- minimal glass icon buttons (room inbox · portrait rotate · rotated exit) ---------- */
+.glass-icon{position:relative;display:inline-flex;align-items:center;justify-content:center;
+  width:var(--glass-btn);height:var(--glass-btn);min-width:var(--glass-btn);min-height:var(--glass-btn);
+  padding:0;border-radius:50%;
+  background:rgba(28,22,16,.24);border:1px solid rgba(255,244,224,.18);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  color:rgba(255,250,240,.86);opacity:.72;
+  -webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:manipulation;
+  transition:opacity .25s var(--ease),background .25s var(--ease),border-color .25s var(--ease),transform .2s var(--ease)}
+.glass-icon svg{display:block;width:16px;height:16px;pointer-events:none}
+.glass-icon:hover,.glass-icon:focus-visible,.glass-icon:active{opacity:1;background:rgba(28,22,16,.46);
+  border-color:rgba(255,244,224,.34);color:rgba(255,252,246,.98)}
+.glass-icon:active{transform:scale(.94)}
+.glass-icon:focus-visible{outline:2px solid rgba(246,223,174,.85);outline-offset:2px}
+/* 44x44 touch target around the 34px visual disc (does not enlarge the glass) */
+.glass-icon::after{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%);border-radius:50%}
 
 /* ---------- room ---------- */
 #room{background:#171310;perspective:1800px;overflow:hidden;--fx:50%;--fy:50%;--room-scale:1.06;--zoom-k:1;
   -webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;outline:none;touch-action:manipulation}
+/* room viewport: in portrait, #roomPan takes the full 16:9 room width (height x 16/9) and this
+   wrapper scrolls horizontally, so the finger / trackpad can pan bookcase -> armchair.
+   Desktop, landscape and rotated fullscreen stay an exact fit with no scroll at all. */
+#roomViewport{position:absolute;inset:0;overflow:hidden}
+#roomPan{position:relative;width:100%;height:100%;perspective:1800px}
+#room.pan-on #roomViewport{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;
+  scrollbar-width:none;-ms-overflow-style:none;overscroll-behavior-x:contain;touch-action:pan-x;cursor:grab}
+#room.pan-on #roomViewport.panning{cursor:grabbing}
+#room.pan-on #roomViewport::-webkit-scrollbar{display:none;width:0;height:0}
+#room.pan-on #roomPan{width:calc(var(--stage-h,100dvh) * 16 / 9);min-width:100%}
 #roomStage{position:absolute;inset:0;will-change:transform,filter;
   transform:
     translate3d(var(--zoom-tx,0px),var(--zoom-ty,0px),0)
@@ -113,17 +143,8 @@ body.rotated .chrome{padding-right:calc(118px + var(--pad-r))} /* clear the ✕ 
 /* Stage 1: Hover Ripple Wave + Tactile Tap-Expand */
 #roomChrome{top:0;justify-content:flex-end}
 #roomChrome .hint{color:rgba(246,240,228,.92);text-shadow:0 1px 3px rgba(18,12,6,.7),0 1px 10px rgba(18,12,6,.56)}
-/* warm dark glass chrome — carries its own contrast on bright sunlit plaster, no scrim needed */
-#roomChrome .ghost,#exitRotate{color:#f7f0e3;background:rgba(30,24,18,.52);
-  border:1px solid rgba(255,244,224,.30);padding:8px 15px;min-height:36px;font-size:12.5px;line-height:1.2;
-  letter-spacing:.03em;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;
-  backdrop-filter:blur(10px) saturate(1.2);-webkit-backdrop-filter:blur(10px) saturate(1.2);
-  box-shadow:inset 0 1px 0 rgba(255,246,230,.16),0 6px 18px rgba(22,14,6,.30),0 1px 3px rgba(22,14,6,.22);
-  -webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:manipulation;
-  transition:background .25s var(--ease),border-color .25s var(--ease),box-shadow .25s var(--ease),transform .25s var(--ease)}
-#roomChrome .ghost:hover,#exitRotate:hover{border-color:rgba(255,238,204,.52);background:rgba(40,31,23,.64);
-  box-shadow:inset 0 1px 0 rgba(255,246,230,.22),0 8px 22px rgba(22,14,6,.36),0 1px 3px rgba(22,14,6,.24)}
-#roomChrome .ghost:active,#exitRotate:active{transform:scale(.97);background:rgba(46,36,26,.70)}
+/* warm dark glass chrome — carries its own contrast on bright sunlit plaster, no scrim needed.
+   (room inbox / exit / rotate are now quiet 34px round glass icons: see .glass-icon) */
 .obj{cursor:pointer;outline:none;transition:opacity .45s var(--ease-out);
   -webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 .bay-hit{fill:transparent;pointer-events:all;
@@ -225,7 +246,7 @@ body.rotated .chrome{padding-right:calc(118px + var(--pad-r))} /* clear the ✕ 
 #room[data-cat="furniture"].zooming .tm-furniture{opacity:1}
 
 /* ===== 1. BOOK — a linen hardcover pulls out of the bookcase and opens ===== */
-.tm-book{display:flex;align-items:center;justify-content:center;perspective:1100px}
+.tm-book{display:flex;align-items:center;justify-content:center;perspective:1100px;transform:translateX(var(--tm-shift-x,0px))}
 .tm-book3d{position:relative;width:clamp(104px,min(var(--stage-w,1000px) * .17,var(--stage-h,600px) * .34),190px);aspect-ratio:2/3;
   transform-style:preserve-3d;opacity:0;will-change:transform,opacity}
 .tmb-back,.tmb-pages,.tmb-hinge{position:absolute;inset:0}
@@ -297,7 +318,7 @@ body.rotated .chrome{padding-right:calc(118px + var(--pad-r))} /* clear the ✕ 
 }
 
 /* ===== 3. MUSIC — dark matte sleeve, glossy LP slides out and slowly turns ===== */
-.tm-music{display:flex;align-items:center;justify-content:center}
+.tm-music{display:flex;align-items:center;justify-content:center;transform:translateX(var(--tm-shift-x,0px))}
 .tm-lp-set{position:relative;width:clamp(120px,min(var(--stage-w,1000px) * .20,var(--stage-h,600px) * .40),220px);aspect-ratio:1/1;
   opacity:0;will-change:transform,opacity}
 .tm-lp-sleeve{position:absolute;inset:0;border-radius:3px;z-index:2;
@@ -560,15 +581,10 @@ body.hint-on #shelfHint{opacity:1}
 .dock-pill:active{transform:translateX(-50%) translateY(0) scale(.96)}
 .dock-pill:focus-visible{outline:2px solid rgba(246,223,174,.85);outline-offset:2px}
 
-/* ---------- portrait guidance ---------- */
-#rotateGuide{position:absolute;left:50%;bottom:calc(9dvh + var(--pad-b));transform:translateX(-50%);z-index:40;
-  width:max-content;max-width:calc(100% - 32px);
-  display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;
-  padding:20px 26px;border:1px solid var(--line);border-radius:18px;background:rgba(8,7,6,.72)}
-#rotateGuide p{font-family:var(--font-serif);font-size:15.5px;font-weight:500;letter-spacing:.05em;line-height:1.45;color:#e2dbcd}
-#rotateBtn{font-size:14px;font-weight:600;padding:12px 26px;border-radius:999px;
-  background:var(--ink);color:#141210}
-#exitRotate{position:absolute;top:calc(12px + var(--pad-t));right:calc(14px + var(--pad-r));z-index:50}
+/* ---------- portrait guidance: the same quiet round glass icon, pinned top-right (no big card over the room) ---------- */
+#rotateGuide,#exitRotate{position:absolute;top:calc(var(--chrome-pt) + var(--pad-t));right:calc(var(--chrome-px) + var(--pad-r));z-index:50}
+#rotateGuide{line-height:0}
+#exitRotate svg{width:15px;height:15px}
 
 /* ---------- book: YES24-style true 6-face 3D hardcover/paperback on the shelf ---------- */
 .item.book{--thick:calc(var(--stage-h)*.056*var(--tvar,1))}
@@ -1007,17 +1023,16 @@ body.hint-on #shelfHint{opacity:1}
   .tm-veil{box-shadow:inset 0 0 54px rgba(90,70,45,.18)}
   /* living artwork lightened for mobile GPUs: 2 shafts, static window eye, finer lighter grain */
   #roomSunbeam .s3{display:none}
-  #roomSunbeam .sun-shaft{width:min(120vw,920px)}
+  #roomSunbeam .sun-shaft{width:min(120%,920px)}
   #roomSunbeam .s2{height:118px;opacity:.26}
   #roomSunbeam .sun-eye{animation:none;opacity:.62}
   #roomGrain{opacity:.028;background-size:140px 140px}
   /* film filter/sort toolbar clears the taller 40px touch chrome */
   #shelf[data-cat="film"] #filmToolbar{top:calc(58px + var(--pad-t))}
   /* touch targets and safe-area padding on phones */
-  .chrome{padding:calc(10px + var(--pad-t)) calc(14px + var(--pad-r)) 10px calc(14px + var(--pad-l));gap:10px}
+  :root{--chrome-px:14px;--chrome-pt:10px}
+  .chrome{padding:calc(var(--chrome-pt) + var(--pad-t)) calc(var(--chrome-px) + var(--pad-r)) var(--chrome-pt) calc(var(--chrome-px) + var(--pad-l));gap:10px}
   .ghost{min-height:40px;padding:8px 16px;font-size:13px}
-  #roomChrome .ghost,#exitRotate{min-height:40px;padding:8px 17px;font-size:13px}
-  body.rotated .chrome{padding-right:calc(128px + var(--pad-r))}
   .shelf-title{font-size:15px;letter-spacing:.28em}
   .shelf-count{font-size:13px}
   #centerCaption{font-size:15.5px}

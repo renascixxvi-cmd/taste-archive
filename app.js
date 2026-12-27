@@ -197,8 +197,9 @@ function startRoomAtmosphere() {
       stageEl.style.setProperty("--rx", (-ptr.y * 0.45).toFixed(3) + "deg");
     }
 
-    // Resize canvas cleanly to stage
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    // Resize canvas cleanly to stage (portrait pan widens the stage to the full room: keep it light)
+    const dprCap = roomEl.classList.contains("pan-on") ? 1 : 1.5;
+    const dpr = Math.min(window.devicePixelRatio || 1, dprCap);
     const w = Math.max(1, Math.round(canvas.clientWidth * dpr));
     const h = Math.max(1, Math.round(canvas.clientHeight * dpr));
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
@@ -299,9 +300,13 @@ function openCategory(cat, objEl) {
 
   syncStageSize(); // keep --stage-w/--stage-h fresh so mobile/rotated overlays size correctly
   const stage = $("#roomStage");
+  const viewport = $("#roomViewport");
+  const panOn = roomEl.classList.contains("pan-on") && viewport && viewport.clientWidth > 0;
+  const panLeft = panOn ? viewport.scrollLeft : 0;
   // aim the dolly at the object's declared focus point (data-ox / data-oy in 1600x900 room space),
   // mapped through the same slice + safe-scale transform the SVG backdrop uses.
   let ox = 50, oy = 50;
+  let vpW = 0, vpH = 0, vx = 50, vy = 50; // focus point in visible-viewport % (portrait pan)
   if (objEl && stage) {
     const W = stage.clientWidth, H = stage.clientHeight;
     const map = roomMapper(W, H);
@@ -311,11 +316,17 @@ function openCategory(cat, objEl) {
       oy = (map.y((dy / 100) * ROOM_VIEW.h) / H) * 100;
     } else {
       const r = objEl.getBoundingClientRect(), st = $("#stage").getBoundingClientRect();
-      ox = ((r.left + r.width / 2 - st.left) / st.width) * 100;
-      oy = ((r.top + r.height * 0.44 - st.top) / st.height) * 100;
+      ox = ((r.left + r.width / 2 - st.left + panLeft) / W) * 100;
+      oy = ((r.top + r.height * 0.44 - st.top) / H) * 100;
     }
     ox = Math.max(0, Math.min(100, ox));
     oy = Math.max(0, Math.min(100, oy));
+    // Portrait pan: #roomFocusDim and #thematicStage sit on the screen, not on the panned room,
+    // so re-express focus / lens / lamp anchors against the current scrollLeft.
+    vpW = panOn ? viewport.clientWidth : W;
+    vpH = panOn ? viewport.clientHeight : H;
+    const toVpX = (stagePct) => panOn ? ((stagePct / 100) * W - panLeft) / vpW * 100 : stagePct;
+    vx = toVpX(ox); vy = oy;
     // Move the transform-origin to the focus point now, with a compensating translate
     // ((centre - origin) * (1 - baseScale)) so the resting framing does not jump.
     stage.style.transition = "none";
@@ -325,22 +336,25 @@ function openCategory(cat, objEl) {
     // start the dolly from dead centre (drop any live pointer/gyro parallax offsets)
     stage.style.setProperty("--px", "0px"); stage.style.setProperty("--py", "0px");
     stage.style.setProperty("--ry", "0deg"); stage.style.setProperty("--rx", "0deg");
-    // signature-light anchors in stage space: projector lens (444,544), brass lamp shade (1299,424)
-    // and the 2.39:1 cinema letterbox bar height for this viewport.
+    // signature-light anchors: projector lens (444,544), brass lamp shade (1299,424)
+    // and the 2.39:1 cinema letterbox bar height for the visible screen.
     const mapPt = (x, y) => [
-      ((map.x(x) / W) * 100).toFixed(2) + "%",
+      toVpX((map.x(x) / W) * 100).toFixed(2) + "%",
       ((map.y(y) / H) * 100).toFixed(2) + "%"
     ];
     const lens = mapPt(444, 544), lamp = mapPt(1299, 424);
     roomEl.style.setProperty("--lens-x", lens[0]); roomEl.style.setProperty("--lens-y", lens[1]);
     roomEl.style.setProperty("--lamp-x", lamp[0]); roomEl.style.setProperty("--lamp-y", lamp[1]);
-    const barPct = Math.max(0, (H - W / 2.39) / 2 / H * 100);
+    const barPct = Math.max(0, (vpH - vpW / 2.39) / 2 / vpH * 100);
     roomEl.style.setProperty("--film-bar", barPct.toFixed(2) + "%");
+    // centred transition props (book · LP sleeve) follow the tapped object's screen x in portrait pan
+    const shift = panOn ? Math.max(-vpW * 0.42, Math.min(vpW * 0.42, ((ox / 100) * W - panLeft) - vpW / 2)) : 0;
+    roomEl.style.setProperty("--tm-shift-x", shift.toFixed(1) + "px");
     void stage.getBoundingClientRect();
     stage.style.transition = "";
   }
-  roomEl.style.setProperty("--fx", `${ox.toFixed(2)}%`);
-  roomEl.style.setProperty("--fy", `${oy.toFixed(2)}%`);
+  roomEl.style.setProperty("--fx", `${Math.max(0, Math.min(100, vx)).toFixed(2)}%`);
+  roomEl.style.setProperty("--fy", `${Math.max(0, Math.min(100, vy)).toFixed(2)}%`);
   roomEl.dataset.cat = cat;
   roomEl.classList.remove("parallax-live", "returning", "zooming");
 
@@ -393,6 +407,7 @@ function backToRoom() {
   // putting it back: the room reappears one step in front of the work, soft and dim,
   // then takes a gentle step back to the full gallery panorama (scale 1.06→1.0, blur 4px→0)
   roomEl.hidden = false;
+  restoreRoomPan();
   roomEl.classList.remove("elevating", "zooming", "parallax-live");
   $$(".obj").forEach((el) => el.removeAttribute("data-active"));
   const stage = $("#roomStage");
@@ -883,6 +898,131 @@ function roomPillsFit(map, W, H, pad) {
   }
   return true;
 }
+/* ---------------- portrait panorama panning ----------------
+   In portrait (body not rotated) #room.pan-on turns #roomViewport into a horizontal scroller and
+   #roomPan into the full 16:9 room (height x 16/9 ≈ 1500px), so a finger swipe / trackpad /
+   mouse wheel pans bookcase → film → music → fashion → furniture. Desktop, landscape and
+   rotated fullscreen keep the exact-fit room with no scroll at all. */
+const roomViewportEl = $("#roomViewport");
+const roomPanEl = $("#roomPan");
+let roomPanMemory = null;         // last scrollLeft (kept while the room hides behind a shelf)
+let roomPanCenterPending = false; // centre the panorama the first time pan mode turns on
+let roomPanLastPointerAt = -1e9;  // last pointer activity in the viewport
+let roomPanWheelUntil = 0;        // wheel / trackpad scroll counts as user-driven until then
+let roomPanSuppressClickUntil = 0; // a pan gesture that ended recently must not open a room
+let roomPanDrag = null;           // active gesture {id, type, x, y, scroll, moved, dragging}
+function roomPanActive() {
+  return !!roomViewportEl && roomEl.classList.contains("pan-on");
+}
+function setRoomPanLayout(on) {
+  on = !!on;
+  if (roomEl.classList.contains("pan-on") === on) return;
+  roomEl.classList.toggle("pan-on", on);
+  roomPanDrag = null;
+  if (roomViewportEl) roomViewportEl.classList.remove("panning");
+  if (on) {
+    roomPanCenterPending = true;
+    requestAnimationFrame(() => { if (roomPanActive()) centerRoomPan(); });
+  } else if (roomViewportEl) {
+    roomViewportEl.scrollLeft = 0;
+  }
+}
+function centerRoomPan() {
+  if (!roomPanActive()) return;
+  const max = roomViewportEl.scrollWidth - roomViewportEl.clientWidth;
+  if (max <= 0) return; // room hidden (shelf open) — retried once it is shown again
+  if (roomPanCenterPending) {
+    roomPanCenterPending = false;
+    // centre on the room itself (the 1.06 base scale spills 3% past the right edge of #roomPan,
+    // which would bias scrollWidth centring ~23px to the right)
+    const roomMax = Math.max(0, roomPanEl.clientWidth - roomViewportEl.clientWidth);
+    roomViewportEl.scrollLeft = Math.round(Math.min(max, roomMax / 2));
+    roomPanMemory = roomViewportEl.scrollLeft;
+  } else if (roomPanMemory !== null) {
+    roomViewportEl.scrollLeft = roomPanMemory; // the browser clamps to the current range
+  }
+}
+function restoreRoomPan() {
+  if (!roomPanActive()) return;
+  requestAnimationFrame(() => {
+    if (!roomPanActive()) return;
+    if (roomPanCenterPending) centerRoomPan();
+    else if (roomPanMemory !== null) roomViewportEl.scrollLeft = roomPanMemory;
+  });
+}
+if (roomViewportEl) {
+  roomViewportEl.addEventListener("scroll", () => {
+    if (!roomPanActive()) return;
+    const now = performance.now();
+    const left = roomViewportEl.scrollLeft;
+    if (roomPanDrag || now < roomPanWheelUntil || now - roomPanLastPointerAt < 600) {
+      // user-driven scroll (touch momentum / drag / wheel): guard the following click
+      roomPanSuppressClickUntil = Math.max(roomPanSuppressClickUntil, now + 140);
+    }
+    if (roomViewportEl.clientWidth > 0) roomPanMemory = left;
+  }, { passive: true });
+
+  // vertical wheel → horizontal pan (trackpad two-finger deltaX also lands here)
+  roomViewportEl.addEventListener("wheel", (e) => {
+    if (!roomPanActive()) return;
+    const unit = e.deltaMode === 1 ? 16 : 1;
+    const dx = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    if (!dx) return;
+    e.preventDefault();
+    roomPanWheelUntil = performance.now() + 400;
+    roomViewportEl.scrollLeft += dx * unit;
+  }, { passive: false });
+
+  // pointer gestures: touch keeps the browser's native momentum scroll; mouse drags the panorama
+  roomViewportEl.addEventListener("pointerdown", (e) => {
+    if (!roomPanActive()) return;
+    if (e.target && e.target.closest && e.target.closest("button, a, input, select, .chrome, #roomDock")) return;
+    roomPanLastPointerAt = performance.now();
+    roomPanDrag = { id: e.pointerId, type: e.pointerType, x: e.clientX, y: e.clientY,
+                    scroll: roomViewportEl.scrollLeft, moved: false, dragging: false };
+  });
+  roomViewportEl.addEventListener("pointermove", (e) => {
+    if (!roomPanActive()) return;
+    roomPanLastPointerAt = performance.now();
+    if (!roomPanDrag || e.pointerId !== roomPanDrag.id) return;
+    const dx = e.clientX - roomPanDrag.x, dy = e.clientY - roomPanDrag.y;
+    if (!roomPanDrag.moved && Math.hypot(dx, dy) > 8) roomPanDrag.moved = true;
+    if (roomPanDrag.type === "mouse" && (e.buttons & 1)) {
+      if (roomPanDrag.moved || Math.abs(dx) > 2) {
+        if (!roomPanDrag.dragging) {
+          roomPanDrag.dragging = true;
+          try { roomViewportEl.setPointerCapture(e.pointerId); } catch (_) {}
+          roomViewportEl.classList.add("panning");
+        }
+        e.preventDefault();
+        roomViewportEl.scrollLeft = roomPanDrag.scroll - dx;
+      }
+    }
+  });
+  const endRoomPanDrag = (e) => {
+    if (!roomPanDrag || (e && e.pointerId !== roomPanDrag.id)) return;
+    const moved = roomPanDrag.moved || roomPanDrag.dragging;
+    roomPanDrag = null;
+    roomViewportEl.classList.remove("panning");
+    if (moved) roomPanSuppressClickUntil = performance.now() + 380;
+  };
+  roomViewportEl.addEventListener("pointerup", endRoomPanDrag);
+  roomViewportEl.addEventListener("pointercancel", endRoomPanDrag);
+  roomViewportEl.addEventListener("pointerleave", (e) => {
+    if (roomPanDrag && roomPanDrag.id === e.pointerId && !roomPanDrag.dragging) roomPanDrag = null;
+  });
+}
+// a pan / drag that ends on the room must never open a category (only a clean tap does)
+roomEl.addEventListener("click", (e) => {
+  if (!roomPanActive()) return;
+  const t = e.target;
+  if (!t || !t.closest || !t.closest("#roomSvg")) return;
+  if (performance.now() < roomPanSuppressClickUntil) {
+    e.preventDefault();
+    e.stopPropagation();
+  }
+}, true);
+
 function syncRoomLayout() {
   const st = $("#stage"), svg = $("#roomSvg"), dock = $("#roomDock");
   if (!st || !svg || !roomEl || !dock) return;
@@ -891,6 +1031,10 @@ function syncRoomLayout() {
   const pad = readSafeInsets();
   const map = roomMapper(W, H);
   const portrait = H > W;
+  // portrait room: pan the full 16:9 panorama sideways (rotated fullscreen keeps the fit)
+  // (centring is deferred to the next frame via setRoomPanLayout/restoreRoomPan — --stage-h is
+  //  refreshed by syncStageSize() right after this on resize / rotation)
+  setRoomPanLayout(portrait && !document.body.classList.contains("rotated"));
   const dockOn = !portrait && !roomPillsFit(map, W, H, pad);
   roomEl.classList.toggle("dock-on", dockOn);
   if (!dockOn) return;
@@ -1609,19 +1753,22 @@ function wakeChrome() {
 /* ---------------- portrait / rotate ---------------- */
 function checkOrientation() {
   const portrait = window.innerHeight > window.innerWidth;
-  $("#rotateGuide").hidden = !(portrait && !document.body.classList.contains("rotated"));
-  $("#exitRotate").hidden = !document.body.classList.contains("rotated");
+  const rotated = document.body.classList.contains("rotated");
+  const guideOn = portrait && !rotated;
+  document.body.classList.toggle("guide-on", guideOn);
+  $("#rotateGuide").hidden = !guideOn;
+  $("#exitRotate").hidden = !rotated;
   syncRoomLayout();
 }
 $("#rotateBtn").addEventListener("click", async () => {
   try { await document.documentElement.requestFullscreen(); } catch (e) { /* CSS fallback below */ }
   document.body.classList.add("rotated");
-  checkOrientation(); layoutShelf();
+  syncStageSize(); checkOrientation(); layoutShelf();
 });
 $("#exitRotate").addEventListener("click", async () => {
   document.body.classList.remove("rotated");
   try { if (document.fullscreenElement) await document.exitFullscreen(); } catch (e) {}
-  checkOrientation(); layoutShelf();
+  syncStageSize(); checkOrientation(); layoutShelf();
 });
 window.addEventListener("resize", () => { checkOrientation(); syncStageSize(); syncRoomLayout(); if (!shelfEl.hidden) layoutShelf(); });
 window.addEventListener("orientationchange", () => { checkOrientation(); syncStageSize(); syncRoomLayout(); if (!shelfEl.hidden) layoutShelf(); });
