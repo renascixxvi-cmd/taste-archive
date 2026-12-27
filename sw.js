@@ -1,5 +1,5 @@
 /* Taste 독립 PWA 서비스 워커 — 취향 아카이브 (renascixxvi-cmd/taste-archive)
-   버전: taste-v6
+   버전: taste-v7
 
    캐시 전략
    - 프리캐시: 앱 셸(HTML·CSS·JS·매니페스트·아이콘·햇살 룸 배경) — 깔끔하고 가볍게
@@ -11,9 +11,9 @@
 */
 'use strict';
 
-const VERSION = 'taste-v6';
-const SHELL_CACHE = VERSION + '-shell'; // taste-v6-shell
-const IMG_CACHE = VERSION + '-img';     // taste-v6-img
+const VERSION = 'taste-v7';
+const SHELL_CACHE = VERSION + '-shell'; // taste-v7-shell
+const IMG_CACHE = VERSION + '-img';     // taste-v7-img
 const SUPABASE_HOST = 'ynelintrgvgrgdisbmfe.supabase.co';
 const NETWORK_TIMEOUT_MS = 4000;
 
@@ -26,6 +26,8 @@ const PRECACHE = [
   './data.js',
   './film-enhance.css',
   './film-enhance.js',
+  './v7-enhance.css',
+  './v7-enhance.js',
   './fashion3d.js',
   './tilt-physics.js',
   './pwa.js',
@@ -37,6 +39,7 @@ const PRECACHE = [
   './assets/transitions/vinyl-disc-real.webp',
   './assets/transitions/linen-curtain.webp',
   './assets/transitions/lamp-wall-wash.webp',
+  './assets/studio/mannequin-177-70.webp',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-192.png',

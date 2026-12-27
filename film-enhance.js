@@ -216,7 +216,7 @@
       badge.textContent = n > 0 ? `· ${n}` : "";
     }
     filterBtn.classList.toggle("has-active", n > 0);
-    filterBtn.setAttribute("aria-label", n > 0 ? `영화 분류 (활성 ${n})` : "영화 분류");
+    filterBtn.setAttribute("aria-label", n > 0 ? `FILM 필터 (활성 ${n})` : "FILM 필터");
   }
   function setPanelOpen(open, opts) {
     if (!toolbarEl) return;
@@ -242,10 +242,10 @@
     toolbarEl = document.createElement("div");
     toolbarEl.id = "filmToolbar";
     toolbarEl.setAttribute("role", "dialog");
-    toolbarEl.setAttribute("aria-label", "영화 분류 · 필터와 정렬");
+    toolbarEl.setAttribute("aria-label", "FILM 필터와 정렬");
     toolbarEl.innerHTML = `
       <div class="ft-head">
-        <span class="ft-title">분류</span>
+        <span class="ft-title">FILTER</span>
         <span class="ft-sum" id="ftSummary"></span>
         <button type="button" class="ft-close" id="ftClose">닫기</button>
       </div>
@@ -273,8 +273,8 @@
     filterBtn.className = "film-filter-btn";
     filterBtn.setAttribute("aria-controls", "filmToolbar");
     filterBtn.setAttribute("aria-expanded", "false");
-    filterBtn.setAttribute("aria-label", "영화 분류");
-    filterBtn.innerHTML = `<svg class="ff-ico" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M6 10h8M8.5 14.5h3"/></svg><span>분류</span><span class="ff-badge" hidden></span>`;
+    filterBtn.setAttribute("aria-label", "FILM 필터");
+    filterBtn.innerHTML = `<svg class="ff-ico" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M6 10h8M8.5 14.5h3"/></svg><span>FILTER</span><span class="ff-badge" hidden></span>`;
     const chrome = shelfEl.querySelector(".shelf-chrome");
     if (chrome) chrome.appendChild(filterBtn); else shelfEl.appendChild(filterBtn);
     filterBtn.addEventListener("click", (e) => {

@@ -1,0 +1,256 @@
+/* ============================================================
+   취향 아카이브 — Taste v7 (v7-enhance.css)
+   1) BOOKS 연도별 책장 — 스캔 비율(--ar) · 상단 바 스크림 가독성
+   2) FASHION FILTER + STUDIO 코디 보드 / 마네킹 레이어링
+   3) MUSIC ALL · TRACKS · ALBUMS 세그먼트
+   4) FURNITURE <model-viewer> 3D 뷰어 + 3D/PHOTO 토글
+   ============================================================ */
+
+/* ---------- 1) shelf chrome scrim: keep top bar legible over scrolling content ---------- */
+#shelf .shelf-chrome{background:linear-gradient(180deg,rgba(5,4,4,.78) 0%,rgba(5,4,4,.42) 68%,rgba(5,4,4,0) 100%)}
+#shelf.year-view .shelf-chrome{background:linear-gradient(180deg,rgba(6,5,4,.98) 0%,rgba(6,5,4,.90) 72%,rgba(6,5,4,.62) 100%)}
+body.idle #shelf.year-view .shelf-chrome{opacity:1}
+#shelf.year-view .shelf-chrome::after{content:"";position:absolute;left:0;right:0;top:100%;height:28px;
+  background:linear-gradient(180deg,rgba(6,5,4,.78),rgba(6,5,4,0));pointer-events:none}
+#shelf.year-view .shelf-title,#shelf.year-view #backToRoom,#shelf.year-view .vs-btn{text-shadow:0 1px 8px rgba(0,0,0,.9)}
+#shelf.year-view .ghost{background:rgba(12,10,9,.62);border-color:rgba(236,231,221,.30)}
+#shelf.year-view .view-switch{background:rgba(12,10,9,.62);border-color:rgba(236,231,221,.22)}
+
+/* ---------- 2) FASHION FILTER (복종) — same minimal glass language as FILM ---------- */
+.t7-filter-btn{display:none;align-items:center;gap:6px;height:34px;padding:0 13px;flex:0 0 auto;
+  border-radius:999px;font-size:12px;letter-spacing:.06em;color:#e9e2d4;
+  border:1px solid var(--line);background:rgba(12,10,9,.42);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  transition:background .22s var(--ease),border-color .22s var(--ease),color .22s var(--ease),box-shadow .22s var(--ease);cursor:pointer}
+#shelf[data-cat="fashion"] .t7-filter-btn{display:inline-flex}
+.t7-filter-btn .t7-ico{display:block;width:13px;height:13px;opacity:.78;pointer-events:none}
+.t7-filter-btn>span:not(.t7-badge){font-family:var(--font-serif);font-size:12.5px;font-weight:500;letter-spacing:.14em;
+  text-transform:uppercase;white-space:nowrap;line-height:1}
+.t7-filter-btn:hover{border-color:rgba(236,231,221,.36);background:rgba(28,24,19,.62);color:#fff8ea}
+.t7-filter-btn:focus-visible{outline:2px solid rgba(246,223,174,.85);outline-offset:2px}
+.t7-filter-btn[aria-expanded="true"]{background:rgba(34,28,21,.80);border-color:rgba(246,223,174,.48);color:#fbf3e2}
+.t7-filter-btn.has-active{border-color:rgba(246,223,174,.64);color:#f8eed8;
+  box-shadow:0 0 0 1px rgba(246,223,174,.12),0 0 18px rgba(246,223,174,.10)}
+.t7-filter-btn .t7-badge{font-family:var(--font-serif);font-size:11.5px;letter-spacing:.08em;color:#f3e2bb;font-variant-numeric:tabular-nums}
+.t7-filter-btn .t7-badge[hidden]{display:none}
+.t7-studio-btn{border-color:rgba(246,223,174,.36);color:#f4e9d0}
+
+.t7-scrim{position:absolute;inset:0;z-index:26;display:none;
+  background:radial-gradient(120% 110% at 50% 0%,rgba(6,5,4,.32) 0%,rgba(4,4,4,.62) 100%)}
+#shelf.fashion-filters-open #fashionFilterScrim{display:block;animation:t7ScrimIn .26s var(--ease) both}
+@keyframes t7ScrimIn{from{opacity:0}to{opacity:1}}
+
+#fashionToolbar{position:absolute;left:50%;top:calc(var(--ff-top,64px) + var(--pad-t));transform:translateX(-50%);
+  width:min(620px,calc(100% - 24px));max-height:calc(100% - var(--ff-top,64px) - var(--pad-t) - 14px - var(--pad-b));
+  z-index:29;display:none;flex-direction:column;gap:10px;overflow-y:auto;overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;touch-action:pan-y;padding:13px 16px 12px;pointer-events:auto;
+  border-radius:18px;border:1px solid rgba(236,231,221,.16);background:rgba(13,11,9,.76);
+  -webkit-backdrop-filter:blur(16px) saturate(1.18);backdrop-filter:blur(16px) saturate(1.18);
+  box-shadow:0 26px 64px rgba(0,0,0,.58),inset 0 1px 0 rgba(255,246,230,.08);
+  scrollbar-width:thin;scrollbar-color:rgba(236,231,221,.24) transparent}
+#shelf[data-cat="fashion"].fashion-filters-open #fashionToolbar{display:flex;animation:t7PanelIn .28s cubic-bezier(.22,1,.36,1) both}
+@keyframes t7PanelIn{from{opacity:0;transform:translate(-50%,-10px) scale(.985)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+#fashionToolbar .t7-head{display:flex;align-items:center;gap:9px;min-width:0}
+#fashionToolbar .t7-title{font-family:var(--font-serif);font-size:14px;font-weight:500;letter-spacing:.18em;
+  text-transform:uppercase;white-space:nowrap;color:#efe7d7}
+#fashionToolbar .t7-sum{font-size:11px;letter-spacing:.04em;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+#fashionToolbar .t7-close{margin-left:auto;font-size:11.5px;letter-spacing:.04em;color:#f3e5c8;padding:5px 12px;border-radius:999px;
+  border:1px solid rgba(246,223,174,.42);background:rgba(246,223,174,.08);min-height:30px;white-space:nowrap}
+#fashionToolbar .t7-close:hover{background:rgba(246,223,174,.17)}
+#fashionToolbar .t7-sec{display:flex;flex-direction:column;gap:6px;min-width:0}
+#fashionToolbar .t7-sec-label{font-size:10px;letter-spacing:.12em;color:var(--muted)}
+#fashionToolbar .t7-chips{display:flex;gap:6px;flex-wrap:wrap;min-width:0}
+#fashionToolbar .t7-chip{display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border-radius:999px;
+  font-family:var(--font-serif);font-size:12px;font-weight:500;letter-spacing:.1em;color:#d6cfc2;
+  border:1px solid rgba(236,231,221,.16);white-space:nowrap;background:rgba(255,250,242,.045);
+  transition:background .2s var(--ease),border-color .2s var(--ease),color .2s var(--ease);cursor:pointer}
+#fashionToolbar .t7-chip:hover{border-color:rgba(236,231,221,.36);color:var(--ink);background:rgba(255,250,242,.08)}
+#fashionToolbar .t7-chip.active{background:rgba(246,223,174,.18);border-color:rgba(246,223,174,.64);color:#f8eed8}
+#fashionToolbar .t7-chip:focus-visible{outline:2px solid rgba(246,223,174,.85);outline-offset:2px}
+#fashionToolbar .t7-chip .t7-n{font-family:var(--font-sans);font-size:10px;color:var(--muted);letter-spacing:0}
+#fashionToolbar .t7-chip.active .t7-n{color:#e9d9b6}
+#fashionToolbar .t7-note{font-size:10.5px;letter-spacing:.01em;color:var(--muted);opacity:.78}
+
+/* ---------- 3) MUSIC ALL · TRACKS · ALBUMS segment ---------- */
+.music-seg{display:none;align-items:center;gap:2px;height:34px;padding:3px;flex:0 0 auto;margin-left:2px;
+  border-radius:999px;border:1px solid var(--line);background:rgba(12,10,9,.46);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#shelf[data-cat="music"] .music-seg{display:inline-flex}
+.music-seg .ms-btn{height:26px;padding:0 11px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;
+  font-family:var(--font-serif);font-size:11.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--muted);white-space:nowrap;line-height:1;transition:background .2s var(--ease),color .2s var(--ease)}
+.music-seg .ms-btn:hover{color:var(--ink)}
+.music-seg .ms-btn.active{background:rgba(246,223,174,.18);color:#f8eed8;box-shadow:inset 0 0 0 1px rgba(246,223,174,.42)}
+.music-seg .ms-btn:focus-visible{outline:2px solid rgba(246,223,174,.85);outline-offset:1px}
+
+/* film detail info column scrolls instead of squeezing children when synopsis + note overflow */
+#detail[data-cat="film"] #detailInfo>*{flex:0 0 auto}
+#detail[data-cat="film"] #filmDesc{flex:0 0 auto}
+
+/* ---------- FILM detail: 감상 노트 (md.description) alongside 줄거리 (md.synopsis) ---------- */
+.fd-label{font-size:10px;letter-spacing:.14em;color:#d9c59a;line-height:1.2}
+#filmDesc{display:flex;flex-direction:column;gap:5px;padding:11px 14px 12px;border-radius:12px;
+  background:rgba(246,223,174,.055);border:1px solid rgba(246,223,174,.16);max-width:36em}
+#filmDesc[hidden]{display:none}
+#filmDesc .fd-text{font-family:var(--font-sans);font-size:13.5px;line-height:1.8;letter-spacing:-.002em;color:#eee7d9;
+  white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere}
+
+/* ---------- MUSIC detail: song description block (playlist/status/source hidden) ---------- */
+#musicDesc{display:flex;flex-direction:column;gap:5px;padding:11px 14px 12px;border-radius:12px;
+  background:rgba(255,250,242,.045);border:1px solid rgba(236,231,221,.12);max-width:36em}
+#musicDesc[hidden]{display:none}
+#musicDesc .md-label{font-size:10px;letter-spacing:.14em;color:var(--muted)}
+#musicDesc .md-text{font-family:var(--font-sans);font-size:13.5px;line-height:1.8;letter-spacing:-.002em;color:#eee7d9;
+  white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere}
+
+/* ---------- 4) FURNITURE 3D (.glb model-viewer) ---------- */
+#detailModel.has-mv{aspect-ratio:1/1;cursor:default;touch-action:auto}
+#detailModel model-viewer.mv{width:100%;height:100%;display:block;background:transparent;outline:none;
+  --poster-color:transparent;--progress-bar-color:rgba(246,223,174,.5);--progress-bar-height:2px;
+  --progress-mask:transparent;user-select:none;-webkit-user-select:none}
+#detailModel .mv-loader{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+#detailModel .mv-loader span{width:34px;height:34px;border-radius:50%;
+  border:1.5px solid rgba(246,223,174,.18);border-top-color:rgba(246,223,174,.8);animation:mvSpin 1s linear infinite}
+#detailModel.mv-ready .mv-loader{display:none}
+@keyframes mvSpin{to{transform:rotate(360deg)}}
+.furn-mode-toggle{display:inline-flex;align-items:center;height:34px;padding:3px;gap:2px;border-radius:999px;
+  border:1px solid var(--line);background:rgba(12,10,9,.52);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.furn-mode-toggle button{height:26px;padding:0 12px;border-radius:999px;display:inline-flex;align-items:center;
+  font-family:var(--font-serif);font-size:12px;font-weight:500;letter-spacing:.14em;color:var(--muted)}
+.furn-mode-toggle button:hover{color:var(--ink)}
+.furn-mode-toggle button.active{background:rgba(246,223,174,.20);color:#f8eed8;box-shadow:inset 0 0 0 1px rgba(246,223,174,.45)}
+.furn-mode-toggle button:focus-visible{outline:2px solid rgba(246,223,174,.85);outline-offset:1px}
+.furn-auto-btn{font-family:var(--font-serif);font-size:11.5px;font-weight:500;letter-spacing:.12em;white-space:nowrap}
+.furn-auto-btn.on{border-color:rgba(246,223,174,.52);color:#f8eed8;background:rgba(246,223,174,.10)}
+
+/* ---------- 5) FASHION STUDIO overlay ---------- */
+#studioOverlay{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;
+  padding:24px;background:rgba(6,5,4,.80);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  opacity:0;transition:opacity .28s var(--ease-out)}
+#studioOverlay.open{opacity:1}
+.studio-panel{width:min(1060px,100%);max-height:min(92vh,860px);display:flex;flex-direction:column;gap:12px;
+  padding:16px 20px 18px;border-radius:20px;border:1px solid rgba(236,231,221,.16);
+  background:linear-gradient(170deg,rgba(26,22,18,.96),rgba(13,11,9,.97));
+  box-shadow:0 40px 90px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,246,230,.08);min-height:0;
+  transform:translateY(10px) scale(.985);transition:transform .32s var(--ease-out)}
+#studioOverlay.open .studio-panel{transform:none}
+.studio-head{display:flex;align-items:center;gap:12px;flex:0 0 auto}
+.studio-head-left{display:flex;align-items:baseline;gap:12px;min-width:0}
+.studio-title{font-family:var(--font-serif);font-size:17px;font-weight:500;letter-spacing:.18em;text-transform:uppercase;color:#f1e9da;white-space:nowrap}
+.studio-sub{font-size:11.5px;letter-spacing:.04em;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.studio-close{margin-left:auto;font-size:11.5px;letter-spacing:.04em;color:#f3e5c8;padding:5px 13px;border-radius:999px;
+  border:1px solid rgba(246,223,174,.42);background:rgba(246,223,174,.08);min-height:30px;white-space:nowrap}
+.studio-close:hover{background:rgba(246,223,174,.17)}
+.studio-close:focus-visible{outline:2px solid rgba(246,223,174,.85);outline-offset:2px}
+.studio-body{display:flex;gap:22px;min-height:0;flex:1 1 auto}
+.studio-stage{display:flex;flex-direction:column;align-items:center;gap:10px;min-height:0;flex:0 0 auto}
+.studio-figure{position:relative;height:min(62vh,600px);aspect-ratio:2/3;flex:0 0 auto;border-radius:14px;overflow:hidden;
+  background:#2a2520;box-shadow:0 22px 44px rgba(0,0,0,.55),inset 0 0 0 1px rgba(236,231,221,.10)}
+.studio-figure::after{content:"";position:absolute;inset:0;z-index:8;pointer-events:none;
+  background:radial-gradient(120% 100% at 50% 40%,transparent 58%,rgba(10,8,6,.34) 100%)}
+.studio-mannequin{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;user-select:none;-webkit-user-select:none}
+.studio-figure-tag{position:absolute;left:10px;bottom:8px;z-index:9;font-family:var(--font-serif);font-size:11px;
+  letter-spacing:.14em;color:rgba(246,236,218,.82);text-shadow:0 1px 6px rgba(0,0,0,.7);pointer-events:none}
+.studio-layer{position:absolute;object-fit:contain;object-position:center;pointer-events:none;
+  filter:drop-shadow(0 8px 12px rgba(0,0,0,.38));
+  transform:translate(var(--mx,0%),var(--my,0%)) rotate(var(--mrot,0deg)) scale(var(--ms,1));
+  transition:opacity .22s var(--ease-out),transform .32s var(--ease-out);will-change:transform}
+.studio-layer[data-slot="BOTTOM"]{left:28%;top:43%;width:44%;height:47%;z-index:2}
+.studio-layer[data-slot="TOP"]{left:22%;top:20.5%;width:56%;height:36%;z-index:3}
+.studio-layer[data-slot="OUTER"]{left:18%;top:18.5%;width:64%;height:39%;z-index:4}
+.studio-layer[data-slot="SHOES"]{left:26%;top:86%;width:48%;height:10%;z-index:5}
+.studio-layer[data-slot="ACC"]{left:46%;top:42%;width:44%;height:32%;z-index:6}
+.studio-layer[data-slot="ACC"][data-kind="cap"]{left:35%;top:2.5%;width:30%;height:15%}
+
+.studio-slots{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;max-width:min(100%,420px)}
+.studio-slot-chip{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;cursor:pointer;
+  border:1px solid rgba(236,231,221,.14);background:rgba(255,250,242,.035);
+  transition:background .2s var(--ease),border-color .2s var(--ease)}
+.studio-slot-chip .ss-slot{font-family:var(--font-serif);font-size:10.5px;font-weight:500;letter-spacing:.12em;color:var(--muted)}
+.studio-slot-chip .ss-name{font-size:10px;color:#d9d2c4;max-width:92px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.studio-slot-chip.filled{border-color:rgba(246,223,174,.46);background:rgba(246,223,174,.10)}
+.studio-slot-chip.filled .ss-slot{color:#f1dfb8}
+.studio-slot-chip.filled:hover{border-color:rgba(246,223,174,.7);background:rgba(246,223,174,.16)}
+.studio-slot-chip:focus-visible{outline:2px solid rgba(246,223,174,.85);outline-offset:1px}
+
+.studio-side{flex:1 1 320px;min-width:0;min-height:0;display:flex;flex-direction:column;gap:8px;overflow-y:auto;
+  overscroll-behavior:contain;padding-right:4px;scrollbar-width:thin;scrollbar-color:rgba(236,231,221,.22) transparent}
+.studio-side>*{flex:0 0 auto}
+.studio-sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;
+  font-size:11px;letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
+.studio-outfits-head{margin-top:4px;padding-top:10px;border-top:1px solid rgba(236,231,221,.10)}
+.studio-picker{display:flex;flex-direction:column;gap:5px;min-height:0}
+.studio-item{display:flex;align-items:center;gap:10px;padding:5px 8px;border-radius:10px;text-align:left;width:100%;
+  border:1px solid rgba(236,231,221,.10);background:rgba(255,250,242,.028);
+  transition:background .2s var(--ease),border-color .2s var(--ease)}
+.studio-item:hover{border-color:rgba(236,231,221,.30);background:rgba(255,250,242,.06)}
+.studio-item.equipped{border-color:rgba(246,223,174,.56);background:rgba(246,223,174,.12)}
+.studio-item:focus-visible{outline:2px solid rgba(246,223,174,.85);outline-offset:1px}
+.studio-item .si-thumb{flex:0 0 auto;width:44px;height:44px;border-radius:7px;display:flex;align-items:center;justify-content:center;
+  background:rgba(255,250,242,.05);overflow:hidden}
+.studio-item .si-thumb img{max-width:100%;max-height:100%;object-fit:contain;display:block;pointer-events:none}
+.studio-item .si-meta{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px}
+.studio-item .si-slot{font-family:var(--font-serif);font-size:10px;font-weight:500;letter-spacing:.12em;color:#cbbf9f}
+.studio-item .si-name{font-size:11.5px;line-height:1.35;color:#e7e0d2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.studio-item .si-state{flex:0 0 auto;font-size:10.5px;letter-spacing:.06em;color:var(--muted);padding:3px 8px;border-radius:999px;
+  border:1px solid rgba(236,231,221,.14);white-space:nowrap}
+.studio-item.equipped .si-state{border-color:rgba(246,223,174,.5);color:#f5e6c4;background:rgba(246,223,174,.12)}
+
+.studio-save{display:flex;gap:6px;margin-top:4px}
+.studio-save input{flex:1 1 auto;min-width:0;height:36px;padding:0 12px;border-radius:999px;font-size:12px;color:var(--ink);
+  background:rgba(255,250,242,.05);border:1px solid rgba(236,231,221,.18);outline:none}
+.studio-save input::placeholder{color:rgba(155,149,138,.85)}
+.studio-save input:focus{border-color:rgba(246,223,174,.55)}
+.studio-save button{flex:0 0 auto;height:36px;padding:0 14px;border-radius:999px;font-size:11.5px;letter-spacing:.06em;
+  color:#f5e7ca;border:1px solid rgba(246,223,174,.46);background:rgba(246,223,174,.12);white-space:nowrap}
+.studio-save button:hover{background:rgba(246,223,174,.22)}
+.studio-save button:focus-visible{outline:2px solid rgba(246,223,174,.85);outline-offset:1px}
+.studio-msg{font-size:11px;line-height:1.45;color:#e6d5b1;letter-spacing:.01em}
+.studio-outfits{display:flex;flex-direction:column;gap:5px}
+.studio-outfit{display:flex;align-items:center;gap:8px;padding:7px 8px 7px 11px;border-radius:10px;cursor:pointer;
+  border:1px solid rgba(236,231,221,.12);background:rgba(255,250,242,.028);
+  transition:background .2s var(--ease),border-color .2s var(--ease)}
+.studio-outfit:hover{border-color:rgba(246,223,174,.46);background:rgba(246,223,174,.08)}
+.studio-outfit:focus-visible{outline:2px solid rgba(246,223,174,.85);outline-offset:1px}
+.studio-outfit .so-main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px}
+.studio-outfit .so-name{font-size:12px;color:#efe8da;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.studio-outfit .so-slots{font-family:var(--font-serif);font-size:10px;letter-spacing:.1em;color:var(--muted);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.studio-outfit .studio-outfit-del{flex:0 0 auto;width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;
+  font-size:15px;line-height:1;color:var(--muted);border:1px solid rgba(236,231,221,.14)}
+.studio-outfit .studio-outfit-del:hover{color:#f8eed8;border-color:rgba(246,223,174,.55);background:rgba(246,223,174,.12)}
+.studio-empty{font-size:11.5px;color:var(--muted);padding:8px 2px;line-height:1.5}
+
+/* ---------- responsive: short landscape 915×412 / 393 rotated / portrait ---------- */
+@media (max-height:520px){
+  #studioOverlay{padding:8px}
+  .studio-panel{padding:10px 14px 12px;gap:8px;border-radius:16px;max-height:calc(100dvh - 16px)}
+  .studio-head-left{gap:9px}
+  .studio-title{font-size:14.5px}
+  .studio-sub{font-size:10.5px}
+  .studio-body{gap:14px}
+  .studio-figure{height:min(72vh,300px)}
+  .studio-stage{gap:6px}
+  .studio-slots{gap:3px}
+  .studio-slot-chip{padding:2px 7px}
+  .studio-slot-chip .ss-name{max-width:64px;font-size:9.5px}
+  .studio-item{padding:3px 6px;gap:7px}
+  .studio-item .si-thumb{width:32px;height:32px}
+  .studio-item .si-name{font-size:10.5px}
+  .studio-save input,.studio-save button{height:30px}
+  .studio-picker{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+}
+@media (max-width:720px){
+  .studio-panel{padding:12px 12px 14px;max-height:calc(100dvh - 20px)}
+  #studioOverlay{padding:10px}
+  body:not(.rotated) .studio-body{flex-direction:column;overflow-y:auto}
+  body:not(.rotated) .studio-figure{height:min(40vh,340px)}
+  body:not(.rotated) .studio-side{overflow:visible;flex:0 0 auto}
+  .t7-filter-btn{padding:0 11px;min-height:34px}
+  .music-seg .ms-btn{padding:0 8px;font-size:10.5px;letter-spacing:.08em}
+  #fashionToolbar{width:calc(100% - 16px);padding:11px 13px 10px;gap:8px;border-radius:16px}
+}
+@media (max-width:480px){
+  .music-seg{height:32px;padding:2px}
+  .music-seg .ms-btn{height:26px;padding:0 7px;font-size:10px;letter-spacing:.05em}
+}

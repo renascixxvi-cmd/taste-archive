@@ -14,13 +14,39 @@ const CONFIG = {
   table: "items"
 };
 
+/* v7: big room/category labels are English (Cormorant Garamond wide tracking); Korean body copy stays Pretendard. */
 const CATEGORIES = {
-  book:      { label: "도서", creatorLabel: "저자" },
-  film:      { label: "영화", creatorLabel: "감독" },
-  music:     { label: "음악", creatorLabel: "아티스트" },
-  fashion:   { label: "패션", creatorLabel: "브랜드" },
-  furniture: { label: "가구", creatorLabel: "디자이너" }
+  book:      { label: "BOOKS", ko: "도서", creatorLabel: "저자" },
+  film:      { label: "FILM", ko: "영화", creatorLabel: "감독" },
+  music:     { label: "MUSIC", ko: "음악", creatorLabel: "아티스트" },
+  fashion:   { label: "FASHION", ko: "패션", creatorLabel: "브랜드" },
+  furniture: { label: "FURNITURE", ko: "가구", creatorLabel: "디자이너" }
 };
+/* v7: the public DB still stores the older /insight-sites/taste-archive/ asset URLs for some rows.
+   Rewrite them to this app's own ./assets/... (same-origin, inside the service worker scope) so
+   photos never depend on another Pages path, CORS or an old cache. */
+function normalizeAssetUrl(u) {
+  if (!u || typeof u !== "string") return u || "";
+  const m = u.match(/^https?:\/\/renascixxvi-cmd\.github\.io\/(?:insight-sites\/)?taste-archive\/(assets\/.*)$/i);
+  if (m) return "./" + m[1];
+  return u;
+}
+function normalizeItemAssets(item) {
+  if (!item || typeof item !== "object") return item;
+  if (item.imageUrl) item.imageUrl = normalizeAssetUrl(item.imageUrl);
+  if (item.frontImageUrl) item.frontImageUrl = normalizeAssetUrl(item.frontImageUrl);
+  if (item.backImageUrl) item.backImageUrl = normalizeAssetUrl(item.backImageUrl);
+  const md = item.metadata;
+  if (md && typeof md === "object") {
+    ["model_url", "spine_url", "back_url", "raw_image_url"].forEach((k) => {
+      if (typeof md[k] === "string") md[k] = normalizeAssetUrl(md[k]);
+    });
+    if (typeof md.model_file === "string" && /^assets\//.test(md.model_file) && !md.model_url) {
+      md.model_url = "./" + md.model_file;
+    }
+  }
+  return item;
+}
 const STATUS_LABEL = { owned: "소장", experienced: "경험함", wish: "위시", reference: "레퍼런스" };
 
 const $ = (s) => document.querySelector(s);
@@ -96,8 +122,9 @@ async function loadData() {
             imageUrl: r.image_url || r.imageUrl || "",
             frontImageUrl: r.front_image_url || "",
             backImageUrl: r.back_image_url || "",
-            metadata: r.metadata || {}
-          }));
+            description: r.description || "",
+            metadata: Object.assign({}, r.metadata || {})
+          })).map(normalizeItemAssets);
           const liveCats = new Set(live.map((i) => i.category));
           const fallback = (Array.isArray(window.TASTE_DATA) ? window.TASTE_DATA : [])
             .filter((i) => !liveCats.has(i.category));
@@ -508,9 +535,12 @@ function resolveFashionForm(item) {
 function garmentHTML(item) {
   const form = resolveFashionForm(item);
   const fb = item.frontImageUrl || item.imageUrl || "";
+  const alt = item.imageUrl || (item.metadata && item.metadata.raw_image_url) || "";
+  // v7: if the cutout fails to load, quietly retry the product photo before giving up (no broken-image box).
+  const errAttr = alt && alt !== fb ? ` data-alt="${escapeHtml(alt)}" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.removeAttribute('data-alt');}else{this.classList.add('is-broken');}"` : ` onerror="this.classList.add('is-broken')"`;
   return `<div class="garment-wrap ${form}">
     <canvas class="garment-3d-canvas" aria-hidden="true"></canvas>
-    ${fb ? `<img class="garment-fallback" src="${fb}" alt="" decoding="async" draggable="false">` : ""}
+    ${fb ? `<img class="garment-fallback" src="${escapeHtml(fb)}" alt="" decoding="async" draggable="false"${errAttr}>` : ""}
   </div>`;
 }
 function bookModelHTML(item) {
@@ -615,14 +645,16 @@ function renderBookYearShelf(books) {
       const hMm = Number(md.height_mm) || 0;
       const tMm = Number(md.thickness_mm) || 0;
       const h = hMm ? Math.max(150, Math.min(228, Math.round(hMm * 0.90))) : (174 + ((idx * 29) % 26));
-      const w = (hMm && tMm)
-        ? Math.max(18, Math.min(54, Math.round(h * (tMm / hMm))))
-        : (pages ? Math.max(20, Math.min(46, Math.round(pages * 0.082))) : (24 + ((idx * 17) % 14)));
       const spineUrl = md.spine_url || item.spineUrl || "";
       const frontUrl = item.imageUrl || "";
       const coverVar = frontUrl ? `--cover-img:url('${escapeHtml(frontUrl)}');` : "";
       const hasMm = !!(hMm && tMm);
-      return `<button class="ys-spine${spineUrl ? "" : " no-spine"}" type="button" data-i="${idx}" data-has-mm="${hasMm ? "1" : "0"}" style="${coverVar}--sw:${w}px;--sh:${h}px" aria-label="${escapeHtml(item.title)}">
+      // v7: spine width is always height × aspect-ratio (--ar), never a forced pixel width.
+      // The real spine scan ratio (naturalWidth / naturalHeight) wins as soon as the image loads,
+      // so faces and lettering are never stretched (object-fit: contain as an extra guard).
+      let ar = (hMm && tMm) ? (tMm / hMm) : (pages ? (Math.max(20, Math.min(46, pages * 0.082)) / h) : ((24 + ((idx * 17) % 14)) / h));
+      ar = Math.max(0.03, Math.min(0.42, ar));
+      return `<button class="ys-spine${spineUrl ? "" : " no-spine"}" type="button" data-i="${idx}" data-has-mm="${hasMm ? "1" : "0"}" style="${coverVar}--sh:${h}px;--ar:${ar.toFixed(4)}" aria-label="${escapeHtml(item.title)}">
         ${spineUrl
           ? `<img class="ys-spine-img" src="${escapeHtml(spineUrl)}" alt="" loading="lazy" decoding="async" draggable="false">`
           : `<span class="ys-spine-title">${escapeHtml(item.title)}</span>`}
@@ -642,7 +674,8 @@ function renderBookYearShelf(books) {
     </div>`;
   }).join("");
 
-  // Sync real spine aspect ratio on load (when mm dimensions aren't explicit) & fallback cleanly on error
+  // Real spine scan ratio always wins (naturalWidth / naturalHeight) — 0 distortion, even when
+  // metadata thickness_mm disagrees with the YES24 SIDE/XL scan. Fallback cleanly on error.
   groupsEl.querySelectorAll(".ys-spine-img").forEach((img) => {
     const sp = img.closest(".ys-spine");
     if (!sp) return;
@@ -651,11 +684,9 @@ function renderBookYearShelf(books) {
         onFail();
         return;
       }
-      if (sp.dataset.hasMm !== "1") {
-        const h = parseFloat(sp.style.getPropertyValue("--sh")) || 188;
-        const w = Math.max(18, Math.min(54, Math.round(h * (img.naturalWidth / img.naturalHeight))));
-        sp.style.setProperty("--sw", `${w}px`);
-      }
+      const ar = Math.max(0.02, Math.min(0.5, img.naturalWidth / img.naturalHeight));
+      sp.style.setProperty("--ar", ar.toFixed(4));
+      sp.dataset.spineAr = ar.toFixed(4);
     };
     const onFail = () => {
       const item = shelfItems[Number(sp.dataset.i)];
@@ -775,9 +806,11 @@ function buildShelf(cat, amp = 1) {
   $("#shelfCount").textContent = shelfItems.length ? `${shelfItems.length}개` : "";
   const bookSwitch = $("#bookViewSwitch");
   if (bookSwitch) bookSwitch.hidden = cat !== "book";
+  if (cat === "film" && window.FilmEnhance) shelfItems = window.FilmEnhance.applyView(shelfItems);
+  if (cat === "fashion" && window.TasteV7) shelfItems = window.TasteV7.applyFashionView(shelfItems);
+  if (cat === "music" && window.TasteV7) shelfItems = window.TasteV7.applyMusicView(shelfItems);
   $("#emptyState").hidden = shelfItems.length > 0;
   $("#emptyTitle").textContent = CATEGORIES[cat].label;
-  if (cat === "film" && window.FilmEnhance) shelfItems = window.FilmEnhance.applyView(shelfItems);
   lastCaption = -1;
   trackEl.innerHTML = shelfItems.map((item, i) => {
     const formCls = cat === "fashion" ? resolveFashionForm(item) : (item.form || "");
@@ -833,6 +866,7 @@ function buildShelf(cat, amp = 1) {
   layoutShelf();
   if (entry || cat === "music" || cat === "furniture" || cat === "fashion") startPhysics();
   if (window.FilmEnhance) window.FilmEnhance.onShelfBuilt(cat);
+  if (window.TasteV7) window.TasteV7.onShelfBuilt(cat);
 }
 
 function shelfSpacing() {
@@ -1514,18 +1548,27 @@ function openDetail(item) {
   $("#dTitle").textContent = item.title;
   $("#dCreator").textContent = item.creator || "";
   const meta = [];
+  const isMusic = item.category === "music";
   if (item.year) meta.push(["연도", item.year]);
-  if (md.runtime_min) meta.push(["러닝타임", `${md.runtime_min}분`]);
-  const country = md.country || (Array.isArray(md.nations) ? md.nations.join(" · ") : "");
-  if (country) meta.push(["국가", country]);
-  const genres = Array.isArray(md.genres) ? md.genres.join(" · ") : (md.genre || "");
-  if (genres) meta.push(["장르", genres]);
-  if (md.avg_rating || md.rating) meta.push(["평점", `★ ${md.avg_rating || md.rating}`]);
-  else if (md.expected_rating) meta.push(["예상", `★ ${md.expected_rating}`]);
-  if (item.status) meta.push(["상태", STATUS_LABEL[item.status] || item.status]);
+  if (isMusic) {
+    // v7: music detail hides status / playlist / collection source; shows the song's own facts.
+    if (md.album) meta.push(["앨범", md.album]);
+    if (md.duration) meta.push(["러닝타임", md.duration]);
+    else if (md.runtime_min) meta.push(["러닝타임", `${md.runtime_min}분`]);
+  } else {
+    if (md.runtime_min) meta.push(["러닝타임", `${md.runtime_min}분`]);
+    const country = md.country || (Array.isArray(md.nations) ? md.nations.join(" · ") : "");
+    if (country) meta.push(["국가", country]);
+    const genres = Array.isArray(md.genres) ? md.genres.join(" · ") : (md.genre || "");
+    if (genres) meta.push(["장르", genres]);
+    if (md.avg_rating || md.rating) meta.push(["평점", `★ ${md.avg_rating || md.rating}`]);
+    else if (md.expected_rating) meta.push(["예상", `★ ${md.expected_rating}`]);
+    if (item.status) meta.push(["상태", STATUS_LABEL[item.status] || item.status]);
+  }
   $("#dMeta").innerHTML = meta.map(([k, v]) => `<div><dt>${k}</dt><dd>${escapeHtml(String(v))}</dd></div>`).join("");
 
-  const synopsis = md.synopsis || md.description || md.overview || "";
+  // v7: music keeps its description for the dedicated #musicDesc block (v7-enhance.js), not the film synopsis.
+  const synopsis = isMusic ? "" : (md.synopsis || md.description || md.overview || "");
   const synEl = $("#dSynopsis");
   if (synEl) {
     synEl.textContent = synopsis;
@@ -1538,15 +1581,35 @@ function openDetail(item) {
     castEl.hidden = !castArr.length;
   }
 
-  const whyText = (md.my_comment || item.why || "").trim();
+  let whyText = (md.my_comment || item.why || "").trim();
+  // v7: a music track's auto-generated 'playlist ...' note is playlist info, not a personal note — hide it.
+  if (isMusic && !md.my_comment && /플레이리스트|수록곡|번째\s*트랙|playlist|youtube\s*music|유튜브\s*뮤직/i.test(whyText)) whyText = "";
   const isGenericWatcha = synopsis && /^왓챠피디아\s*(보고싶어요|컬렉션)/.test(whyText);
   $("#dWhy").textContent = isGenericWatcha ? "" : whyText;
   $("#dWhy").hidden = !$("#dWhy").textContent;
-  $("#dTags").innerHTML = (item.tags || []).map((t) => `<span>${escapeHtml(t)}</span>`).join("");
+  // v7: music tags that only name the YouTube Music playlist / collection are hidden too (data untouched).
+  let tagList = Array.isArray(item.tags) ? item.tags.slice() : [];
+  if (isMusic) {
+    const plName = String(md.playlist_title || "").trim();
+    tagList = tagList.filter((t) => {
+      const s = String(t).trim();
+      if (/유튜브\s*뮤직|youtube\s*music|플레이리스트|playlist|수록곡/i.test(s)) return false;
+      if (plName && s === plName) return false;
+      return true;
+    });
+  }
+  $("#dTags").innerHTML = tagList.map((t) => `<span>${escapeHtml(t)}</span>`).join("");
+  $("#dTags").hidden = tagList.length === 0;
   const srcEl = $("#dSource");
-  if (item.source && item.sourceUrl) {
+  if (isMusic) {
+    // v7: hide collection source (youtube_music / playlist) on music detail
+    srcEl.innerHTML = "";
+    srcEl.hidden = true;
+  } else if (item.source && item.sourceUrl) {
+    srcEl.hidden = false;
     srcEl.innerHTML = `출처 · <a href="${escapeHtml(item.sourceUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.source)} ↗</a>`;
   } else {
+    srcEl.hidden = false;
     srcEl.textContent = item.source ? `출처 · ${item.source}` : "";
   }
   const img = $("#detailImg");
@@ -1594,6 +1657,7 @@ function openDetail(item) {
   setTimeout(() => { if (token === navToken) hapticTick(5); }, REDUCED ? 0 : 520); // object in hand
   wakeChrome();
   if (window.FilmEnhance) window.FilmEnhance.onDetailOpen(item);
+  if (window.TasteV7) window.TasteV7.onDetailOpen(item);
 }
 
 /* Detail object tick: furniture/fashion 3D inertia rotation, LP spin-up/down,
@@ -1661,6 +1725,7 @@ function startDetailTick() {
   const axisY = (e) => document.body.classList.contains("rotated") ? -e.clientX : e.clientY;
   cover.addEventListener("pointerdown", (e) => {
     if (!detailState || e.target.closest(".detail-actions")) return;
+    if (e.target.closest("model-viewer")) return; // v7: the 3D GLB viewer owns its own orbit / pinch gestures
     downAt = performance.now(); moved = 0;
     lastX = axisX(e); lastY = axisY(e);
     samples = [{ t: downAt, a: lastX }];
@@ -1717,6 +1782,7 @@ function startDetailTick() {
 function backToShelf() {
   const token = ++navToken;
   if (window.FilmEnhance) window.FilmEnhance.onDetailClose();
+  if (window.TasteV7) window.TasteV7.onDetailClose();
   if (detailState && detailState.raf !== null) cancelAnimationFrame(detailState.raf);
   if (detailState && detailState.fashionViewer) { detailState.fashionViewer.destroy(); detailState.fashionViewer = null; }
   if (detailState) detailState.raf = null;

@@ -17,6 +17,7 @@
 .film-filter-btn[aria-expanded="true"]{background:rgba(34,28,21,.80);border-color:rgba(246,223,174,.48);color:#fbf3e2}
 .film-filter-btn.has-active{border-color:rgba(246,223,174,.64);color:#f8eed8;
   box-shadow:0 0 0 1px rgba(246,223,174,.12),0 0 18px rgba(246,223,174,.10)}
+.film-filter-btn>span:not(.ff-badge){font-family:var(--font-serif);font-size:12.5px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;line-height:1}
 .film-filter-btn .ff-badge{font-size:11px;letter-spacing:.02em;color:#f3e2bb;font-variant-numeric:tabular-nums}
 .film-filter-btn .ff-badge[hidden]{display:none}
 
@@ -41,7 +42,7 @@
 @keyframes ffPanelIn{from{opacity:0;transform:translate(-50%,-10px) scale(.985)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
 
 #filmToolbar .ft-head{display:flex;align-items:center;gap:9px;min-width:0}
-#filmToolbar .ft-title{font-family:var(--font-serif);font-size:13.5px;font-weight:500;letter-spacing:.22em;color:#efe7d7}
+#filmToolbar .ft-title{font-family:var(--font-serif);font-size:14px;font-weight:500;letter-spacing:.18em;text-transform:uppercase;white-space:nowrap;color:#efe7d7}
 #filmToolbar .ft-sum{font-size:11px;letter-spacing:.04em;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 #filmToolbar .ft-close{margin-left:auto;font-size:11.5px;letter-spacing:.04em;color:#f3e5c8;padding:5px 12px;border-radius:999px;
   border:1px solid rgba(246,223,174,.42);background:rgba(246,223,174,.08);min-height:30px;white-space:nowrap;

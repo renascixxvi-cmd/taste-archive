@@ -1,0 +1,987 @@
+"use strict";
+
+/* ============================================================
+   취향 아카이브 — Taste v7 업그레이드 (v7-enhance.js)
+   1) FASHION · 복종 FILTER 패널 (ALL · OUTER · TOP · BOTTOM · SHOES · ACC)
+   2) FASHION · STUDIO 코디 보드 — 177cm · 70kg 마네킹 위 누끼 레이어링 + 코디 저장(localStorage)
+   3) MUSIC · ALL · TRACKS · ALBUMS 세그먼트 토글
+   4) FURNITURE · <model-viewer> 360° .glb 뷰어 (상세에서 지연 로드, 실패 시 2D 누끼로 조용히 폴백)
+   app.js의 훅(applyFashionView / applyMusicView / onShelfBuilt / onDetailOpen / onDetailClose)으로만
+   연결된다. 기존 도서·영화 동작은 건드리지 않는다.
+   ============================================================ */
+(function () {
+  /* ---------------- shared helpers ---------------- */
+  const esc = (s) => (typeof escapeHtml === "function" ? escapeHtml(String(s == null ? "" : s)) : String(s == null ? "" : s));
+  const mdOf = (it) => (it && it.metadata && typeof it.metadata === "object") ? it.metadata : {};
+  const itemKeyOf = (it) => {
+    if (!it) return "";
+    return it.id != null ? "id:" + it.id : "ext:" + (it.externalId || it.title || "");
+  };
+  const fashionItems = () => (Array.isArray(allItems) ? allItems : []).filter((i) => i && i.category === "fashion");
+  const musicItems = () => (Array.isArray(allItems) ? allItems : []).filter((i) => i && i.category === "music");
+
+  /* ============================================================
+     1) FASHION — 복종 분류 & FILTER
+     ============================================================ */
+  const FASHION_TYPES = ["ALL", "OUTER", "TOP", "BOTTOM", "SHOES", "ACC"];
+  const fashionState = { type: "ALL" };
+
+  function classifyFashion(item) {
+    if (!item) return "";
+    const md = mdOf(item);
+    const form = String(item.form || "").toLowerCase();
+    if (form === "outer") return "OUTER";
+    if (form === "top" || form === "knit-cream" || form === "knit-charcoal") return "TOP";
+    if (form === "bottom" || form === "jeans") return "BOTTOM";
+    if (form === "shoes") return "SHOES";
+    if (form === "bag" || form === "cap") return "ACC";
+    const text = [
+      md.item_type, md.musinsa_category, md.category,
+      item.title,
+      Array.isArray(item.tags) ? item.tags.join(" ") : ""
+    ].filter(Boolean).join(" ").toLowerCase();
+    if (/슬립온|더비|로퍼|부츠|스니커즈|구두|운동화|신발|sneaker|loafer|derby|boot|slip-?on|shoes/.test(text)) return "SHOES";
+    if (/팬츠|바지|청바지|슬랙스|트라우저|쇼츠|스커트|denim\s*pants|pants|jeans|trouser|shorts|skirt|bottom/.test(text)) return "BOTTOM";
+    if (/패딩|자켓|재킷|봄버|코트|점퍼|아우터|블루종|무스탕|바람막이|집업|jacket|coat|bomber|padding|parka|outer|라이더스|플라이트/.test(text)) return "OUTER";
+    if (/토트백|백팩|크로스백|숄더백|가방|모자|볼\s*캡|볼캡|비니|버킷햇|야구\s*모자|headwear|\bcap\b|\bhat\b|beanie|belt|벨트|양말|장갑|목걸이|시계|토트|tote|backpack|\bbag\b|accessory/.test(text)) return "ACC";
+    if (/니트|가디건|후디|셔츠|티셔츠|맨투맨|스웨터|블라우스|스웻|knit|sweater|hoodie|shirt|\btee\b|cardigan|sweatshirt|top|스웨트/.test(text)) return "TOP";
+    return "";
+  }
+
+  const TYPE_LABEL = { ALL: "ALL", OUTER: "OUTER", TOP: "TOP", BOTTOM: "BOTTOM", SHOES: "SHOES", ACC: "ACC" };
+  function matchFashionFilter(item, type) {
+    if (!type || type === "ALL") return true;
+    return classifyFashion(item) === type;
+  }
+  function applyFashionView(list) {
+    const arr = Array.isArray(list) ? list.slice() : [];
+    if (fashionState.type === "ALL") return arr;
+    return arr.filter((it) => matchFashionFilter(it, fashionState.type));
+  }
+
+  /* ---------------- shelf count / empty state ---------------- */
+  let origEmptySub = null;
+  function emptySubEl() {
+    const el = document.querySelector("#emptyState .empty-sub");
+    if (el && origEmptySub === null) origEmptySub = el.textContent;
+    return el;
+  }
+  function refreshEmptyAndCount(cat, shown, total) {
+    const cnt = document.getElementById("shelfCount");
+    if (cnt) cnt.textContent = total ? (shown === total ? total + "개" : shown + " / " + total + "개") : "";
+    const emptyEl = document.getElementById("emptyState");
+    const titleEl = document.getElementById("emptyTitle");
+    const subEl = emptySubEl();
+    if (!emptyEl) return;
+    if (cat === "fashion") {
+      const t = fashionState.type;
+      emptyEl.hidden = shown > 0;
+      if (titleEl) titleEl.textContent = t === "ALL" ? "FASHION" : "FASHION · " + t;
+      if (subEl) subEl.textContent = (shown === 0 && t !== "ALL")
+        ? TYPE_LABEL[t] + " 아이템이 아직 없어요. 필터를 ALL로 바꾸면 전체 " + total + "벌을 볼 수 있어요."
+        : (origEmptySub || subEl.textContent);
+      if (titleEl) titleEl.dataset.v7 = "1";
+    } else if (cat === "music") {
+      const tab = musicState.tab;
+      emptyEl.hidden = shown > 0;
+      if (titleEl) titleEl.textContent = tab === "ALL" ? "MUSIC" : "MUSIC · " + tab;
+      if (subEl) subEl.textContent = (shown === 0 && tab === "ALBUMS")
+        ? "아직 앨범 단위로 모은 항목이 없어요. 지금 모은 곡은 모두 TRACKS에 있어요."
+        : (shown === 0 && tab === "TRACKS")
+          ? "아직 트랙으로 모은 곡이 없어요. 필터를 ALL로 바꾸면 전체를 볼 수 있어요."
+          : (origEmptySub || subEl.textContent);
+    }
+  }
+
+  /* ---------------- generic track rebuild (fashion · music) ---------------- */
+  function rebuildCategoryTrack(cat) {
+    const all = cat === "fashion" ? fashionItems() : musicItems();
+    const view = cat === "fashion" ? applyFashionView(all) : applyMusicView(all);
+    const buildToken = ++shelfBuildToken;
+    if (cat === "fashion") destroyShelfFashionViewers();
+    shelfItems = view;
+    pos = 0; velocity = 0; animTarget = null; lean = leanVel = press = pressVel = pressTarget = 0;
+    lastTickIndex = 0; lastCaption = -1;
+    entry = null;
+    shelfEl.dataset.cat = cat; trackEl.dataset.cat = cat;
+    shelfEl.classList.remove("entering"); trackEl.classList.remove("entering");
+    trackEl.innerHTML = shelfItems.map((item, i) => {
+      const formCls = cat === "fashion" ? resolveFashionForm(item) : (item.form || "");
+      return `<div class="item ${cat}${formCls ? " " + formCls : ""}" data-i="${i}" style="--hvar:1">${shelfItemHTML(item, i, cat)}</div>`;
+    }).join("");
+    if (cat === "fashion" && window.Fashion3D) {
+      shelfFashionViewers = shelfItems.map(() => null);
+      rackSpin = shelfItems.map(() => ({ rotY: 0, velY: 0, targetRotY: null, dragging: false }));
+      const flipBtn = document.getElementById("rackFlipBtn");
+      if (flipBtn) flipBtn.textContent = "뒷면 보기";
+      let nextViewer = 0;
+      const makeNextViewer = () => {
+        if (buildToken !== shelfBuildToken || shelfEl.hidden) return;
+        while (nextViewer < shelfItems.length) {
+          const idx = nextViewer++;
+          const row = trackEl.children[idx];
+          const cv = row && row.querySelector(".garment-3d-canvas");
+          const item = shelfItems[idx];
+          if (!cv || !item) continue;
+          shelfFashionViewers[idx] = window.Fashion3D.createViewer(cv, Object.assign({}, item, { form: resolveFashionForm(item) }));
+          if (nextViewer < shelfItems.length) setTimeout(makeNextViewer, 60);
+          return;
+        }
+      };
+      setTimeout(makeNextViewer, 140);
+    }
+    refreshEmptyAndCount(cat, shelfItems.length, all.length);
+    layoutShelf();
+    startPhysics();
+    if (cat === "fashion") renderFashionToolbar();
+    else renderMusicSeg();
+  }
+
+  /* ---------------- FASHION FILTER UI ---------------- */
+  let fashionToolbar = null, fashionScrim = null, fashionFilterBtn = null, fashionPanelOpen = false;
+
+  function fashionChip(value, count, active) {
+    return `<button type="button" class="t7-chip${active ? " active" : ""}" data-type="${esc(value)}" aria-pressed="${active ? "true" : "false"}">${esc(TYPE_LABEL[value] || value)}<span class="t7-n">${count}</span></button>`;
+  }
+  function updateFashionFilterBtn() {
+    if (!fashionFilterBtn) return;
+    const active = fashionState.type !== "ALL";
+    const badge = fashionFilterBtn.querySelector(".t7-badge");
+    if (badge) { badge.hidden = !active; badge.textContent = active ? "· " + fashionState.type : ""; }
+    fashionFilterBtn.classList.toggle("has-active", active);
+    fashionFilterBtn.setAttribute("aria-label", active ? "FASHION 필터 (" + fashionState.type + ")" : "FASHION 필터");
+  }
+  function setFashionPanelOpen(open, opts) {
+    if (!fashionToolbar) return;
+    fashionPanelOpen = !!open;
+    shelfEl.classList.toggle("fashion-filters-open", fashionPanelOpen);
+    if (fashionFilterBtn) fashionFilterBtn.setAttribute("aria-expanded", fashionPanelOpen ? "true" : "false");
+    if (fashionScrim) fashionScrim.hidden = !fashionPanelOpen;
+    if (!fashionPanelOpen && opts && opts.focusBtn && fashionFilterBtn) fashionFilterBtn.focus({ preventScroll: true });
+  }
+  function renderFashionToolbar() {
+    if (!fashionToolbar) return;
+    const all = fashionItems();
+    const counts = { ALL: all.length, OUTER: 0, TOP: 0, BOTTOM: 0, SHOES: 0, ACC: 0 };
+    all.forEach((it) => { const t = classifyFashion(it); if (t && counts[t] != null) counts[t]++; });
+    const chipsEl = fashionToolbar.querySelector("#fsTypes");
+    if (chipsEl) {
+      chipsEl.innerHTML = FASHION_TYPES.map((t) => fashionChip(t, counts[t], fashionState.type === t)).join("");
+    }
+    const sumEl = fashionToolbar.querySelector("#fsSummary");
+    if (sumEl) {
+      const shown = fashionState.type === "ALL" ? all.length : counts[fashionState.type] || 0;
+      sumEl.textContent = all.length ? (shown === all.length ? "전체 " + all.length + "벌" : fashionState.type + " " + shown + " / " + all.length + "벌") : "";
+    }
+    updateFashionFilterBtn();
+  }
+  function ensureFashionUI() {
+    if (fashionFilterBtn) return;
+    fashionScrim = document.createElement("div");
+    fashionScrim.id = "fashionFilterScrim";
+    fashionScrim.className = "t7-scrim";
+    fashionScrim.hidden = true;
+    fashionScrim.setAttribute("aria-hidden", "true");
+    fashionScrim.addEventListener("click", () => setFashionPanelOpen(false, { focusBtn: true }));
+    shelfEl.appendChild(fashionScrim);
+
+    fashionToolbar = document.createElement("div");
+    fashionToolbar.id = "fashionToolbar";
+    fashionToolbar.className = "t7-panel";
+    fashionToolbar.setAttribute("role", "dialog");
+    fashionToolbar.setAttribute("aria-label", "FASHION 필터 · 복종");
+    fashionToolbar.innerHTML = `
+      <div class="t7-head">
+        <span class="t7-title">FILTER</span>
+        <span class="t7-sum" id="fsSummary"></span>
+        <button type="button" class="t7-close" id="fsClose">닫기</button>
+      </div>
+      <div class="t7-sec">
+        <span class="t7-sec-label">복종</span>
+        <div class="t7-chips" id="fsTypes" role="group" aria-label="복종 필터"></div>
+      </div>
+      <p class="t7-note">분류되지 않은 아이템도 ALL에서 빠지지 않고 함께 보여요.</p>`;
+    shelfEl.appendChild(fashionToolbar);
+
+    fashionFilterBtn = document.createElement("button");
+    fashionFilterBtn.type = "button";
+    fashionFilterBtn.id = "fashionFilterBtn";
+    fashionFilterBtn.className = "t7-filter-btn";
+    fashionFilterBtn.setAttribute("aria-controls", "fashionToolbar");
+    fashionFilterBtn.setAttribute("aria-expanded", "false");
+    fashionFilterBtn.setAttribute("aria-label", "FASHION 필터");
+    fashionFilterBtn.innerHTML = `<svg class="t7-ico" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M6 10h8M8.5 14.5h3"/></svg><span>FILTER</span><span class="t7-badge" hidden></span>`;
+    const chrome = shelfEl.querySelector(".shelf-chrome");
+    if (chrome) chrome.appendChild(fashionFilterBtn); else shelfEl.appendChild(fashionFilterBtn);
+    fashionFilterBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      setFashionPanelOpen(!fashionPanelOpen);
+      hapticTick(4);
+    });
+
+    // STUDIO button sits right beside FILTER in the fashion chrome
+    const studioBtn = document.createElement("button");
+    studioBtn.type = "button";
+    studioBtn.id = "studioBtn";
+    studioBtn.className = "t7-filter-btn t7-studio-btn";
+    studioBtn.setAttribute("aria-label", "STUDIO 코디 보드");
+    studioBtn.innerHTML = `<span>STUDIO</span>`;
+    if (chrome) chrome.appendChild(studioBtn);
+    studioBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      hapticTick(4);
+      openStudio();
+    });
+
+    fashionToolbar.addEventListener("click", (e) => {
+      if (e.target.closest("#fsClose")) { setFashionPanelOpen(false, { focusBtn: true }); return; }
+      const chip = e.target.closest(".t7-chip[data-type]");
+      if (!chip) return;
+      const t = chip.dataset.type || "ALL";
+      fashionState.type = t;
+      hapticTick(4);
+      rebuildCategoryTrack("fashion");
+      const again = fashionToolbar.querySelector(`.t7-chip[data-type="${t}"]`);
+      if (again) again.focus({ preventScroll: true });
+    });
+
+    const backBtn = document.getElementById("backToRoom");
+    if (backBtn) backBtn.addEventListener("click", () => setFashionPanelOpen(false));
+
+    // Esc closes the fashion FILTER panel first (captured before app.js's Esc → backToRoom)
+    document.addEventListener("keydown", (e) => {
+      if (!fashionPanelOpen || e.key !== "Escape") return;
+      if (studio.open) return;
+      const inbox = document.getElementById("inboxModal");
+      if (inbox && !inbox.hidden) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setFashionPanelOpen(false, { focusBtn: true });
+    }, true);
+  }
+  function closeFashionPanel() { if (fashionPanelOpen) setFashionPanelOpen(false); }
+
+  /* ============================================================
+     2) FASHION — STUDIO 코디 보드 + 177cm·70kg 마네킹
+     ============================================================ */
+  const STUDIO_OUTFITS_KEY = "taste_studio_outfits_v1";
+  const SLOTS = ["OUTER", "TOP", "BOTTOM", "SHOES", "ACC"];
+  const studio = {
+    built: false,
+    open: false,
+    equipped: { OUTER: null, TOP: null, BOTTOM: null, SHOES: null, ACC: null }
+  };
+  let studioEls = null;
+
+  function loadOutfits() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(STUDIO_OUTFITS_KEY) || "[]");
+      if (!Array.isArray(raw)) return [];
+      return raw.filter((o) => o && typeof o === "object" && o.name).map((o) => ({
+        id: String(o.id || ("o_" + Math.random().toString(36).slice(2, 9))),
+        name: String(o.name).slice(0, 40),
+        items: Object.assign({ OUTER: null, TOP: null, BOTTOM: null, SHOES: null, ACC: null }, o.items || {}),
+        createdAt: Number(o.createdAt) || Date.now()
+      }));
+    } catch (e) { return []; }
+  }
+  function saveOutfits(list) {
+    try { localStorage.setItem(STUDIO_OUTFITS_KEY, JSON.stringify(list)); } catch (e) {}
+  }
+  let outfits = loadOutfits();
+
+  function itemByKey(key) {
+    if (!key) return null;
+    return fashionItems().find((it) => itemKeyOf(it) === key) || null;
+  }
+  function hashStr(s) {
+    let h = 2166136261;
+    for (let i = 0; i < String(s).length; i++) { h ^= String(s).charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function microFor(item) {
+    const h = hashStr(itemKeyOf(item));
+    const rot = ((h % 41) / 10 - 2).toFixed(2);        // -2.0 .. +2.0 deg
+    const mx = (((h >> 6) % 21) / 10 - 1).toFixed(2);  // -1.0 .. +1.0 %
+    const my = (((h >> 11) % 21) / 10 - 1).toFixed(2); // -1.0 .. +1.0 %
+    const ms = (0.985 + ((h >> 16) % 6) / 200).toFixed(3); // 0.985 .. 1.010
+    return { rot, mx, my, ms };
+  }
+  function accKind(item) {
+    const md = mdOf(item);
+    const t = [item && item.title, item && item.form, md.item_type, md.musinsa_category].filter(Boolean).join(" ").toLowerCase();
+    return /캡|모자|cap|hat|비니|버킷햇|headwear/.test(t) ? "cap" : "bag";
+  }
+
+  function buildStudio() {
+    if (studio.built) return;
+    studio.built = true;
+    const ov = document.createElement("div");
+    ov.id = "studioOverlay";
+    ov.hidden = true;
+    ov.setAttribute("role", "dialog");
+    ov.setAttribute("aria-modal", "true");
+    ov.setAttribute("aria-label", "STUDIO 코디 보드");
+    ov.innerHTML = `
+      <div class="studio-panel">
+        <header class="studio-head">
+          <div class="studio-head-left">
+            <span class="studio-title">STUDIO</span>
+            <span class="studio-sub">177cm · 70kg 마네킹 피팅</span>
+          </div>
+          <button type="button" class="studio-close" id="studioClose">닫기</button>
+        </header>
+        <div class="studio-body">
+          <div class="studio-stage">
+            <div class="studio-figure" id="studioFigure">
+              <img class="studio-mannequin" src="assets/studio/mannequin-177-70.webp" alt="177cm · 70kg 마네킹" draggable="false">
+              <img class="studio-layer" data-slot="BOTTOM" alt="" draggable="false" hidden>
+              <img class="studio-layer" data-slot="TOP" alt="" draggable="false" hidden>
+              <img class="studio-layer" data-slot="OUTER" alt="" draggable="false" hidden>
+              <img class="studio-layer" data-slot="SHOES" alt="" draggable="false" hidden>
+              <img class="studio-layer" data-slot="ACC" alt="" draggable="false" hidden>
+              <div class="studio-figure-tag">177cm · 70kg</div>
+            </div>
+            <div class="studio-slots" id="studioSlots" role="group" aria-label="코디 슬롯"></div>
+          </div>
+          <aside class="studio-side">
+            <div class="studio-sec-head"><span>내 옷장</span><span id="studioPickerCount"></span></div>
+            <div class="studio-picker" id="studioPicker"></div>
+            <form class="studio-save" id="studioSaveForm" autocomplete="off">
+              <input id="studioName" type="text" maxlength="28" placeholder="코디 이름 — 예: 주말 성수, 비 오는 날" aria-label="코디 이름">
+              <button type="submit" id="studioSaveBtn">코디 저장</button>
+            </form>
+            <p class="studio-msg" id="studioMsg" hidden></p>
+            <div class="studio-sec-head studio-outfits-head"><span>저장한 코디</span><span id="studioOutfitsCount"></span></div>
+            <div class="studio-outfits" id="studioOutfits"></div>
+          </aside>
+        </div>
+      </div>`;
+    document.body.appendChild(ov);
+    studioEls = {
+      overlay: ov,
+      figure: ov.querySelector("#studioFigure"),
+      slots: ov.querySelector("#studioSlots"),
+      picker: ov.querySelector("#studioPicker"),
+      pickerCount: ov.querySelector("#studioPickerCount"),
+      form: ov.querySelector("#studioSaveForm"),
+      name: ov.querySelector("#studioName"),
+      msg: ov.querySelector("#studioMsg"),
+      outfits: ov.querySelector("#studioOutfits"),
+      outfitsCount: ov.querySelector("#studioOutfitsCount")
+    };
+
+    ov.querySelector("#studioClose").addEventListener("click", () => closeStudio());
+    ov.addEventListener("click", (e) => { if (e.target === ov) closeStudio(); });
+
+    studioEls.slots.addEventListener("click", (e) => {
+      const chip = e.target.closest(".studio-slot-chip[data-slot]");
+      if (!chip) return;
+      const slot = chip.dataset.slot;
+      if (studio.equipped[slot]) {
+        studio.equipped[slot] = null;
+        hapticTick(4);
+        renderStudio();
+      }
+    });
+
+    studioEls.picker.addEventListener("click", (e) => {
+      const card = e.target.closest(".studio-item[data-key]");
+      if (!card) return;
+      const it = itemByKey(card.dataset.key);
+      if (!it) return;
+      const slot = classifyFashion(it) || "TOP";
+      if (studio.equipped[slot] && studio.equipped[slot] === card.dataset.key) {
+        studio.equipped[slot] = null; // tap again → take off
+      } else {
+        studio.equipped[slot] = card.dataset.key; // equip (replaces same slot)
+      }
+      hapticTick(5);
+      renderStudio();
+    });
+
+    studioEls.form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const picked = SLOTS.filter((s) => studio.equipped[s]);
+      if (!picked.length) { showStudioMsg("옷을 먼저 골라 주세요. 옷장에서 아이템을 탭하면 슬롯에 장착돼요."); return; }
+      const rawName = (studioEls.name.value || "").trim();
+      const name = (rawName || ("코디 " + (outfits.length + 1))).slice(0, 28);
+      const entry = {
+        id: "o_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        name,
+        items: Object.assign({}, studio.equipped),
+        createdAt: Date.now()
+      };
+      // same name → replace (keeps the list tidy)
+      outfits = [entry].concat(outfits.filter((o) => o.name !== name));
+      saveOutfits(outfits);
+      studioEls.name.value = "";
+      showStudioMsg("‘" + name + "’ 코디를 저장했어요.");
+      renderOutfits();
+    });
+
+    studioEls.outfits.addEventListener("click", (e) => {
+      const del = e.target.closest(".studio-outfit-del[data-id]");
+      if (del) {
+        e.stopPropagation();
+        outfits = outfits.filter((o) => o.id !== del.dataset.id);
+        saveOutfits(outfits);
+        renderOutfits();
+        showStudioMsg("코디를 삭제했어요.");
+        return;
+      }
+      const row = e.target.closest(".studio-outfit[data-id]");
+      if (!row) return;
+      const o = outfits.find((x) => x.id === row.dataset.id);
+      if (!o) return;
+      SLOTS.forEach((s) => {
+        const k = o.items && o.items[s];
+        studio.equipped[s] = k && itemByKey(k) ? k : null;
+      });
+      hapticTick(5);
+      renderStudio();
+      showStudioMsg("‘" + o.name + "’ 코디를 불러왔어요.");
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (!studio.open || e.key !== "Escape") return;
+      const inbox = document.getElementById("inboxModal");
+      if (inbox && !inbox.hidden) return;
+      e.preventDefault();
+      e.stopPropagation();
+      closeStudio();
+    }, true);
+  }
+
+  let studioMsgTimer = null;
+  function showStudioMsg(text) {
+    if (!studioEls) return;
+    studioEls.msg.textContent = text;
+    studioEls.msg.hidden = !text;
+    clearTimeout(studioMsgTimer);
+    studioMsgTimer = setTimeout(() => { if (studioEls) studioEls.msg.hidden = true; }, 3200);
+  }
+
+  function renderStudioSlots() {
+    if (!studioEls) return;
+    studioEls.slots.innerHTML = SLOTS.map((s) => {
+      const it = itemByKey(studio.equipped[s]);
+      return `<button type="button" class="studio-slot-chip${it ? " filled" : ""}" data-slot="${s}" aria-label="${s}${it ? " · " + esc(it.title) + " (탭해서 빼기)" : " 비어 있음"}">
+        <span class="ss-slot">${s}</span><span class="ss-name">${it ? esc(it.title) : "—"}</span>
+      </button>`;
+    }).join("");
+  }
+
+  function renderStudioFigure() {
+    if (!studioEls) return;
+    SLOTS.forEach((slot) => {
+      const img = studioEls.figure.querySelector(`.studio-layer[data-slot="${slot}"]`);
+      if (!img) return;
+      const it = itemByKey(studio.equipped[slot]);
+      if (!it) {
+        img.hidden = true;
+        img.removeAttribute("src");
+        img.removeAttribute("data-kind");
+        return;
+      }
+      const src = it.frontImageUrl || it.imageUrl || "";
+      if (img.getAttribute("src") !== src) img.setAttribute("src", src);
+      img.alt = it.title || slot;
+      img.hidden = !src;
+      if (slot === "ACC") img.dataset.kind = accKind(it); else img.removeAttribute("data-kind");
+      const m = microFor(it);
+      img.style.setProperty("--mrot", m.rot + "deg");
+      img.style.setProperty("--mx", m.mx + "%");
+      img.style.setProperty("--my", m.my + "%");
+      img.style.setProperty("--ms", m.ms);
+    });
+  }
+
+  function renderStudioPicker() {
+    if (!studioEls) return;
+    const all = fashionItems();
+    const eq = new Set(SLOTS.map((s) => studio.equipped[s]).filter(Boolean));
+    studioEls.pickerCount.textContent = all.length + "벌";
+    if (!all.length) {
+      studioEls.picker.innerHTML = `<div class="studio-empty">아직 불러온 패션 아이템이 없어요.</div>`;
+      return;
+    }
+    studioEls.picker.innerHTML = all.map((it) => {
+      const key = itemKeyOf(it);
+      const slot = classifyFashion(it) || "TOP";
+      const src = it.frontImageUrl || it.imageUrl || "";
+      const on = eq.has(key);
+      return `<button type="button" class="studio-item${on ? " equipped" : ""}" data-key="${esc(key)}" aria-pressed="${on ? "true" : "false"}" aria-label="${esc(it.title)} — ${slot} ${on ? "장착됨" : "장착"}">
+        <span class="si-thumb"><img src="${esc(src)}" alt="" loading="lazy" decoding="async" draggable="false"></span>
+        <span class="si-meta"><span class="si-slot">${slot}</span><span class="si-name">${esc(it.title)}</span></span>
+        <span class="si-state">${on ? "장착" : "＋"}</span>
+      </button>`;
+    }).join("");
+  }
+
+  function renderOutfits() {
+    if (!studioEls) return;
+    studioEls.outfitsCount.textContent = outfits.length + "개";
+    if (!outfits.length) {
+      studioEls.outfits.innerHTML = `<div class="studio-empty">아직 저장한 코디가 없어요. 위에서 이름을 붙여 저장해 보세요.</div>`;
+      return;
+    }
+    studioEls.outfits.innerHTML = outfits.map((o) => {
+      const count = SLOTS.filter((s) => o.items && o.items[s]).length;
+      const slots = SLOTS.filter((s) => o.items && o.items[s]).join(" · ");
+      return `<div class="studio-outfit" data-id="${esc(o.id)}" role="button" tabindex="0" aria-label="${esc(o.name)} 코디 불러오기">
+        <span class="so-main">
+          <span class="so-name">${esc(o.name)}</span>
+          <span class="so-slots">${slots || "—"} · ${count}벌</span>
+        </span>
+        <button type="button" class="studio-outfit-del" data-id="${esc(o.id)}" aria-label="${esc(o.name)} 삭제">×</button>
+      </div>`;
+    }).join("");
+    studioEls.outfits.querySelectorAll(".studio-outfit").forEach((row) => {
+      row.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); row.click(); }
+      });
+    });
+  }
+
+  function renderStudio() {
+    if (!studioEls) return;
+    renderStudioSlots();
+    renderStudioFigure();
+    renderStudioPicker();
+    renderOutfits();
+  }
+
+  function openStudio() {
+    buildStudio();
+    closeFashionPanel();
+    studio.open = true;
+    studioEls.overlay.hidden = false;
+    renderStudio();
+    wakeChrome();
+    requestAnimationFrame(() => studioEls.overlay.classList.add("open"));
+    const closeBtn = studioEls.overlay.querySelector("#studioClose");
+    if (closeBtn) closeBtn.focus({ preventScroll: true });
+  }
+  function closeStudio() {
+    if (!studio.open || !studioEls) return;
+    studio.open = false;
+    studioEls.overlay.classList.remove("open");
+    studioEls.overlay.hidden = true;
+    showStudioMsg("");
+  }
+
+  /* ============================================================
+     3) MUSIC — ALL · TRACKS · ALBUMS
+     ============================================================ */
+  const musicState = { tab: "ALL" };
+  let musicSegEl = null;
+
+  function isAlbumItem(it) {
+    const md = mdOf(it);
+    const rt = String(md.release_type || "").toLowerCase();
+    const kind = String(md.kind || "").toLowerCase();
+    return rt === "album" || kind === "album" || md.is_album === true || md.is_album === "true";
+  }
+  function applyMusicView(list) {
+    const arr = Array.isArray(list) ? list.slice() : [];
+    if (musicState.tab === "TRACKS") return arr.filter((it) => !isAlbumItem(it));
+    if (musicState.tab === "ALBUMS") return arr.filter((it) => isAlbumItem(it));
+    return arr;
+  }
+  function renderMusicSeg() {
+    if (musicSegEl) {
+      musicSegEl.querySelectorAll(".ms-btn").forEach((b) => {
+        const on = b.dataset.mv === musicState.tab;
+        b.classList.toggle("active", on);
+        b.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+    }
+    const all = musicItems();
+    const shown = applyMusicView(all).length;
+    refreshEmptyAndCount("music", shown, all.length);
+  }
+  function ensureMusicUI() {
+    if (musicSegEl) return;
+    musicSegEl = document.createElement("div");
+    musicSegEl.id = "musicSeg";
+    musicSegEl.className = "music-seg";
+    musicSegEl.setAttribute("role", "group");
+    musicSegEl.setAttribute("aria-label", "MUSIC 분류");
+    musicSegEl.innerHTML = `<button type="button" class="ms-btn active" data-mv="ALL" aria-pressed="true">ALL</button>
+      <button type="button" class="ms-btn" data-mv="TRACKS" aria-pressed="false">TRACKS</button>
+      <button type="button" class="ms-btn" data-mv="ALBUMS" aria-pressed="false">ALBUMS</button>`;
+    const chrome = shelfEl.querySelector(".shelf-chrome");
+    if (chrome) chrome.appendChild(musicSegEl); else shelfEl.appendChild(musicSegEl);
+    musicSegEl.addEventListener("click", (e) => {
+      const btn = e.target.closest(".ms-btn[data-mv]");
+      if (!btn) return;
+      e.stopPropagation();
+      const tab = btn.dataset.mv;
+      if (musicState.tab === tab) return;
+      musicState.tab = tab;
+      hapticTick(4);
+      rebuildCategoryTrack("music");
+    });
+  }
+
+  /* ============================================================
+     4) FURNITURE — 360° .glb model-viewer (lazy CDN ESM, quiet fallback)
+     ============================================================ */
+  const MODEL_VIEWER_URL = "https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js";
+  let mvImportPromise = null;
+  let furnView = null; // { item, modelUrl, mode, mv, failed, ready, timer }
+  let furnModeToggle = null, furnAutoBtn = null;
+
+  function modelUrlOf(item) {
+    const md = mdOf(item);
+    let u = md.model_url || item.modelUrl || "";
+    if (!u && typeof md.model_file === "string" && md.model_file) {
+      u = /^(\.?\/|https?:)/.test(md.model_file) ? md.model_file : "./" + md.model_file.replace(/^\/+/, "");
+    }
+    if (typeof normalizeAssetUrl === "function") u = normalizeAssetUrl(u);
+    return u || "";
+  }
+  function ensureModelViewer() {
+    if (window.customElements && customElements.get("model-viewer")) return Promise.resolve(true);
+    if (mvImportPromise) return mvImportPromise;
+    mvImportPromise = import(/* webpackIgnore: true */ MODEL_VIEWER_URL)
+      .then(() => customElements.whenDefined("model-viewer"))
+      .then(() => true)
+      .catch(() => { mvImportPromise = null; return false; });
+    return mvImportPromise;
+  }
+  function ensureFurnControls() {
+    if (furnModeToggle) return;
+    const actions = document.querySelector("#detailCover .detail-actions");
+    if (!actions) return;
+    furnModeToggle = document.createElement("div");
+    furnModeToggle.id = "furnModeToggle";
+    furnModeToggle.className = "furn-mode-toggle";
+    furnModeToggle.hidden = true;
+    furnModeToggle.setAttribute("role", "group");
+    furnModeToggle.setAttribute("aria-label", "가구 보기 전환");
+    furnModeToggle.innerHTML = `<button type="button" data-mode="3d" class="active" aria-pressed="true">3D</button><button type="button" data-mode="photo" aria-pressed="false">PHOTO</button>`;
+    actions.appendChild(furnModeToggle);
+
+    furnAutoBtn = document.createElement("button");
+    furnAutoBtn.type = "button";
+    furnAutoBtn.id = "furnAutoBtn";
+    furnAutoBtn.className = "ghost furn-auto-btn";
+    furnAutoBtn.hidden = true;
+    furnAutoBtn.textContent = "AUTO 360°";
+    furnAutoBtn.setAttribute("aria-pressed", "true");
+    furnAutoBtn.setAttribute("aria-label", "자동 회전 토글");
+    actions.appendChild(furnAutoBtn);
+
+    furnModeToggle.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-mode]");
+      if (!btn || !furnView) return;
+      setFurnMode(btn.dataset.mode);
+      hapticTick(4);
+    });
+    furnAutoBtn.addEventListener("click", () => {
+      if (!furnView || !furnView.mv) return;
+      const mv = furnView.mv;
+      const on = !mv.hasAttribute("auto-rotate");
+      if (on) mv.setAttribute("auto-rotate", ""); else mv.removeAttribute("auto-rotate");
+      furnAutoBtn.setAttribute("aria-pressed", on ? "true" : "false");
+      furnAutoBtn.classList.toggle("on", on);
+      hapticTick(4);
+    });
+  }
+  function syncFurnModeUI(mode) {
+    if (!furnModeToggle) return;
+    furnModeToggle.querySelectorAll("button[data-mode]").forEach((b) => {
+      const on = b.dataset.mode === mode;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    if (furnAutoBtn) furnAutoBtn.hidden = mode !== "3d" || !furnView || furnView.failed;
+  }
+  function setFurnMode(mode) {
+    if (!furnView) return;
+    const detailEl = document.getElementById("detail");
+    const modelEl = document.getElementById("detailModel");
+    const img = document.getElementById("detailImg");
+    const wantPhoto = mode === "photo";
+    furnView.mode = wantPhoto ? "photo" : "3d";
+    detailEl.classList.toggle("show-photo", wantPhoto);
+    if (modelEl) modelEl.hidden = wantPhoto;
+    if (img) img.hidden = !wantPhoto;
+    if (detailState) detailState.showPhoto = wantPhoto;
+    if (furnModeToggle) furnModeToggle.hidden = false;
+    syncFurnModeUI(furnView.mode);
+  }
+  function furnFallbackToPhoto(item, reason) {
+    if (!furnView) return;
+    furnView.failed = true;
+    furnView.reason = reason || "error";
+    const modelEl = document.getElementById("detailModel");
+    const img = document.getElementById("detailImg");
+    const detailEl = document.getElementById("detail");
+    const toggle = document.getElementById("detailToggle");
+    const thumb = document.getElementById("detailThumb");
+    if (furnModeToggle) furnModeToggle.hidden = true;
+    if (furnAutoBtn) furnAutoBtn.hidden = true;
+    if (item && item.imageUrl && img) {
+      // quiet fallback: show the real 2D cutout photo instead of the 3D model
+      if (modelEl) { modelEl.innerHTML = ""; modelEl.hidden = true; }
+      if (img) { img.hidden = false; img.src = item.imageUrl; }
+      detailEl.classList.add("show-photo");
+      if (detailState) detailState.showPhoto = true;
+      if (toggle) toggle.hidden = true;
+      if (thumb) thumb.hidden = true;
+    } else if (modelEl) {
+      // no photo: fall back to the original procedural CSS model + old photo toggle
+      modelEl.hidden = false;
+      modelEl.innerHTML = typeof furnitureModelHTML === "function" ? furnitureModelHTML(item.form || "chair") : "";
+      if (img) img.hidden = true;
+      if (detailEl.classList.contains("show-photo")) {
+        detailEl.classList.remove("show-photo");
+        if (detailState) detailState.showPhoto = false;
+      }
+      if (toggle) { toggle.hidden = false; toggle.textContent = "사진 보기"; }
+    }
+    detailEl.dataset.furnViewer = "fallback:" + furnView.reason;
+  }
+
+  function onDetailOpenFurniture(item) {
+    ensureFurnControls();
+    const detailEl = document.getElementById("detail");
+    const modelEl = document.getElementById("detailModel");
+    const oldToggle = document.getElementById("detailToggle");
+    const thumb = document.getElementById("detailThumb");
+    const modelUrl = modelUrlOf(item);
+    detailEl.dataset.furnViewer = "";
+    if (modelUrl) {
+      furnView = { item, modelUrl, mode: "3d", mv: null, failed: false, ready: false, timer: null };
+      // real 360° GLB viewer first; if anything fails it quietly falls back to the cutout photo
+      modelEl.innerHTML = `
+        <div class="mv-loader" aria-hidden="true"><span></span></div>
+        <model-viewer class="mv" src="${esc(modelUrl)}" alt="${esc(item.title)}"
+          camera-controls disable-pan touch-action="pan-y"
+          auto-rotate auto-rotate-delay="2200" rotation-per-second="16deg"
+          camera-orbit="32deg 74deg 108%" field-of-view="30deg"
+          min-camera-orbit="auto auto 45%" max-camera-orbit="auto auto 220%"
+          shadow-intensity="0.9" shadow-softness="0.85" exposure="1.06" environment-image="neutral"
+          interaction-prompt="none" reveal="auto" loading="eager" poster=""></model-viewer>`;
+      modelEl.hidden = false;
+      modelEl.classList.add("has-mv");
+      if (detailEl.classList.contains("show-photo")) detailEl.classList.remove("show-photo");
+      const img = document.getElementById("detailImg");
+      if (img) img.hidden = true;
+      if (oldToggle) oldToggle.hidden = true;
+      if (thumb) thumb.hidden = true;
+      if (furnModeToggle) furnModeToggle.hidden = false;
+      const mv = modelEl.querySelector("model-viewer");
+      furnView.mv = mv;
+      if (furnAutoBtn) { furnAutoBtn.hidden = false; furnAutoBtn.classList.add("on"); furnAutoBtn.setAttribute("aria-pressed", "true"); }
+      syncFurnModeUI("3d");
+      detailEl.dataset.furnViewer = "loading";
+      const token = furnView;
+      const markReady = () => {
+        if (furnView !== token) return;
+        token.ready = true;
+        modelEl.classList.add("mv-ready");
+        detailEl.dataset.furnViewer = "3d";
+        clearTimeout(token.timer);
+      };
+      const fail = (why) => {
+        if (furnView !== token || token.failed) return;
+        clearTimeout(token.timer);
+        furnFallbackToPhoto(item, why);
+      };
+      if (mv) {
+        mv.addEventListener("load", markReady, { once: true });
+        mv.addEventListener("error", () => fail("model-error"));
+      }
+      ensureModelViewer().then((ok) => {
+        if (furnView !== token) return;
+        if (!ok) { fail("cdn-error"); return; }
+        if (mv && mv.loaded) markReady();
+      });
+      token.timer = setTimeout(() => { if (furnView === token && !token.ready) fail("timeout"); }, 14000);
+    } else if (furnModeToggle) {
+      furnModeToggle.hidden = true;
+      if (furnAutoBtn) furnAutoBtn.hidden = true;
+      modelEl.classList.remove("has-mv", "mv-ready");
+    }
+  }
+  function onDetailCloseV7() {
+    if (furnView) {
+      if (furnView.timer) clearTimeout(furnView.timer);
+      furnView = null;
+    }
+    const detailEl = document.getElementById("detail");
+    const modelEl = document.getElementById("detailModel");
+    const toggle = document.getElementById("detailToggle");
+    if (detailEl) {
+      detailEl.dataset.furnViewer = "";
+      if (detailEl.classList.contains("show-photo") && detailEl.dataset.cat === "furniture") detailEl.classList.remove("show-photo");
+    }
+    if (modelEl) { modelEl.classList.remove("has-mv", "mv-ready"); modelEl.innerHTML = ""; modelEl.hidden = false; }
+    if (furnModeToggle) furnModeToggle.hidden = true;
+    if (furnAutoBtn) furnAutoBtn.hidden = true;
+    if (toggle && detailEl && detailEl.dataset.cat === "furniture") toggle.hidden = true;
+  }
+
+  /* ============================================================
+     FILM detail — show md.synopsis (줄거리) and md.description (감상 노트) together when both exist & differ
+     ============================================================ */
+  function ensureFilmDescEl() {
+    const info = document.getElementById("detailInfo");
+    if (!info) return null;
+    let el = info.querySelector("#filmDesc");
+    if (el) return el;
+    const syn = document.getElementById("dSynopsis");
+    const synLabel = document.createElement("div");
+    synLabel.id = "filmSynLabel";
+    synLabel.className = "fd-label";
+    synLabel.textContent = "줄거리";
+    synLabel.hidden = true;
+    if (syn && syn.parentNode === info) info.insertBefore(synLabel, syn);
+    el = document.createElement("div");
+    el.id = "filmDesc";
+    el.className = "film-desc";
+    el.hidden = true;
+    el.innerHTML = `<span class="fd-label">감상 노트</span><p class="fd-text" id="filmDescText"></p>`;
+    // keep film-enhance's "줄거리 더 보기" button directly under the synopsis; the note block goes below it
+    const synMore = info.querySelector("#filmSynMore");
+    if (synMore && synMore.parentNode === info) info.insertBefore(el, synMore.nextSibling);
+    else if (syn && syn.parentNode === info) info.insertBefore(el, syn.nextSibling);
+    else info.appendChild(el);
+    return el;
+  }
+  function onDetailOpenFilmDesc(item) {
+    const el = ensureFilmDescEl();
+    if (!el) return;
+    const synLabel = document.getElementById("filmSynLabel");
+    const textEl = el.querySelector("#filmDescText");
+    if (!item || item.category !== "film") {
+      el.hidden = true;
+      if (textEl) textEl.textContent = "";
+      if (synLabel) synLabel.hidden = true;
+      return;
+    }
+    const md = mdOf(item);
+    const syn = normText(md.synopsis || "");
+    const descRaw = String(md.description || item.description || "").trim();
+    const desc = normText(descRaw);
+    // Both present and different → show 줄거리 (synopsis) and 감상 노트 (description) as two blocks.
+    // Only one present (or identical) → existing single synopsis line stays and no duplicate block is shown.
+    if (syn && desc && syn !== desc) {
+      if (synLabel) synLabel.hidden = false;
+      if (textEl) textEl.textContent = descRaw;
+      el.hidden = false;
+    } else {
+      if (synLabel) synLabel.hidden = true;
+      if (textEl) textEl.textContent = "";
+      el.hidden = true;
+    }
+  }
+
+  /* ============================================================
+     MUSIC detail — description block (playlist / status / source stay hidden in app.js)
+     ============================================================ */
+  function normText(s) { return String(s || "").replace(/\s+/g, " ").trim(); }
+  function ensureMusicDescEl() {
+    const info = document.getElementById("detailInfo");
+    if (!info) return null;
+    let el = info.querySelector("#musicDesc");
+    if (el) return el;
+    el = document.createElement("div");
+    el.id = "musicDesc";
+    el.className = "music-desc";
+    el.hidden = true;
+    el.innerHTML = `<span class="md-label">곡 설명</span><p class="md-text" id="musicDescText"></p>`;
+    const meta = document.getElementById("dMeta");
+    if (meta && meta.parentNode === info) info.insertBefore(el, meta);
+    else info.appendChild(el);
+    return el;
+  }
+  function onDetailOpenMusic(item) {
+    const el = ensureMusicDescEl();
+    const dTags = document.getElementById("dTags");
+    if (dTags && !dTags.textContent.trim()) dTags.hidden = true; // film-enhance unhides empty tags for other rooms
+    if (!item || item.category !== "music") { if (el) el.hidden = true; return; }
+    const md = mdOf(item);
+    const desc = normText(md.description || item.description || md.desc || "");
+    const whyEl = document.getElementById("dWhy");
+    const why = (whyEl && !whyEl.hidden) ? normText(whyEl.textContent) : "";
+    if (!el) return;
+    const textEl = el.querySelector("#musicDescText");
+    if (desc && desc !== why) {
+      if (textEl) textEl.textContent = desc;
+      el.hidden = false;
+    } else {
+      if (textEl) textEl.textContent = "";
+      el.hidden = true; // no description, or same as why → never duplicate
+    }
+  }
+
+  /* ============================================================
+     Hooks
+     ============================================================ */
+  function onShelfBuilt(cat) {
+    if (cat === "fashion") {
+      ensureFashionUI();
+      if (fashionPanelOpen) setFashionPanelOpen(false);
+      renderFashionToolbar();
+      refreshEmptyAndCount("fashion", shelfItems.length, fashionItems().length);
+    } else if (fashionPanelOpen) {
+      setFashionPanelOpen(false);
+    }
+    if (cat !== "fashion" && studio.open) closeStudio();
+    if (cat === "music") {
+      ensureMusicUI();
+      renderMusicSeg();
+    }
+    if (cat !== "book") {
+      // restore empty-state sub text changed by a filtered empty view
+      const sub = emptySubEl();
+      if (sub && origEmptySub !== null && cat !== "fashion" && cat !== "music") sub.textContent = origEmptySub;
+    }
+  }
+
+  function onDetailOpen(item) {
+    if (fashionPanelOpen) setFashionPanelOpen(false);
+    if (studio.open) closeStudio();
+    onDetailOpenFilmDesc(item);
+    onDetailOpenMusic(item);
+    if (!item || item.category !== "furniture") {
+      // cleanup a viewer if the user flipped from a furniture detail to another room via FilmEnhance
+      if (furnView) onDetailCloseV7();
+      return;
+    }
+    onDetailOpenFurniture(item);
+  }
+
+  function onDetailClose() {
+    onDetailCloseV7();
+    const el = document.getElementById("musicDesc");
+    if (el) el.hidden = true;
+    const fd = document.getElementById("filmDesc");
+    if (fd) fd.hidden = true;
+    const fl = document.getElementById("filmSynLabel");
+    if (fl) fl.hidden = true;
+  }
+
+  window.TasteV7 = {
+    applyFashionView,
+    applyMusicView,
+    onShelfBuilt,
+    onDetailOpen,
+    onDetailClose,
+    _classifyFashion: classifyFashion,
+    _classifyMusic: (it) => (isAlbumItem(it) ? "ALBUMS" : "TRACKS"),
+    _fashionState: fashionState,
+    _musicState: musicState,
+    _studio: studio,
+    _openStudio: openStudio,
+    _closeStudio: closeStudio,
+    _FASHION_TYPES: FASHION_TYPES,
+    _SLOTS: SLOTS,
+    _outfitsKey: STUDIO_OUTFITS_KEY
+  };
+})();

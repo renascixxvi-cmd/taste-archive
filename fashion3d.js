@@ -112,14 +112,26 @@
     if (IMG_CACHE.has(url)) return IMG_CACHE.get(url);
     const p = new Promise((resolve) => {
       const img = new Image();
-      if (/^https?:\/\//i.test(url)) img.crossOrigin = "anonymous";
+      // Only cross-origin URLs need CORS for canvas / WebGL sampling; same-origin (./assets/...)
+      // loads without the attribute so no CORS preflight can fail on mobile webviews.
+      const isCross = /^https?:\/\//i.test(url) && (() => { try { return new URL(url, location.href).origin !== location.origin; } catch (e) { return true; } })();
+      if (isCross) img.crossOrigin = "anonymous";
       img.decoding = "async";
-      img.onload = () => resolve(img);
+      img.onload = () => resolve(img.naturalWidth > 0 ? img : null);
       img.onerror = () => resolve(null);
       img.src = url;
     });
     IMG_CACHE.set(url, p);
     return p;
+  }
+  function loadFirst(urls) {
+    const list = [];
+    (Array.isArray(urls) ? urls : [urls]).forEach((u) => { if (u && list.indexOf(u) < 0) list.push(u); });
+    if (!list.length) return Promise.resolve(null);
+    return loadImage(list[0]).then((img) => {
+      if (img || list.length < 2) return img;
+      return loadImage(list[1]).then((img2) => (img2 || list.length < 3) ? img2 : loadImage(list[2]));
+    });
   }
 
   /* ---- Minimal 4x4 Matrix Math ---- */
@@ -835,10 +847,14 @@
       if (state.backTex && state.backTex !== state.frontTex) gl.deleteTexture(state.backTex);
     }
 
-    // Load 2D front + back cutouts and build 3D mesh
+    // Load 2D front + back cutouts and build 3D mesh. If the cutout fails, retry the product
+    // photo (and raw image) so the shelf never ends up as a blank card.
+    const md = (item && item.metadata) || {};
     const frontUrl = item.frontImageUrl || item.imageUrl;
     const backUrl = item.backImageUrl || frontUrl;
-    Promise.all([loadImage(frontUrl), loadImage(backUrl)]).then(([fImg, bImg]) => {
+    const frontCandidates = [frontUrl, item.imageUrl, md.raw_image_url];
+    const backCandidates = [item.backImageUrl, frontUrl, item.imageUrl];
+    Promise.all([loadFirst(frontCandidates), loadFirst(backCandidates)]).then(([fImg, bImg]) => {
       if (state.destroyed || !fImg) return;
       const cacheKey = `${item.form || "def"}|${frontUrl}|${backUrl}`;
       let geom = MESH_CACHE.get(cacheKey);
