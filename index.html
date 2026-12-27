@@ -18,8 +18,15 @@
 <link rel="preconnect" href="https://image.msscdn.net">
 <link rel="preconnect" href="https://image.yes24.com">
 <link rel="preconnect" href="https://ynelintrgvgrgdisbmfe.supabase.co">
-<link rel="stylesheet" href="styles.css?v=20261227o">
-<link rel="stylesheet" href="film-enhance.css?v=20261227o">
+<!-- Taste typography: Pretendard (Korean UI) + Cormorant Garamond / Noto Serif KR (editorial serif).
+     display=swap + system serif/sans fallbacks keep the app clean offline and when fonts are blocked. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Noto+Serif+KR:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="styles.css?v=20261227p">
+<link rel="stylesheet" href="film-enhance.css?v=20261227p">
 </head>
 <body>
 <div id="stage">
@@ -28,11 +35,13 @@
     <div id="roomStage">
       <svg id="roomSvg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" role="img" aria-label="햇살 드는 취향의 방 전경">
         <defs>
-          <linearGradient id="spotBeam" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#fff5de" stop-opacity=".34"/>
-            <stop offset=".42" stop-color="#ffedc8" stop-opacity=".14"/>
-            <stop offset="1" stop-color="#ffedc8" stop-opacity="0"/>
-          </linearGradient>
+          <!-- soft gaussian-like light pool that replaces the hard-edged spotlight triangle -->
+          <radialGradient id="spotBloom" cx=".5" cy=".5" r=".5">
+            <stop offset="0" stop-color="#fff6e2" stop-opacity=".55"/>
+            <stop offset=".34" stop-color="#ffefcf" stop-opacity=".26"/>
+            <stop offset=".68" stop-color="#ffe9bf" stop-opacity=".08"/>
+            <stop offset="1" stop-color="#ffe9bf" stop-opacity="0"/>
+          </radialGradient>
           <linearGradient id="pillFill" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stop-color="rgba(54,44,32,.82)"/>
             <stop offset="1" stop-color="rgba(26,20,14,.74)"/>
@@ -47,11 +56,6 @@
             <stop offset=".55" stop-color="#ffdf9e" stop-opacity=".24"/>
             <stop offset="1" stop-color="#ffdf9e" stop-opacity="0"/>
           </radialGradient>
-          <linearGradient id="topScrim" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#1c1610" stop-opacity=".46"/>
-            <stop offset=".46" stop-color="#1c1610" stop-opacity=".27"/>
-            <stop offset="1" stop-color="#1c1610" stop-opacity="0"/>
-          </linearGradient>
           <radialGradient id="vig" cx=".5" cy=".46" r=".76">
             <stop offset=".66" stop-color="#2a1e12" stop-opacity="0"/>
             <stop offset="1" stop-color="#2a1e12" stop-opacity=".24"/>
@@ -67,13 +71,12 @@
         <!-- Photorealistic sunlit plaster room backdrop -->
         <image href="assets/room/gallery-room-sunlit.webp" x="0" y="0" width="1600" height="900" preserveAspectRatio="none"/>
 
-        <!-- Soft top scrim for chrome legibility + quiet warm vignette -->
-        <rect x="0" y="0" width="1600" height="118" fill="url(#topScrim)" pointer-events="none"/>
+        <!-- No top scrim: the sunlit plaster stays clean — the warm-dark glass inbox button carries its own contrast. Quiet warm vignette only. -->
         <rect width="1600" height="900" fill="url(#vig)" pointer-events="none"/>
 
         <!-- 1. BOOKS: walnut bookcase along the left wall (hit = perspective trapezoid hugging the case) -->
         <g class="obj" data-cat="book" data-ox="10.8" data-oy="49" tabindex="0" role="button" aria-label="도서 열기">
-          <polygon class="bay-spot" points="172,100 52,766 292,766" fill="url(#spotBeam)"/>
+          <ellipse class="bay-spot" cx="152" cy="470" rx="168" ry="378" fill="url(#spotBloom)"/>
           <ellipse class="bay-pool" cx="172" cy="766" rx="110" ry="19" fill="url(#ringGlow)"/>
           <ellipse class="bay-ripple" cx="172" cy="766" rx="98" ry="14"/>
           <ellipse class="bay-ring" cx="172" cy="766" rx="98" ry="14"/>
@@ -87,7 +90,7 @@
 
         <!-- 2. FILM: framed painting + vintage 35mm projector on travertine console (hit = frame + console/projector/clapper/cans outlines) -->
         <g class="obj" data-cat="film" data-ox="29.3" data-oy="53.9" tabindex="0" role="button" aria-label="영화 열기">
-          <polygon class="bay-spot" points="469,100 339,740 599,740" fill="url(#spotBeam)"/>
+          <ellipse class="bay-spot" cx="469" cy="488" rx="202" ry="332" fill="url(#spotBloom)"/>
           <circle class="film-lens" cx="444" cy="544" r="66" fill="url(#lampBloom)"/>
           <ellipse class="bay-pool" cx="469" cy="740" rx="122" ry="20" fill="url(#ringGlow)"/>
           <ellipse class="bay-ripple" cx="469" cy="740" rx="110" ry="15"/>
@@ -115,7 +118,7 @@
 
         <!-- 3. MUSIC: walnut credenza with turntable, speaker and vinyl (hit = credenza+legs, plant, bowl, turntable, headphones, speaker outlines) -->
         <g class="obj" data-cat="music" data-ox="50" data-oy="64.9" tabindex="0" role="button" aria-label="음악 열기">
-          <polygon class="bay-spot" points="800,100 652,708 948,708" fill="url(#spotBeam)"/>
+          <ellipse class="bay-spot" cx="800" cy="560" rx="228" ry="312" fill="url(#spotBloom)"/>
           <ellipse class="bay-pool" cx="800" cy="708" rx="138" ry="20" fill="url(#ringGlow)"/>
           <ellipse class="bay-ripple" cx="800" cy="708" rx="125" ry="15"/>
           <ellipse class="bay-ring" cx="800" cy="708" rx="125" ry="15"/>
@@ -135,7 +138,7 @@
 
         <!-- 4. FASHION: stainless garment rack with coat, jacket, knit and trousers (hit = rack bars/poles/feet, garments, 2 shoe pairs) -->
         <g class="obj" data-cat="fashion" data-ox="69.3" data-oy="57.4" tabindex="0" role="button" aria-label="패션 열기">
-          <polygon class="bay-spot" points="1108,100 988,712 1228,712" fill="url(#spotBeam)"/>
+          <ellipse class="bay-spot" cx="1108" cy="528" rx="192" ry="318" fill="url(#spotBloom)"/>
           <ellipse class="bay-pool" cx="1108" cy="712" rx="110" ry="18" fill="url(#ringGlow)"/>
           <ellipse class="bay-ripple" cx="1108" cy="712" rx="98" ry="13"/>
           <ellipse class="bay-ring" cx="1108" cy="712" rx="98" ry="13"/>
@@ -156,7 +159,7 @@
 
         <!-- 5. FURNITURE: bouclé armchair + brass floor lamp + wood side table on the rug (hit = lamp, armchair+legs, table+mug outlines) -->
         <g class="obj" data-cat="furniture" data-ox="87.8" data-oy="65.6" tabindex="0" role="button" aria-label="가구 열기">
-          <polygon class="bay-spot" points="1405,100 1267,770 1543,770" fill="url(#spotBeam)"/>
+          <ellipse class="bay-spot" cx="1406" cy="584" rx="238" ry="292" fill="url(#spotBloom)"/>
           <circle id="lampGlowCircle" cx="1299" cy="424" r="84" fill="url(#lampBloom)"/>
           <ellipse class="bay-pool" cx="1405" cy="770" rx="124" ry="20" fill="url(#ringGlow)"/>
           <ellipse class="bay-ripple" cx="1405" cy="770" rx="111" ry="15"/>
@@ -181,7 +184,15 @@
           </g>
         </g>
       </svg>
+      <!-- living artwork: afternoon sunbeams breathing in from the right window + analog film grain -->
+      <div id="roomSunbeam" aria-hidden="true">
+        <span class="sun-eye"></span>
+        <span class="sun-shaft s1"></span>
+        <span class="sun-shaft s2"></span>
+        <span class="sun-shaft s3"></span>
+      </div>
       <canvas id="roomDust" aria-hidden="true"></canvas>
+      <div id="roomGrain" aria-hidden="true"></div>
     </div>
     <div id="roomFocusDim" aria-hidden="true"></div>
     <div id="roomDim"></div>
@@ -402,11 +413,11 @@
   <button id="exitRotate" class="ghost" type="button" hidden>✕ 세로로</button>
 </div>
 
-<script src="data.js?v=20261227o"></script>
-<script src="fashion3d.js?v=20261227o"></script>
-<script src="app.js?v=20261227o"></script>
-<script src="film-enhance.js?v=20261227o"></script>
-<script src="tilt-physics.js?v=20261227o"></script>
-<script src="pwa.js?v=20261227o"></script>
+<script src="data.js?v=20261227p"></script>
+<script src="fashion3d.js?v=20261227p"></script>
+<script src="app.js?v=20261227p"></script>
+<script src="film-enhance.js?v=20261227p"></script>
+<script src="tilt-physics.js?v=20261227p"></script>
+<script src="pwa.js?v=20261227p"></script>
 </body>
 </html>

@@ -130,22 +130,39 @@ function startRoomAtmosphere() {
   if (!ctx) return;
 
   if (!canvas._motes) {
-    // 36 whisper-soft dust motes drifting inside the 5 overhead spotlight cones
-    const cones = [0.16, 0.35, 0.538, 0.715, 0.885];
-    canvas._motes = Array.from({ length: 36 }, (_, idx) => {
-      const cx = cones[idx % cones.length];
-      return {
-        cx,
-        ox: (Math.random() - 0.5) * 0.14,
-        y: 0.13 + Math.random() * 0.68,
-        r: 0.7 + Math.random() * 1.45,
-        vy: -(0.005 + Math.random() * 0.011),
-        vx: (Math.random() - 0.5) * 0.004,
-        phase: Math.random() * Math.PI * 2,
-        speed: 0.6 + Math.random() * 1.1,
-        alpha: 0.10 + Math.random() * 0.22,
-      };
-    });
+    // Two-depth dust: whisper-fine far motes catching the sun across the room, plus a few
+    // larger, slower, soft-focus near motes for a filmic shallow depth of field.
+    const farCones = [0.16, 0.34, 0.5, 0.6, 0.7, 0.79, 0.88];
+    const nearCones = [0.57, 0.67, 0.78, 0.87, 0.93, 0.33, 0.15];
+    const far = Array.from({ length: 22 }, (_, idx) => ({
+      cx: farCones[idx % farCones.length],
+      ox: (Math.random() - 0.5) * 0.12,
+      y: 0.12 + Math.random() * 0.7,
+      r: 0.5 + Math.random() * 0.55,
+      vy: -(0.0035 + Math.random() * 0.0065),
+      vx: (Math.random() - 0.5) * 0.0026,
+      phase: Math.random() * Math.PI * 2,
+      speed: 0.5 + Math.random() * 1.0,
+      alpha: 0.07 + Math.random() * 0.10,
+      halo: 2.1,
+      sway: 0.0018,
+      layer: "far",
+    }));
+    const near = Array.from({ length: 13 }, (_, idx) => ({
+      cx: nearCones[idx % nearCones.length],
+      ox: (Math.random() - 0.5) * 0.16,
+      y: 0.18 + Math.random() * 0.6,
+      r: 1.3 + Math.random() * 1.15,
+      vy: -(0.0065 + Math.random() * 0.0105),
+      vx: (Math.random() - 0.5) * 0.004,
+      phase: Math.random() * Math.PI * 2,
+      speed: 0.35 + Math.random() * 0.6,
+      alpha: 0.09 + Math.random() * 0.12,
+      halo: 3.6,
+      sway: 0.0028,
+      layer: "near",
+    }));
+    canvas._motes = [...far, ...near];
   }
   const ptr = (canvas._ptr = canvas._ptr || { tx: 0, ty: 0, x: 0, y: 0 });
   if (!canvas._wired) {
@@ -190,22 +207,25 @@ function startRoomAtmosphere() {
     if (!roomEl.classList.contains("zooming")) {
       const t = now / 1000;
       for (const m of canvas._motes) {
+        const nearLayer = m.layer === "near";
         m.y += m.vy * dt;
-        m.ox += (m.vx + Math.sin(t * m.speed + m.phase) * 0.0022) * dt;
-        if (m.y < 0.12) { m.y = 0.81; m.ox = (Math.random() - 0.5) * 0.14; }
-        if (Math.abs(m.ox) > 0.11) m.ox *= 0.96;
+        m.ox += (m.vx + Math.sin(t * m.speed + m.phase) * m.sway) * dt;
+        if (m.y < 0.11) { m.y = 0.81; m.ox = (Math.random() - 0.5) * (nearLayer ? 0.16 : 0.12); }
+        if (Math.abs(m.ox) > 0.12) m.ox *= 0.96;
         const px = (m.cx + m.ox) * w;
         const py = m.y * h;
         const twinkle = 0.55 + 0.45 * Math.sin(t * m.speed * 1.6 + m.phase);
-        const fadeEdge = Math.min(1, (m.y - 0.12) * 7, (0.82 - m.y) * 5);
+        const fadeEdge = Math.min(1, (m.y - 0.11) * 7, (0.84 - m.y) * 5);
         const a = m.alpha * twinkle * Math.max(0, fadeEdge);
         const rad = m.r * dpr;
-        const g = ctx.createRadialGradient(px, py, 0, px, py, rad * 2.8);
+        const reach = rad * m.halo;
+        const g = ctx.createRadialGradient(px, py, 0, px, py, reach);
         g.addColorStop(0, `rgba(255,244,216,${a.toFixed(3)})`);
-        g.addColorStop(1, "rgba(255,244,216,0)");
+        g.addColorStop(0.45, `rgba(255,238,200,${(a * 0.4).toFixed(3)})`);
+        g.addColorStop(1, "rgba(255,236,194,0)");
         ctx.fillStyle = g;
         ctx.beginPath();
-        ctx.arc(px, py, rad * 2.8, 0, Math.PI * 2);
+        ctx.arc(px, py, reach, 0, Math.PI * 2);
         ctx.fill();
       }
     }
