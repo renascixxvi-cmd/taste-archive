@@ -18,13 +18,16 @@ body.rotated{
   --pad-b:env(safe-area-inset-left,0px); --pad-l:env(safe-area-inset-top,0px);
 }
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%;background:#070605;color:var(--ink);
+/* full-bleed canvas: the system cutout / nav-bar area must never show a white band, so the
+   page itself is painted #221A14 (same as manifest background_color/theme_color) and fills
+   the whole screen (viewport-fit=cover). Safe-area insets only offset the chrome buttons. */
+html,body{height:100%;width:100%;margin:0;background-color:#221A14;overflow:hidden;color:var(--ink);
   font-family:var(--font-sans);line-height:1.5;letter-spacing:-.003em;
   -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overscroll-behavior:none}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 input,select{font-family:inherit}
 
-#stage{position:fixed;inset:0;height:100dvh;overflow:hidden;background:#070605}
+#stage{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;overflow:hidden;background-color:#221A14}
 body.rotated #stage{inset:auto;top:50%;left:50%;width:100dvh;height:100dvw;
   transform:translate(-50%,-50%) rotate(90deg)}
 
@@ -68,6 +71,10 @@ body.rotated .chrome,body.guide-on .chrome{padding-right:calc(var(--chrome-px) +
 .glass-icon:focus-visible{outline:2px solid rgba(246,223,174,.85);outline-offset:2px}
 /* 44x44 touch target around the 34px visual disc (does not enlarge the glass) */
 .glass-icon::after{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%);border-radius:50%}
+/* fullscreen toggle (room chrome, left of the inbox icon): expand ⇄ compress SVG */
+#fullscreenBtn .fs-compress{display:none}
+#fullscreenBtn.fs-on .fs-expand{display:none}
+#fullscreenBtn.fs-on .fs-compress{display:block}
 
 /* ---------- room ---------- */
 #room{background:#171310;perspective:1800px;overflow:hidden;--fx:50%;--fy:50%;--room-scale:1.06;--zoom-k:1;
@@ -944,7 +951,8 @@ body.hint-on #shelfHint{opacity:1}
 .lp-disc{position:absolute;z-index:1;left:2.25%;top:2.25%;width:95.5%;aspect-ratio:1/1;border-radius:50%;
   background:#090908;overflow:hidden;
   box-shadow:0 20px 48px rgba(0,0,0,.72),inset 0 0 0 1px rgba(236,231,221,.10);
-  transform:translateX(calc(var(--disc-out,0)*36%))}
+  /* tilt physics: the disc slips out along the tilt direction (--lp-slide, ±18px) with a slight rotation */
+  transform:translateX(calc(var(--disc-out,0)*36% + var(--lp-slide,0px))) rotate(var(--lp-disc-rot,0deg))}
 .lp-spin,.tt-spin{position:absolute;inset:0;border-radius:50%;transform:rotate(var(--disc-rot,0deg));will-change:transform}
 .lp-grooves,.tt-grooves{position:absolute;inset:0;border-radius:50%;
   background:
@@ -990,6 +998,8 @@ body.hint-on #shelfHint{opacity:1}
     radial-gradient(circle at 30% 24%,rgba(255,248,236,.07),transparent 52%);
   -webkit-mask-image:radial-gradient(circle,transparent 0 33.4%,#000 34.4% 100%);
   mask-image:radial-gradient(circle,transparent 0 33.4%,#000 34.4% 100%)}
+/* tilt physics: the bowtie reflection turns and brightens as the disc slides (shelf only) */
+.lp-glint{rotate:var(--lp-glint-rot,0deg);opacity:var(--lp-glint-op,1)}
 
 /* ---------- furniture: procedural CSS-3D showroom pieces ---------- */
 .item.furniture{aspect-ratio:1/1;height:calc(var(--stage-h)*.6)}
@@ -1304,13 +1314,33 @@ body.hint-on #shelfHint{opacity:1}
 /* book: whole bookcase leans in perspective */
 #shelf[data-cat="book"] #track{transform-origin:50% 50%;
   transform:rotateX(calc(var(--tilt-x,0deg) * .3)) rotateY(calc(var(--tilt-y,0deg) * .5))}
-/* film: posters tilt in place (axis-angle so spines stay attached) + detail cover */
-#shelf[data-cat="film"] .item.film{rotate:var(--tilt-axis-x,0) var(--tilt-axis-y,1) 0 var(--tilt-angle,0deg)}
+/* film: posters tilt in place (axis-angle so spines stay attached) + detail cover.
+   Film poster physics (tilt-physics.js writes --film-* on #stage): one shared axis-angle per
+   stagger group = screen tilt + spring turn(Y)/pitch(X)/lean(Z); lateral + depth parallax and
+   vertical heave ride on `translate`, all separate from app.js layout transforms. */
+#shelf[data-cat="film"] .item.film{
+  translate:var(--film-px,0px) calc(var(--bounce-y,0px) + var(--film-heave,0px)) calc(var(--gyro-z,0px) + var(--film-pz,0px));
+  rotate:var(--film-ax,var(--tilt-axis-x,0)) var(--film-ay,var(--tilt-axis-y,1)) var(--film-az,0) var(--film-ang,var(--tilt-angle,0deg))}
+#shelf[data-cat="film"] .item.film:nth-child(3n+1){--film-px:var(--film-px-1,0px);--film-pz:var(--film-pz-1,0px);--film-heave:var(--film-heave-1,0px);--film-ax:var(--film-ax-1,var(--tilt-axis-x,0));--film-ay:var(--film-ay-1,var(--tilt-axis-y,1));--film-az:var(--film-az-1,0);--film-ang:var(--film-ang-1,var(--tilt-angle,0deg))}
+#shelf[data-cat="film"] .item.film:nth-child(3n+2){--film-px:var(--film-px-2,0px);--film-pz:var(--film-pz-2,0px);--film-heave:var(--film-heave-2,0px);--film-ax:var(--film-ax-2,var(--tilt-axis-x,0));--film-ay:var(--film-ay-2,var(--tilt-axis-y,1));--film-az:var(--film-az-2,0);--film-ang:var(--film-ang-2,var(--tilt-angle,0deg))}
+#shelf[data-cat="film"] .item.film:nth-child(3n){--film-px:var(--film-px-3,0px);--film-pz:var(--film-pz-3,0px);--film-heave:var(--film-heave-3,0px);--film-ax:var(--film-ax-3,var(--tilt-axis-x,0));--film-ay:var(--film-ay-3,var(--tilt-axis-y,1));--film-az:var(--film-az-3,0);--film-ang:var(--film-ang-3,var(--tilt-angle,0deg))}
+/* thin glass / film specular glare drifting across the poster face with the tilt (centre poster strongest) */
+#shelf[data-cat="film"] .item.film .face::after{content:"";position:absolute;inset:-14% -32%;z-index:2;pointer-events:none;
+  background:linear-gradient(104deg,transparent 33%,rgba(255,246,226,.10) 43%,rgba(255,252,242,.30) 50%,rgba(255,246,226,.10) 57%,transparent 67%);
+  transform:translateX(calc(var(--film-sheen-x,0) * 26%)) translateY(calc(var(--film-sheen-y,0) * 9%)) rotate(calc(var(--film-sheen-x,0) * 4deg));
+  opacity:calc(var(--film-sheen-op,0) * min(1, var(--sheen,0) * 7.2));mix-blend-mode:screen}
 #detail[data-cat="film"] #detailImg{transform-origin:50% 50%;
   transform:perspective(1100px) rotateX(calc(var(--tilt-x,0deg) * .8)) rotateY(calc(var(--tilt-y,0deg) * .8));will-change:transform}
 /* music: sleeves tilt + depth shift, shake gives a light spring bounce */
-#shelf[data-cat="music"] .item.music{translate:0 var(--bounce-y,0px) var(--gyro-z,0px);
+#shelf[data-cat="music"] .item.music{translate:var(--lp-px,0px) calc(var(--bounce-y,0px) + var(--lp-heave,0px)) var(--gyro-z,0px);
   rotate:var(--tilt-axis-x,0) var(--tilt-axis-y,1) 0 calc(var(--tilt-angle,0deg) * .7)}
+/* LP crate physics (tilt-physics.js writes --lp-* on #stage): jacket faces lean on a spring from
+   their bottom edge and shift in parallax; 3 stagger groups give front/back sleeves a time lag.
+   Everything rides on separate vars so app.js drag/scroll (pos · velocity · lean) is untouched. */
+#shelf[data-cat="music"] .item.music .face{transform-origin:50% 100%;rotate:var(--lp-lean,0deg)}
+#shelf[data-cat="music"] .item.music:nth-child(3n+1){--lp-lean:var(--lp-lean-1,0deg);--lp-px:var(--lp-px-1,0px);--lp-heave:var(--lp-heave-1,0px)}
+#shelf[data-cat="music"] .item.music:nth-child(3n+2){--lp-lean:var(--lp-lean-2,0deg);--lp-px:var(--lp-px-2,0px);--lp-heave:var(--lp-heave-2,0px)}
+#shelf[data-cat="music"] .item.music:nth-child(3n){--lp-lean:var(--lp-lean-3,0deg);--lp-px:var(--lp-px-3,0px);--lp-heave:var(--lp-heave-3,0px)}
 /* fashion: garments swing from the hanger top (transform-origin: 50% 2%) */
 .item.fashion .garment-wrap{rotate:var(--sway-deg,0deg)}
 #shelf[data-cat="fashion"] .item.fashion:nth-child(3n+2) .garment-wrap{rotate:calc(var(--sway-deg,0deg) * .86)}
