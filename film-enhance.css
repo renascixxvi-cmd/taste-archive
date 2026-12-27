@@ -4,41 +4,84 @@
    .film-* 접두사에만 적용되어 도서·음악·패션·가구 방에는 닿지 않는다.
    ============================================================ */
 
-/* ---------- film shelf: filter & sort toolbar ---------- */
-#filmToolbar{position:absolute;left:0;right:0;top:46px;z-index:28;display:none;flex-direction:column;gap:5px;
-  padding:8px clamp(14px,3vw,34px) 10px;pointer-events:auto;
-  background:linear-gradient(180deg,rgba(7,6,5,.88) 0%,rgba(7,6,5,.66) 64%,rgba(7,6,5,0) 100%);
-  transition:opacity .7s var(--ease)}
-#shelf[data-cat="film"] #filmToolbar{display:flex}
-body.idle #filmToolbar{opacity:.07}
-#filmToolbar .ft-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
-#filmToolbar .ft-status{display:flex;gap:5px;flex-wrap:wrap;min-width:0}
-#filmToolbar .ft-chip{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;
-  font-size:11.5px;letter-spacing:.03em;color:#cfc8ba;border:1px solid var(--line);white-space:nowrap;
-  background:rgba(14,12,10,.58);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+/* ---------- film shelf: 분류 toggle button + floating filter panel ---------- */
+.film-filter-btn{display:none;align-items:center;gap:6px;height:34px;padding:0 13px;flex:0 0 auto;
+  border-radius:999px;font-size:12px;letter-spacing:.06em;color:#e9e2d4;
+  border:1px solid var(--line);background:rgba(12,10,9,.42);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  transition:background .22s var(--ease),border-color .22s var(--ease),color .22s var(--ease),box-shadow .22s var(--ease);cursor:pointer}
+#shelf[data-cat="film"] .film-filter-btn{display:inline-flex}
+.film-filter-btn .ff-ico{display:block;width:13px;height:13px;opacity:.78;pointer-events:none}
+.film-filter-btn:hover{border-color:rgba(236,231,221,.36);background:rgba(28,24,19,.62);color:#fff8ea}
+.film-filter-btn:focus-visible{outline:2px solid rgba(246,223,174,.85);outline-offset:2px}
+.film-filter-btn[aria-expanded="true"]{background:rgba(34,28,21,.80);border-color:rgba(246,223,174,.48);color:#fbf3e2}
+.film-filter-btn.has-active{border-color:rgba(246,223,174,.64);color:#f8eed8;
+  box-shadow:0 0 0 1px rgba(246,223,174,.12),0 0 18px rgba(246,223,174,.10)}
+.film-filter-btn .ff-badge{font-size:11px;letter-spacing:.02em;color:#f3e2bb;font-variant-numeric:tabular-nums}
+.film-filter-btn .ff-badge[hidden]{display:none}
+
+#filmFilterScrim{position:absolute;inset:0;z-index:26;display:none;
+  background:radial-gradient(120% 110% at 50% 0%,rgba(6,5,4,.32) 0%,rgba(4,4,4,.62) 100%)}
+#shelf.filters-open #filmFilterScrim{display:block;animation:ffScrimIn .26s var(--ease) both}
+@keyframes ffScrimIn{from{opacity:0}to{opacity:1}}
+
+#shelf{--ff-top:64px} /* panel clears the 58px desktop chrome */
+#filmToolbar{position:absolute;left:50%;top:calc(var(--ff-top) + var(--pad-t));transform:translateX(-50%);
+  width:min(680px,calc(100% - 24px));max-height:calc(100% - var(--ff-top) - var(--pad-t) - 14px - var(--pad-b));
+  z-index:29;display:none;flex-direction:column;gap:10px;overflow-y:auto;overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;touch-action:pan-y;padding:13px 16px 12px;pointer-events:auto;
+  border-radius:18px;border:1px solid rgba(236,231,221,.16);
+  background:rgba(13,11,9,.72);
+  -webkit-backdrop-filter:blur(16px) saturate(1.18);backdrop-filter:blur(16px) saturate(1.18);
+  box-shadow:0 26px 64px rgba(0,0,0,.58),inset 0 1px 0 rgba(255,246,230,.08);
+  scrollbar-width:thin;scrollbar-color:rgba(236,231,221,.24) transparent}
+#filmToolbar::-webkit-scrollbar{width:4px}
+#filmToolbar::-webkit-scrollbar-thumb{background:rgba(236,231,221,.22);border-radius:4px}
+#shelf[data-cat="film"].filters-open #filmToolbar{display:flex;animation:ffPanelIn .28s cubic-bezier(.22,1,.36,1) both}
+@keyframes ffPanelIn{from{opacity:0;transform:translate(-50%,-10px) scale(.985)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+
+#filmToolbar .ft-head{display:flex;align-items:center;gap:9px;min-width:0}
+#filmToolbar .ft-title{font-family:var(--font-serif);font-size:13.5px;font-weight:500;letter-spacing:.22em;color:#efe7d7}
+#filmToolbar .ft-sum{font-size:11px;letter-spacing:.04em;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+#filmToolbar .ft-close{margin-left:auto;font-size:11.5px;letter-spacing:.04em;color:#f3e5c8;padding:5px 12px;border-radius:999px;
+  border:1px solid rgba(246,223,174,.42);background:rgba(246,223,174,.08);min-height:30px;white-space:nowrap;
+  transition:background .2s var(--ease)}
+#filmToolbar .ft-close:hover{background:rgba(246,223,174,.17)}
+#filmToolbar .ft-close:focus-visible{outline:2px solid rgba(246,223,174,.85);outline-offset:2px}
+#filmToolbar .ft-sec{display:flex;flex-direction:column;gap:5px;min-width:0}
+#filmToolbar .ft-sec-label{font-size:10px;letter-spacing:.12em;color:var(--muted)}
+#filmToolbar .ft-status{display:flex;gap:6px;flex-wrap:wrap;min-width:0}
+#filmToolbar .ft-chip{display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border-radius:999px;
+  font-size:11.5px;letter-spacing:.03em;color:#d6cfc2;border:1px solid rgba(236,231,221,.16);white-space:nowrap;
+  background:rgba(255,250,242,.045);
   transition:background .2s var(--ease),border-color .2s var(--ease),color .2s var(--ease);cursor:pointer}
-#filmToolbar .ft-chip:hover{border-color:rgba(236,231,221,.36);color:var(--ink)}
-#filmToolbar .ft-chip.active{background:rgba(246,223,174,.17);border-color:rgba(246,223,174,.62);color:#f8eed8}
+#filmToolbar .ft-chip:hover{border-color:rgba(236,231,221,.36);color:var(--ink);background:rgba(255,250,242,.08)}
+#filmToolbar .ft-chip.active{background:rgba(246,223,174,.18);border-color:rgba(246,223,174,.64);color:#f8eed8}
 #filmToolbar .ft-chip:focus-visible{outline:2px solid rgba(246,223,174,.85);outline-offset:2px}
 #filmToolbar .ft-chip .ft-n{font-size:10px;color:var(--muted);letter-spacing:0}
 #filmToolbar .ft-chip.active .ft-n{color:#e9d9b6}
-#filmToolbar .ft-sort-wrap{margin-left:auto;display:inline-flex;align-items:center;gap:6px;
+#filmToolbar .ft-facets{display:flex;flex-direction:column;gap:7px;min-width:0}
+#filmToolbar .ft-row{display:flex;align-items:center;gap:9px;min-width:0}
+#filmToolbar .ft-label{flex:0 0 auto;width:54px;font-size:10px;letter-spacing:.1em;color:var(--muted);white-space:nowrap}
+#filmToolbar .ft-chips{display:flex;gap:5px;min-width:0;overflow-x:auto;scrollbar-width:none;padding:1px 0;
+  -webkit-overflow-scrolling:touch;flex:1 1 auto}
+#filmToolbar .ft-chips::-webkit-scrollbar{display:none}
+#filmToolbar .ft-row .ft-chip{padding:3px 9px;font-size:10.5px;background:rgba(255,250,242,.035)}
+#filmToolbar .ft-row .ft-chip.active{background:rgba(246,223,174,.18)}
+#filmToolbar .ft-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-top:2px;
+  border-top:1px solid rgba(236,231,221,.10);margin-top:1px}
+#filmToolbar .ft-sort-wrap{display:inline-flex;align-items:center;gap:7px;
   font-size:10.5px;letter-spacing:.12em;color:var(--muted);white-space:nowrap}
 #filmToolbar #ftSort{font:inherit;font-size:11.5px;letter-spacing:.02em;color:var(--ink);
-  background:rgba(14,12,10,.74);border:1px solid var(--line);border-radius:999px;
-  padding:4px 10px;outline:none;cursor:pointer}
+  background:rgba(255,250,242,.06);border:1px solid rgba(236,231,221,.18);border-radius:999px;
+  padding:5px 11px;outline:none;cursor:pointer}
 #filmToolbar #ftSort:focus-visible{outline:2px solid rgba(246,223,174,.85);outline-offset:2px}
-#filmToolbar .ft-reset{font-size:11px;color:#ecdcb9;padding:4px 10px;border-radius:999px;
+#filmToolbar .ft-reset{margin-left:auto;font-size:11px;color:#ecdcb9;padding:5px 12px;border-radius:999px;
   border:1px solid rgba(246,223,174,.42);background:rgba(246,223,174,.08);white-space:nowrap}
 #filmToolbar .ft-reset:hover{background:rgba(246,223,174,.16)}
-#filmToolbar .ft-facets{display:flex;flex-direction:column;gap:4px;min-width:0}
-#filmToolbar .ft-row{display:flex;align-items:center;gap:8px;min-width:0}
-#filmToolbar .ft-label{flex:0 0 auto;width:52px;font-size:10px;letter-spacing:.1em;color:var(--muted);white-space:nowrap}
-#filmToolbar .ft-chips{display:flex;gap:4px;min-width:0;overflow-x:auto;scrollbar-width:none;padding:1px 0;
-  -webkit-overflow-scrolling:touch}
-#filmToolbar .ft-chips::-webkit-scrollbar{display:none}
-#filmToolbar .ft-row .ft-chip{padding:2px 8px;font-size:10.5px;background:rgba(14,12,10,.46)}
+#filmToolbar .ft-reset[hidden]{display:none}
 #filmToolbar .ft-empty{font-size:11.5px;color:#dcccaa;letter-spacing:.02em}
+#filmToolbar .ft-empty[hidden]{display:none}
 #filmToolbar .ft-empty button{margin-left:4px;font-size:11.5px;color:#f3e5c8;
   border-bottom:1px solid rgba(246,223,174,.5);padding-bottom:1px}
 
@@ -113,12 +156,14 @@ body.idle #filmToolbar{opacity:.07}
 
 /* ---------- mobile (portrait narrow) ---------- */
 @media (max-width:720px){
-  #filmToolbar{top:42px;padding:6px 12px 8px;gap:4px}
-  #filmToolbar .ft-label{width:42px;font-size:9.5px;letter-spacing:.04em}
-  #filmToolbar .ft-chip{padding:3px 8px;font-size:10.5px}
-  #filmToolbar .ft-row .ft-chip{padding:2px 7px;font-size:10px}
+  #shelf{--ff-top:66px}
+  #filmToolbar{width:calc(100% - 16px);padding:11px 13px 10px;gap:8px;border-radius:16px}
+  #filmToolbar .ft-label{width:44px;font-size:9.5px;letter-spacing:.04em}
+  #filmToolbar .ft-chip{padding:4px 9px;font-size:11px}
+  #filmToolbar .ft-row .ft-chip{padding:3px 8px;font-size:10.5px}
   #filmToolbar .ft-sort-wrap span{display:none}
-  #filmToolbar #ftSort{font-size:10.5px;padding:3px 8px}
+  #filmToolbar #ftSort{font-size:11px;padding:4px 9px}
+  .film-filter-btn{min-height:34px;padding:0 12px;font-size:12px}
   .film-nav{width:38px;height:38px;font-size:22px}
   .film-nav-prev{left:5px}
   .film-nav-next{right:5px}
@@ -142,4 +187,19 @@ body.idle #filmToolbar{opacity:.07}
   body:not(.rotated) #detail[data-cat="film"] .film-similar .fs-poster{width:84px}
   body:not(.rotated) #detail[data-cat="film"] .film-similar .fs-poster{height:120px}
   body:not(.rotated) #detail[data-cat="film"] .film-craft .fc-chip{font-size:11.5px;padding:4px 10px}
+}
+
+/* ---------- short landscape (915x412) / touch chrome: panel clears the 40px touch chrome ---------- */
+@media (max-height:520px){
+  #shelf{--ff-top:62px}
+  #filmToolbar{padding:10px 14px 10px;gap:7px;border-radius:15px}
+  #filmToolbar .ft-facets{gap:5px}
+  #filmToolbar .ft-head{padding-bottom:2px}
+  #filmToolbar .ft-chip{padding:3px 10px}
+  #filmToolbar .ft-row .ft-chip{padding:2px 8px}
+  #filmToolbar .ft-foot{padding-top:1px}
+}
+@media (pointer:coarse),(max-width:820px){
+  #shelf{--ff-top:66px}
+  .film-filter-btn{height:34px}
 }

@@ -186,22 +186,75 @@
   }
   function viewOf(films) { return sortFilms(filterFilms(films)); }
 
-  /* ---------------- film shelf toolbar ---------------- */
+  /* ---------------- film shelf: 분류 toggle + floating filter panel ---------------- */
   let toolbarEl = null;
+  let filterBtn = null;
+  let filterScrim = null;
+  let panelOpen = false;
+
   function chipHTML(facet, value, label, count, active) {
     return `<button type="button" class="ft-chip${active ? " active" : ""}" data-facet="${facet}"
       data-value="${esc(value)}" aria-pressed="${active ? "true" : "false"}">${esc(label)}${
       count != null ? `<span class="ft-n">${count}</span>` : ""}</button>`;
   }
+  function activeFilterCount() {
+    let n = 0;
+    if (state.status) n++;
+    if (state.genre) n++;
+    if (state.country) n++;
+    if (state.decade) n++;
+    if (state.craft) n++;
+    if (state.sort && state.sort !== "default") n++;
+    return n;
+  }
+  function updateFilterBtn() {
+    if (!filterBtn) return;
+    const n = activeFilterCount();
+    const badge = filterBtn.querySelector(".ff-badge");
+    if (badge) {
+      badge.hidden = n === 0;
+      badge.textContent = n > 0 ? `· ${n}` : "";
+    }
+    filterBtn.classList.toggle("has-active", n > 0);
+    filterBtn.setAttribute("aria-label", n > 0 ? `영화 분류 (활성 ${n})` : "영화 분류");
+  }
+  function setPanelOpen(open, opts) {
+    if (!toolbarEl) return;
+    panelOpen = !!open;
+    shelfEl.classList.toggle("filters-open", panelOpen);
+    if (filterBtn) filterBtn.setAttribute("aria-expanded", panelOpen ? "true" : "false");
+    if (filterScrim) filterScrim.hidden = !panelOpen;
+    if (panelOpen && opts && opts.focusPanel) {
+      const first = toolbarEl.querySelector("#ftClose");
+      if (first) first.focus({ preventScroll: true });
+    }
+    if (!panelOpen && opts && opts.focusBtn && filterBtn) filterBtn.focus({ preventScroll: true });
+  }
   function ensureToolbar() {
     if (toolbarEl) return toolbarEl;
+    filterScrim = document.createElement("div");
+    filterScrim.id = "filmFilterScrim";
+    filterScrim.hidden = true;
+    filterScrim.setAttribute("aria-hidden", "true");
+    filterScrim.addEventListener("click", () => setPanelOpen(false));
+    shelfEl.appendChild(filterScrim);
+
     toolbarEl = document.createElement("div");
     toolbarEl.id = "filmToolbar";
-    toolbarEl.setAttribute("role", "region");
-    toolbarEl.setAttribute("aria-label", "영화 필터와 정렬");
+    toolbarEl.setAttribute("role", "dialog");
+    toolbarEl.setAttribute("aria-label", "영화 분류 · 필터와 정렬");
     toolbarEl.innerHTML = `
-      <div class="ft-top">
+      <div class="ft-head">
+        <span class="ft-title">분류</span>
+        <span class="ft-sum" id="ftSummary"></span>
+        <button type="button" class="ft-close" id="ftClose">닫기</button>
+      </div>
+      <div class="ft-sec">
+        <span class="ft-sec-label">상태</span>
         <div class="ft-status" id="ftStatus" role="group" aria-label="상태 필터"></div>
+      </div>
+      <div class="ft-facets" id="ftFacets"></div>
+      <div class="ft-foot">
         <label class="ft-sort-wrap"><span>정렬</span>
           <select id="ftSort" aria-label="영화 정렬">
             ${SORT_OPTIONS.map(([v, l]) => `<option value="${v}">${l}</option>`).join("")}
@@ -209,11 +262,29 @@
         </label>
         <button type="button" class="ft-reset" id="ftReset" hidden>필터 초기화</button>
       </div>
-      <div class="ft-facets" id="ftFacets"></div>
       <p class="ft-empty" id="ftEmpty" hidden>조건에 맞는 영화가 없어요.
         <button type="button" id="ftEmptyReset">필터 초기화</button></p>`;
     shelfEl.appendChild(toolbarEl);
+
+    // minimal glass "분류" button in the shelf chrome, right beside the item count
+    filterBtn = document.createElement("button");
+    filterBtn.type = "button";
+    filterBtn.id = "filmFilterBtn";
+    filterBtn.className = "film-filter-btn";
+    filterBtn.setAttribute("aria-controls", "filmToolbar");
+    filterBtn.setAttribute("aria-expanded", "false");
+    filterBtn.setAttribute("aria-label", "영화 분류");
+    filterBtn.innerHTML = `<svg class="ff-ico" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M6 10h8M8.5 14.5h3"/></svg><span>분류</span><span class="ff-badge" hidden></span>`;
+    const chrome = shelfEl.querySelector(".shelf-chrome");
+    if (chrome) chrome.appendChild(filterBtn); else shelfEl.appendChild(filterBtn);
+    filterBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      setPanelOpen(!panelOpen);
+      hapticTick(4);
+    });
+
     toolbarEl.addEventListener("click", (e) => {
+      if (e.target.closest("#ftClose")) { setPanelOpen(false, { focusBtn: true }); return; }
       const chip = e.target.closest(".ft-chip[data-facet]");
       if (chip) {
         const f = chip.dataset.facet;
@@ -224,11 +295,13 @@
           // keep keyboard focus on the same chip after the toolbar re-renders
           const again = toolbarEl.querySelector(`.ft-chip[data-facet="${f}"][data-value="${CSS.escape(v)}"]`);
           if (again) again.focus({ preventScroll: true });
+          hapticTick(4);
         }
         return;
       }
       if (e.target.closest("#ftReset, #ftEmptyReset")) {
         clearFilters();
+        state.sort = "default"; // 초기화 also returns 정렬 to 기본
         renderFilmShelf();
       }
     });
@@ -238,6 +311,19 @@
       state.sort = sel.value || "default";
       renderFilmShelf();
     });
+
+    // leaving the shelf or opening a film closes the panel
+    const backBtn = $("#backToRoom");
+    if (backBtn) backBtn.addEventListener("click", () => setPanelOpen(false));
+    // Esc closes the panel first (captured before app.js's Esc → backToRoom)
+    document.addEventListener("keydown", (e) => {
+      if (!panelOpen || e.key !== "Escape") return;
+      const inbox = $("#inboxModal");
+      if (inbox && !inbox.hidden) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setPanelOpen(false, { focusBtn: true });
+    }, true);
     return toolbarEl;
   }
   function renderToolbar() {
@@ -259,8 +345,7 @@
     const countryEntries = sortedFacet(countBy(films, (it) => countriesOf(it)), "count");
     const decadeEntries = sortedFacet(countBy(films, (it) => { const d = decadeOf(it); return d ? [d] : []; }), "decade");
     const craftEntries = CRAFT_TAGS
-      .map((t) => [t, films.filter((it) => activeCraft(it).includes(t)).length])
-      .filter(([, n]) => n > 0);
+      .map((t) => [t, films.filter((it) => activeCraft(it).includes(t)).length]);
     const facets = [
       ["genre", "장르", genreEntries],
       ["country", "국가", countryEntries],
@@ -279,12 +364,19 @@
             </div>
           </div>`).join("");
     }
+    const sumEl = toolbarEl.querySelector("#ftSummary");
+    if (sumEl) {
+      sumEl.textContent = films.length
+        ? (shelfItems.length === films.length ? `전체 ${films.length}편` : `${shelfItems.length} / ${films.length}편`)
+        : "";
+    }
     const resetBtn = toolbarEl.querySelector("#ftReset");
-    if (resetBtn) resetBtn.hidden = !filtersActive();
+    if (resetBtn) resetBtn.hidden = !(filtersActive() || (state.sort && state.sort !== "default"));
     const emptyEl = toolbarEl.querySelector("#ftEmpty");
     if (emptyEl) emptyEl.hidden = !(films.length > 0 && shelfItems.length === 0);
     const sel = toolbarEl.querySelector("#ftSort");
     if (sel && sel.value !== state.sort) sel.value = state.sort;
+    updateFilterBtn();
   }
 
   /* ---------------- shelf track (film only) ---------------- */
@@ -327,8 +419,12 @@
     return viewOf(films);
   }
   function onShelfBuilt(cat) {
-    if (cat !== "film") return;
+    if (cat !== "film") {
+      if (panelOpen) setPanelOpen(false);
+      return;
+    }
     ensureToolbar();
+    if (panelOpen) setPanelOpen(false); // entering the film shelf starts collapsed
     updateCount();
     renderToolbar();
   }
@@ -501,6 +597,7 @@
     });
   }
   function onDetailOpen(item) {
+    if (panelOpen) setPanelOpen(false); // the 분류 panel never sits over a detail view
     const refs = ensureDetailUI();
     const isFilm = !!(item && item.category === "film");
     lastDetailItem = isFilm ? item : null;

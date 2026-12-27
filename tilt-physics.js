@@ -9,21 +9,25 @@
    - Outputs CSS custom properties on #stage so existing transforms are untouched:
        --tilt-x / --tilt-y              (deg, ±4°, shelf items & detail cover)
        --tilt-axis-x / -y / --tilt-angle (axis-angle rotation for whole items)
-       --room-tilt-x / --room-tilt-y    (deg, room parallax, gated while transitioning)
-       --gyro-tx / --gyro-ty            (px, room parallax ±10 / ±6)
+       --room-tilt-x / --room-tilt-y    (deg, ±6° room parallax, gated while transitioning)
+       --gyro-tx / --gyro-ty            (px, room parallax ±18 / ±11)
        --gyro-z                         (px, depth shift)
        --sway-deg                       (deg, hanger pendulum ±9°)
        --bounce-y                       (px, spring bounce ±8)
-       --lp-lean-1/2/3                  (deg, music crate jacket lean, 3 staggered groups)
-       --lp-px-1/2/3                    (px, music crate jacket lateral parallax)
+       --lp-lean-1/2/3                  (deg, music crate jacket lean, 3 staggered groups: 6.5/5.0/3.8)
+       --lp-px-1/2/3                    (px, music crate jacket lateral parallax: 11/8.5/6.5)
        --lp-heave-1/2/3                 (px, music crate jacket heave from shake impulses)
-       --lp-slide / --lp-disc-rot       (px ±18 / deg, peeking vinyl disc slides with the tilt)
+       --lp-slide / --lp-disc-rot       (px ±38 / deg, peeking vinyl disc slides with the tilt, max 32)
        --lp-glint-rot / --lp-glint-op   (deg / 0..1, vinyl reflection shimmer)
-       --film-lean-1/2/3                (deg, film poster lean around Z, 3 staggered groups)
-       --film-px-1/2/3 / --film-pz-*    (px, film poster lateral + depth parallax)
+       --film-lean-1/2/3                (deg, film poster lean around Z: 6.5/5.0/3.8)
+       --film-px-1/2/3 / --film-pz-*    (px, film poster lateral parallax 10/8/6 + depth parallax)
        --film-heave-1/2/3               (px, film poster heave from shake impulses)
        --film-ax/ay/az/ang-1/2/3        (axis-angle = tilt + staggered turn(Y)/pitch(X)/lean(Z))
        --film-sheen-x / -y / -op        (unitless ±1 / 0..1, glass sheen drifts across the poster face)
+   - v6 sensitivity: full-scale at 12° of tilt (was 22°) so a slight wrist tilt responds at once.
+   - Sensor sources: `deviceorientation` + `deviceorientationabsolute`; when no orientation event
+     arrives for 800ms, the `devicemotion` accelerationIncludingGravity gravity vector is used
+     as a fallback tilt source (Android WebAPK / Chrome variants where orientation stays silent).
    - Landscape: physical landscape (screen.orientation.angle 90/270) and the CSS-rotated
      `body.rotated` stage both swap the beta/gamma axes so left/right tilt stays left/right on screen.
    - Disabled under prefers-reduced-motion: reduce.
@@ -53,18 +57,23 @@
   let prevG = null, prevB = null, prevT = 0;
   let grav = null;             // low-pass gravity estimate for devicemotion fallback
   let attached = false;
+  let lastOrientationAt = 0;   // last deviceorientation / deviceorientationabsolute event (any source)
+  let gravityBase = null;      // neutral holding pose for the devicemotion gravity fallback
+  let sensorSource = "none";   // none | orientation | gravity | debug
+  const SENS = 12;             // v6: degrees of tilt for full-scale (was 22)
+  const GRAV_FALLBACK_MS = 800; // orientation silence before gravity fallback takes over
 
   /* ---------------- LP crate physics state (music shelf) -------------
      3 stagger groups (nth-child 3n+1 / 3n+2 / 3n) with slightly different stiffness so
      front/back jackets lean, shift and heave with a visible time lag. Separate CSS vars only —
      never touches app.js drag/scroll (pos · velocity · lean). */
-  const LP_LEAN_AMP = [2.4, 1.95, 1.6];      // deg, gravity lean per group
-  const LP_PX_AMP = [5.0, 3.9, 3.1];         // px, lateral card parallax
+  const LP_LEAN_AMP = [6.5, 5.0, 3.8];       // deg, gravity lean per group (v6: 2.4/1.95/1.6 → 2.7×)
+  const LP_PX_AMP = [11, 8.5, 6.5];          // px, lateral card parallax (v6: 5.0/3.9/3.1 → 2.2×)
   const LP_HEAVE_AMP = [-2.0, -1.6, -1.25];  // px, front/back tilt lift
   const LP_LEAN_W = [5.4, 6.7, 8.1], LP_LEAN_Z = [0.32, 0.36, 0.40];
   const LP_PX_W = [6.1, 7.4, 8.8], LP_PX_Z = [0.40, 0.43, 0.46];
   const LP_HEAVE_W = [7.0, 8.4, 9.8], LP_HEAVE_Z = [0.20, 0.23, 0.26];
-  const LP_SLIDE_W = 8.6, LP_SLIDE_Z = 0.30, LP_SLIDE_MAX = 16, LP_SLIDE_LIMIT = 18;
+  const LP_SLIDE_W = 8.6, LP_SLIDE_Z = 0.30, LP_SLIDE_MAX = 32, LP_SLIDE_LIMIT = 38; // v6: 16/18 → 32/38
   const lpLean = [0, 0, 0], lpLeanV = [0, 0, 0];
   const lpShift = [0, 0, 0], lpShiftV = [0, 0, 0];
   const lpHeave = [0, 0, 0], lpHeaveV = [0, 0, 0];
@@ -75,10 +84,10 @@
      lean (Z), turn (Y) and pitch (X) are combined into one per-group axis-angle so the
      poster spines stay attached, plus lateral/depth parallax, vertical heave on shake and
      a thin glass sheen drifting across the poster face. */
-  const FILM_LEAN_AMP = [2.6, 2.1, 1.7];
-  const FILM_TURN_AMP = [3.4, 2.7, 2.2];
+  const FILM_LEAN_AMP = [6.5, 5.0, 3.8];   // v6: 2.6/2.1/1.7 → 2.5×
+  const FILM_TURN_AMP = [8.0, 6.0, 4.5];   // v6: 3.4/2.7/2.2 → 2.3×
   const FILM_PITCH_AMP = [1.9, 1.5, 1.2];
-  const FILM_PX_AMP = [4.6, 3.6, 2.8];
+  const FILM_PX_AMP = [10, 8, 6];          // v6: 4.6/3.6/2.8 → 2.2×
   const FILM_HEAVE_AMP = [-1.8, -1.4, -1.05];
   const FILM_LEAN_W = [5.0, 6.3, 7.7], FILM_LEAN_Z = [0.30, 0.34, 0.38];
   const FILM_TURN_W = [5.8, 7.1, 8.5], FILM_TURN_Z = [0.38, 0.42, 0.45];
@@ -111,10 +120,10 @@
       !roomEl.classList.contains("zooming") &&
       !roomEl.classList.contains("elevating") &&
       !roomEl.classList.contains("returning");
-    const roomX = roomActive ? tiltX : 0;
-    const roomY = roomActive ? tiltY : 0;
-    const gx = roomActive ? -cx * 10 : 0;   // ±10px
-    const gy = roomActive ? -cy * 6 : 0;    // ±6px
+    const roomX = roomActive ? cy * 6.0 : 0;   // ±6° room tilt (v6: was ±4°)
+    const roomY = roomActive ? cx * 6.0 : 0;
+    const gx = roomActive ? -cx * 18 : 0;   // ±18px (v6: was ±10px)
+    const gy = roomActive ? -cy * 11 : 0;   // ±11px (v6: was ±6px)
     const gz = cy * 6;                      // ±6px depth
     setVar("--tilt-x", tiltX.toFixed(2) + "deg", force);
     setVar("--tilt-y", tiltY.toFixed(2) + "deg", force);
@@ -195,7 +204,7 @@
 
     // damped hanger pendulum: side-tilt bias + shake impulse, clamped ±9°
     const wp = 3.6, zp = 0.14;
-    const bias = -cx * 4.6;
+    const bias = -cx * 5.4; // hanger sway: a touch more responsive, still clamped ±9°
     swayV += (-wp * wp * (sway - bias) - 2 * zp * wp * swayV) * dt;
     sway += swayV * dt;
     if (sway > 9) { sway = 9; if (swayV > 0) swayV = 0; }
@@ -207,13 +216,13 @@
       let w = LP_LEAN_W[g], z = LP_LEAN_Z[g], tgt = cxT * LP_LEAN_AMP[g];
       lpLeanV[g] += (-w * w * (lpLean[g] - tgt) - 2 * z * w * lpLeanV[g]) * dt;
       lpLean[g] += lpLeanV[g] * dt;
-      if (lpLean[g] > 5) { lpLean[g] = 5; if (lpLeanV[g] > 0) lpLeanV[g] = 0; }
-      if (lpLean[g] < -5) { lpLean[g] = -5; if (lpLeanV[g] < 0) lpLeanV[g] = 0; }
+      if (lpLean[g] > 8) { lpLean[g] = 8; if (lpLeanV[g] > 0) lpLeanV[g] = 0; }
+      if (lpLean[g] < -8) { lpLean[g] = -8; if (lpLeanV[g] < 0) lpLeanV[g] = 0; }
       w = LP_PX_W[g]; z = LP_PX_Z[g]; tgt = cxT * LP_PX_AMP[g];
       lpShiftV[g] += (-w * w * (lpShift[g] - tgt) - 2 * z * w * lpShiftV[g]) * dt;
       lpShift[g] += lpShiftV[g] * dt;
-      if (lpShift[g] > 9) { lpShift[g] = 9; if (lpShiftV[g] > 0) lpShiftV[g] = 0; }
-      if (lpShift[g] < -9) { lpShift[g] = -9; if (lpShiftV[g] < 0) lpShiftV[g] = 0; }
+      if (lpShift[g] > 14) { lpShift[g] = 14; if (lpShiftV[g] > 0) lpShiftV[g] = 0; }
+      if (lpShift[g] < -14) { lpShift[g] = -14; if (lpShiftV[g] < 0) lpShiftV[g] = 0; }
       w = LP_HEAVE_W[g]; z = LP_HEAVE_Z[g]; tgt = cyT * LP_HEAVE_AMP[g];
       lpHeaveV[g] += (-w * w * (lpHeave[g] - tgt) - 2 * z * w * lpHeaveV[g]) * dt;
       lpHeave[g] += lpHeaveV[g] * dt;
@@ -233,13 +242,13 @@
       let w = FILM_LEAN_W[g], z = FILM_LEAN_Z[g], tgt = cxT * FILM_LEAN_AMP[g];
       filmLeanV[g] += (-w * w * (filmLean[g] - tgt) - 2 * z * w * filmLeanV[g]) * dt;
       filmLean[g] += filmLeanV[g] * dt;
-      if (filmLean[g] > 5) { filmLean[g] = 5; if (filmLeanV[g] > 0) filmLeanV[g] = 0; }
-      if (filmLean[g] < -5) { filmLean[g] = -5; if (filmLeanV[g] < 0) filmLeanV[g] = 0; }
+      if (filmLean[g] > 8) { filmLean[g] = 8; if (filmLeanV[g] > 0) filmLeanV[g] = 0; }
+      if (filmLean[g] < -8) { filmLean[g] = -8; if (filmLeanV[g] < 0) filmLeanV[g] = 0; }
       w = FILM_TURN_W[g]; z = FILM_TURN_Z[g]; tgt = cxT * FILM_TURN_AMP[g];
       filmTurnV[g] += (-w * w * (filmTurn[g] - tgt) - 2 * z * w * filmTurnV[g]) * dt;
       filmTurn[g] += filmTurnV[g] * dt;
-      if (filmTurn[g] > 8) { filmTurn[g] = 8; if (filmTurnV[g] > 0) filmTurnV[g] = 0; }
-      if (filmTurn[g] < -8) { filmTurn[g] = -8; if (filmTurnV[g] < 0) filmTurnV[g] = 0; }
+      if (filmTurn[g] > 10) { filmTurn[g] = 10; if (filmTurnV[g] > 0) filmTurnV[g] = 0; }
+      if (filmTurn[g] < -10) { filmTurn[g] = -10; if (filmTurnV[g] < 0) filmTurnV[g] = 0; }
       w = FILM_PITCH_W[g]; z = FILM_PITCH_Z[g]; tgt = cyT * FILM_PITCH_AMP[g];
       filmPitchV[g] += (-w * w * (filmPitch[g] - tgt) - 2 * z * w * filmPitchV[g]) * dt;
       filmPitch[g] += filmPitchV[g] * dt;
@@ -248,8 +257,8 @@
       w = FILM_PX_W[g]; z = FILM_PX_Z[g]; tgt = cxT * FILM_PX_AMP[g];
       filmShiftV[g] += (-w * w * (filmShift[g] - tgt) - 2 * z * w * filmShiftV[g]) * dt;
       filmShift[g] += filmShiftV[g] * dt;
-      if (filmShift[g] > 9) { filmShift[g] = 9; if (filmShiftV[g] > 0) filmShiftV[g] = 0; }
-      if (filmShift[g] < -9) { filmShift[g] = -9; if (filmShiftV[g] < 0) filmShiftV[g] = 0; }
+      if (filmShift[g] > 12) { filmShift[g] = 12; if (filmShiftV[g] > 0) filmShiftV[g] = 0; }
+      if (filmShift[g] < -12) { filmShift[g] = -12; if (filmShiftV[g] < 0) filmShiftV[g] = 0; }
       w = FILM_HEAVE_W[g]; z = FILM_HEAVE_Z[g]; tgt = cyT * FILM_HEAVE_AMP[g];
       filmHeaveV[g] += (-w * w * (filmHeave[g] - tgt) - 2 * z * w * filmHeaveV[g]) * dt;
       filmHeave[g] += filmHeaveV[g] * dt;
@@ -376,6 +385,7 @@
       // rotated between portrait/landscape: re-baseline so the tilt does not jump
       lastScreenAngle = ang;
       if (prevG !== null && prevB !== null) base = { g: prevG, b: prevB };
+      gravityBase = null;
     }
     if (document.body.classList.contains("rotated")) {
       // stage is CSS-rotated 90° clockwise: the UI's horizontal axis is the device's
@@ -401,19 +411,22 @@
     if (disabled) return;
     if (e.gamma == null && e.beta == null) return;
     const g = Number(e.gamma || 0), b = Number(e.beta || 0);
+    const now = performance.now();
     if (base === null) {
       base = { g: g, b: b };
-      prevG = g; prevB = b; prevT = performance.now();
+      prevG = g; prevB = b; prevT = now;
     }
-    applyAxes((g - base.g) / 22, (b - base.b) / 22);
-    const now = performance.now();
+    applyAxes((g - base.g) / SENS, (b - base.b) / SENS); // v6: /12 full-scale (was /22)
+    lastOrientationAt = now;
+    gravityBase = null;           // orientation is alive again — gravity fallback re-baselines when needed
+    sensorSource = "orientation";
     const dtE = Math.max(0.008, (now - prevT) / 1000);
     const jerk = Math.abs(g - prevG) + Math.abs(b - prevB);
     const rate = jerk / dtE; // deg/s
-    if (rate > 420 && now - lastKick > 110) {
+    if (rate > 300 && now - lastKick > 110) {
       lastKick = now;
       const dir = Math.sign(g - prevG) || 1;
-      const strength = clamp((rate - 300) / 900, 0.15, 1);
+      const strength = clamp((rate - 180) / 700, 0.15, 1);
       kickSway(dir * strength);
       kickLp(strength, dir);
       kickFilm(strength, dir);
@@ -426,26 +439,56 @@
 
   function onMotion(e) {
     if (disabled) return;
-    const acc = e.accelerationIncludingGravity || e.acceleration;
-    if (!acc || acc.x == null || acc.y == null || acc.z == null) return;
-    let lx, ly, lz;
-    if (e.acceleration && e.acceleration.x != null) {
-      lx = Number(e.acceleration.x) || 0;
-      ly = Number(e.acceleration.y) || 0;
-      lz = Number(e.acceleration.z) || 0;
-    } else {
-      if (!grav) grav = { x: acc.x, y: acc.y, z: acc.z };
-      const k = 0.14;
-      grav.x += (acc.x - grav.x) * k;
-      grav.y += (acc.y - grav.y) * k;
-      grav.z += (acc.z - grav.z) * k;
-      lx = acc.x - grav.x; ly = acc.y - grav.y; lz = acc.z - grav.z;
-    }
-    const mag = Math.sqrt(lx * lx + ly * ly + lz * lz);
     const now = performance.now();
-    if (mag > 3.4 && now - lastMotionKick > 140) {
+    const rawG = e.accelerationIncludingGravity;
+    const hasG = !!(rawG && rawG.x != null && rawG.y != null && rawG.z != null);
+    const rawL = e.acceleration;
+    const hasL = !!(rawL && rawL.x != null && rawL.y != null && rawL.z != null);
+    if (!hasG && !hasL) return;
+
+    // low-pass gravity estimate (accelerationIncludingGravity at rest = proper acceleration, ±9.8)
+    if (hasG) {
+      const ax = Number(rawG.x) || 0, ay = Number(rawG.y) || 0, az = Number(rawG.z) || 0;
+      if (!grav) grav = { x: ax, y: ay, z: az };
+      const kg = 0.14;
+      grav.x += (ax - grav.x) * kg;
+      grav.y += (ay - grav.y) * kg;
+      grav.z += (az - grav.z) * kg;
+    }
+
+    let lx, ly, lz;
+    if (hasL) {
+      lx = Number(rawL.x) || 0; ly = Number(rawL.y) || 0; lz = Number(rawL.z) || 0;
+    } else {
+      lx = Number(rawG.x) - grav.x; ly = Number(rawG.y) - grav.y; lz = Number(rawG.z) - grav.z;
+    }
+
+    // v6 fallback: no deviceorientation for 800ms → derive gamma/beta-like tilt from the gravity vector.
+    // Android proper acceleration at rest: flat face-up = (0,0,+9.8); upright facing user = (0,+9.8,0).
+    //   beta  = atan2(gy, gz)                  (front/back tilt: 0 flat → 90° upright)
+    //   gamma = atan2(-gx, sqrt(gy²+gz²))      (left/right roll; right edge down → positive)
+    if (hasG && now - lastOrientationAt > GRAV_FALLBACK_MS) {
+      const gn = Math.sqrt(grav.x * grav.x + grav.y * grav.y + grav.z * grav.z);
+      if (gn > 4) {
+        const betaG = Math.atan2(grav.y, grav.z) * 180 / Math.PI;
+        const gammaG = Math.atan2(-grav.x, Math.sqrt(grav.y * grav.y + grav.z * grav.z)) * 180 / Math.PI;
+        if (gravityBase === null || screenAngle() !== lastScreenAngle) gravityBase = { g: gammaG, b: betaG };
+        // shortest angular delta (gamma stays in -90..90 so plain subtraction is safe; beta wraps at ±180)
+        let db = betaG - gravityBase.b;
+        if (db > 180) db -= 360; else if (db < -180) db += 360;
+        const dg = gammaG - gravityBase.g;
+        applyAxes(dg / SENS, db / SENS);
+        sensorSource = "gravity";
+        inputMode = "sensor";
+        lastSensorAt = now;
+        ensureLoop();
+      }
+    }
+
+    const mag = Math.sqrt(lx * lx + ly * ly + lz * lz);
+    if (mag > 2.4 && now - lastMotionKick > 140) {
       lastMotionKick = now;
-      const s = clamp((mag - 2.8) / 9, 0.12, 1);
+      const s = clamp((mag - 1.8) / 8, 0.12, 1);
       const dir = Math.sign(lx || ly) || 1;
       kickSway(dir * s);
       kickBounce(s);
@@ -454,6 +497,7 @@
     }
     inputMode = "sensor";
     lastSensorAt = now;
+    if (sensorSource === "none" || sensorSource === "debug") sensorSource = "motion";
     ensureLoop();
   }
 
@@ -461,6 +505,7 @@
     if (attached || disabled) return;
     attached = true;
     window.addEventListener("deviceorientation", onOrientation, true);
+    window.addEventListener("deviceorientationabsolute", onOrientation, true);
     window.addEventListener("devicemotion", onMotion, true);
   }
 
@@ -501,6 +546,7 @@
       filmShift[g] = filmShiftV[g] = filmHeave[g] = filmHeaveV[g] = 0;
     }
     filmSheenX = filmSheenXV = filmSheenY = filmSheenYV = 0;
+    gravityBase = null; prevG = prevB = null; base = null; sensorSource = "none"; inputMode = "none";
     written = {};
     [
       "--tilt-x", "--tilt-y", "--tilt-axis-x", "--tilt-axis-y", "--tilt-angle",
@@ -545,9 +591,15 @@
       tx: +tx.toFixed(4), ty: +ty.toFixed(4),
       cx: +cx.toFixed(4), cy: +cy.toFixed(4),
       tiltX: +tiltX.toFixed(3), tiltY: +tiltY.toFixed(3),
-      gyroTx: +(roomActive ? -cx * 10 : 0).toFixed(2),
-      gyroTy: +(roomActive ? -cy * 6 : 0).toFixed(2),
+      gyroTx: +(roomActive ? -cx * 18 : 0).toFixed(2),
+      gyroTy: +(roomActive ? -cy * 11 : 0).toFixed(2),
       gyroZ: +(cy * 6).toFixed(2),
+      roomTiltX: +(roomActive ? cy * 6.0 : 0).toFixed(3),
+      roomTiltY: +(roomActive ? cx * 6.0 : 0).toFixed(3),
+      source: sensorSource,
+      sens: SENS,
+      orientationAgeMs: lastOrientationAt ? +(performance.now() - lastOrientationAt).toFixed(0) : null,
+      gravityBase: gravityBase ? { g: +gravityBase.g.toFixed(2), b: +gravityBase.b.toFixed(2) } : null,
       sway: +sway.toFixed(3), bounce: +by.toFixed(3),
       lpSlide: +lpSlide.toFixed(2), lpLean: lpLean.map((v) => +v.toFixed(2)),
       lpShift: lpShift.map((v) => +v.toFixed(2)), lpHeave: lpHeave.map((v) => +v.toFixed(2)),
@@ -564,9 +616,10 @@
     setTilt: function (gamma, beta) {
       if (disabled) return snapshot();
       inputMode = "debug";
+      sensorSource = "debug";
       lastSensorAt = 0;
-      tx = clamp((Number(gamma) || 0) / 20, -1, 1);
-      ty = clamp((Number(beta) || 0) / 20, -1, 1);
+      tx = clamp((Number(gamma) || 0) / SENS, -1, 1);
+      ty = clamp((Number(beta) || 0) / SENS, -1, 1);
       ensureLoop();
       return snapshot();
     },
@@ -591,7 +644,7 @@
         filmShift[g] = filmShiftV[g] = filmHeave[g] = filmHeaveV[g] = 0;
       }
       filmSheenX = filmSheenXV = filmSheenY = filmSheenYV = 0;
-      inputMode = "debug"; lastSensorAt = 0;
+      inputMode = "debug"; sensorSource = "debug"; lastSensorAt = 0;
       writeVars(true);
       ensureLoop();
       return snapshot();

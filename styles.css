@@ -279,20 +279,16 @@ body.rotated .chrome,body.guide-on .chrome{padding-right:calc(var(--chrome-px) +
   transform-style:preserve-3d;opacity:0;will-change:transform,opacity}
 .tmb-back,.tmb-pages,.tmb-fore,.tmb-endpaper,.tmb-gutter,.tmb-leaf,.tmb-hinge{position:absolute}
 .tmb-back{inset:.8% -.6% .8% .6%;border-radius:2px 5px 5px 2px;
-  background:
-    repeating-linear-gradient(0deg,rgba(92,74,48,.05) 0 1px,transparent 1px 3px),
-    repeating-linear-gradient(90deg,rgba(92,74,48,.05) 0 1px,transparent 1px 3px),
-    linear-gradient(135deg,#cfc3aa 0%,#b9ab90 55%,#9b8c72 100%);
-  box-shadow:0 30px 64px rgba(0,0,0,.58),inset 0 0 0 1px rgba(255,248,234,.22);transform:translateZ(-9px)}
+  background:#b6a88f url("assets/transitions/book-linen-cover.webp") center/cover no-repeat;
+  filter:brightness(.84) saturate(.94);
+  box-shadow:0 30px 64px rgba(0,0,0,.58),inset 0 0 0 1px rgba(255,248,234,.22),inset 0 0 26px rgba(56,40,22,.5);transform:translateZ(-9px)}
 .tmb-pages{inset:1.8% 1.2% 1.8% 2.4%;border-radius:2px 4px 4px 2px;
-  background:repeating-linear-gradient(90deg,#f4ede0 0 1px,#d6cab2 1px 2px,#efe6d3 2px 3px);
-  box-shadow:inset 0 0 14px rgba(92,70,38,.24),3px 4px 0 rgba(0,0,0,.12);transform:translateZ(-4px)}
+  background:#efe5d2 url("assets/transitions/book-page-edge.webp") center/cover no-repeat;
+  box-shadow:inset 0 0 14px rgba(92,70,38,.28),3px 4px 0 rgba(0,0,0,.12);transform:translateZ(-4px)}
 /* right-hand page block (fore-edge) thickness — stacked leaves peeking past the cover edge */
 .tmb-fore{left:99.2%;top:1.9%;bottom:1.9%;width:5.4%;transform:translateZ(-4px) skewY(-1.2deg);
   border-radius:0 2px 2px 0;
-  background:
-    repeating-linear-gradient(0deg,rgba(120,98,64,.26) 0 1px,transparent 1px 2.4px),
-    linear-gradient(90deg,#cfc2a8 0%,#efe6d4 32%,#d6cab1 70%,#b6a88c 100%);
+  background:#e7dcc6 url("assets/transitions/book-page-edge.webp") 30% center/cover no-repeat;
   box-shadow:inset 1px 0 0 rgba(255,250,240,.55),inset -1px 0 2px rgba(80,60,34,.30),2px 3px 6px rgba(0,0,0,.30)}
 /* flyleaf endpaper on the block — warm marbled cream */
 .tmb-endpaper{left:10%;right:.5%;top:1.4%;bottom:1.4%;border-radius:1px 4px 4px 1px;transform:translateZ(-2px);
@@ -313,8 +309,9 @@ body.rotated .chrome,body.guide-on .chrome{padding-right:calc(var(--chrome-px) +
   box-shadow:0 8px 0 rgba(112,88,54,.11),0 16px 0 rgba(112,88,54,.11),0 24px 0 rgba(112,88,54,.10),
     0 32px 0 rgba(112,88,54,.10),0 40px 0 rgba(112,88,54,.09),0 50px 0 rgba(112,88,54,.08),0 60px 0 rgba(112,88,54,.07)}
 .tmb-hinge{inset:0;transform-origin:0% 50%;transform-style:preserve-3d;will-change:transform;transform:translateZ(1.5px) rotateY(0deg)}
-.tmb-spine{position:absolute;left:0;top:0;bottom:0;width:10%;border-radius:3px 0 0 3px;
-  background:linear-gradient(90deg,#8e7f68 0%,#c1b297 30%,#a8997f 62%,#84765f 100%);
+.tmb-spine{position:absolute;left:0;top:0;bottom:0;width:10%;border-radius:3px 0 0 3px;overflow:hidden;
+  background:linear-gradient(90deg,rgba(52,40,26,.60) 0%,rgba(255,248,236,.20) 30%,rgba(64,50,34,.34) 64%,rgba(28,20,12,.66) 100%),
+    url("assets/transitions/book-linen-cover.webp") 0 50%/1000% 100% no-repeat;
   box-shadow:inset 1px 0 0 rgba(255,248,232,.32),inset -2px 0 5px rgba(0,0,0,.24),2px 0 8px rgba(0,0,0,.26)}
 .tmb-spine::before,.tmb-spine::after{content:"";position:absolute;left:16%;right:16%;height:2px;border-radius:2px;
   background:linear-gradient(90deg,rgba(226,190,120,0),rgba(232,200,138,.85) 30%,rgba(244,218,162,.92) 50%,rgba(226,190,120,0))}
@@ -322,21 +319,20 @@ body.rotated .chrome,body.guide-on .chrome{padding-right:calc(var(--chrome-px) +
 .tmb-spine::after{bottom:9%}
 .tmb-cover{position:absolute;left:10%;right:0;top:1.2%;bottom:1.2%;border-radius:1px 4px 4px 1px;
   transform:translateZ(1.5px);backface-visibility:hidden;overflow:hidden;
-  background:
-    repeating-linear-gradient(0deg,rgba(96,78,50,.055) 0 1px,transparent 1px 3px),
-    repeating-linear-gradient(90deg,rgba(96,78,50,.055) 0 1px,transparent 1px 3px),
-    radial-gradient(120% 120% at 16% 10%,rgba(255,250,238,.55) 0%,transparent 44%),
-    linear-gradient(135deg,#efe6d5 0%,#dccfb9 46%,#c6b698 100%);
-  box-shadow:inset 0 0 0 1px rgba(255,250,240,.5),inset -10px 0 18px rgba(84,64,38,.22),inset 2px 0 8px rgba(84,64,38,.18),0 12px 26px rgba(0,0,0,.32)}
+  background:#ddd0ba url("assets/transitions/book-linen-cover.webp") center/cover no-repeat;
+  box-shadow:inset 0 0 0 1px rgba(255,250,240,.5),inset -10px 0 18px rgba(84,64,38,.26),inset 2px 0 8px rgba(84,64,38,.20),0 12px 26px rgba(0,0,0,.32)}
+.tmb-cover::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(120% 95% at 14% 6%,rgba(255,250,238,.30) 0%,rgba(255,246,228,.06) 40%,transparent 64%),
+    linear-gradient(104deg,transparent 46%,rgba(255,248,232,.10) 55%,transparent 64%)}
 .tmb-cover::after{content:"";position:absolute;left:0;top:0;bottom:0;width:13%;
-  background:linear-gradient(90deg,rgba(70,52,30,.22),transparent)}
-.tmb-emboss{position:absolute;inset:6.5% 8%;border:1px solid rgba(104,84,54,.30);border-radius:1px;
-  box-shadow:inset 0 0 0 1px rgba(255,250,240,.34),0 0 0 1px rgba(255,250,240,.12)}
-.tmb-foil{position:absolute;left:0;right:0;top:15%;text-align:center;font-family:var(--font-serif);font-weight:500;
-  font-size:clamp(9px,calc(var(--stage-h,900px)*.0152),12.5px);letter-spacing:.34em;text-indent:.34em;line-height:1;
+  background:linear-gradient(90deg,rgba(70,52,30,.24),transparent)}
+.tmb-emboss{display:none} /* the linen photo carries the real blind-embossed frame */
+.tmb-foil{position:absolute;left:0;right:0;top:15.4%;text-align:center;font-family:var(--font-serif);font-weight:500;
+  font-size:clamp(8px,calc(var(--stage-h,900px)*.0138),11.5px);letter-spacing:.34em;text-indent:.34em;line-height:1;
   background:linear-gradient(100deg,#6b5124 0%,#a5823c 26%,#c09d55 44%,#987639 62%,#684f23 100%);
-  -webkit-background-clip:text;background-clip:text;color:transparent}
-.tmb-rule{position:absolute;left:26%;right:26%;top:23.5%;height:1px;
+  -webkit-background-clip:text;background-clip:text;color:transparent;opacity:.82;
+  filter:drop-shadow(0 1px 0 rgba(255,250,238,.45))}
+.tmb-rule{position:absolute;left:26%;right:26%;top:23.5%;height:1px;opacity:.6;
   background:linear-gradient(90deg,rgba(214,178,112,0),rgba(232,200,138,.85),rgba(214,178,112,0))}
 /* back face of the front cover = inside board, lined with cream endpaper */
 .tmb-cover-in{position:absolute;left:10%;right:0;top:1.2%;bottom:1.2%;border-radius:1px 4px 4px 1px;
@@ -454,16 +450,33 @@ body.rotated .chrome,body.guide-on .chrome{padding-right:calc(var(--chrome-px) +
 #room[data-cat="film"].zooming .tm-beam i:nth-child(2){animation:tmBeamB 1.2s linear both}
 @keyframes tmBeamA{0%,16%{opacity:0}22%{opacity:.9}30%{opacity:.8}33%{opacity:.95}52%{opacity:.82}55%{opacity:.95}78%{opacity:.55}96%{opacity:0}100%{opacity:0}}
 @keyframes tmBeamB{0%,18%{opacity:0}26%{opacity:.7}34%{opacity:.6}37%{opacity:.75}54%{opacity:.62}57%{opacity:.75}78%{opacity:.4}96%{opacity:0}100%{opacity:0}}
-.tm-reel{position:absolute;left:calc(var(--lens-x,28%) - var(--stage-h,900px) * .10);top:calc(var(--lens-y,60%) - var(--stage-h,900px) * .07);
-  width:clamp(56px,min(calc(var(--stage-h,900px) * .128),14vw),116px);aspect-ratio:96/56;translate:-50% -50%;
-  color:rgba(240,216,176,.55);opacity:0;mix-blend-mode:screen;overflow:visible;will-change:transform,opacity}
-.tm-reel .reel-a,.tm-reel .reel-b{transform-box:fill-box;transform-origin:center}
-#room[data-cat="film"].zooming .tm-reel{animation:tmReelIn 1.2s linear both}
-@keyframes tmReelIn{0%,14%{opacity:0}22%{opacity:.85}46%{opacity:.7}72%{opacity:.5}96%{opacity:0}100%{opacity:0}}
-#room[data-cat="film"].zooming .tm-reel .reel-a{animation:tmReelA 1.2s linear both}
-#room[data-cat="film"].zooming .tm-reel .reel-b{animation:tmReelB 1.2s linear both}
-@keyframes tmReelA{0%,14%{transform:rotate(0deg)}100%{transform:rotate(210deg)}}
-@keyframes tmReelB{0%,14%{transform:rotate(0deg)}100%{transform:rotate(-140deg)}}
+/* photorealistic 35mm tungsten flare photo (transparent-screen blend) centered on the projector lens */
+.tm-lens-flare{position:absolute;left:var(--lens-x,28%);top:var(--lens-y,60%);
+  width:min(86vw,1040px);aspect-ratio:16/9;translate:-21% -47%;pointer-events:none;opacity:0;
+  mix-blend-mode:screen;will-change:transform,opacity;
+  background:url("assets/transitions/film-lens-flare.webp") center/cover no-repeat;
+  -webkit-mask-image:radial-gradient(ellipse 74% 70% at 32% 50%,#000 0%,rgba(0,0,0,.74) 54%,transparent 100%);
+  mask-image:radial-gradient(ellipse 74% 70% at 32% 50%,#000 0%,rgba(0,0,0,.74) 54%,transparent 100%)}
+#room[data-cat="film"].zooming .tm-lens-flare{animation:tmFlare 1.2s linear both}
+@keyframes tmFlare{
+  0%,9%{opacity:0;transform:scale(.86) translateX(-2%)}
+  16%{opacity:.34;transform:scale(.94) translateX(0)}
+  24%{opacity:.90;transform:scale(1)}
+  26%{opacity:.78}
+  29%{opacity:.94}
+  44%{opacity:.86}
+  47%{opacity:.95}
+  56%{opacity:.88;transform:scale(1.015)}
+  80%{opacity:.56;transform:scale(1.04)}
+  96%{opacity:0;transform:scale(1.07)}
+  100%{opacity:0}
+}
+/* subtle analog film grain — 180px feTurbulence tile, overlay-blended, discrete flicker */
+.tm-film-grain{position:absolute;inset:-6%;opacity:0;mix-blend-mode:overlay;pointer-events:none;will-change:opacity;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.86' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size:180px 180px}
+#room[data-cat="film"].zooming .tm-film-grain{animation:tmGrain 1.2s steps(1,end) both}
+@keyframes tmGrain{0%,12%{opacity:0}16%{opacity:.11}28%{opacity:.07}40%{opacity:.12}54%{opacity:.08}68%{opacity:.11}82%{opacity:.06}94%{opacity:.04}100%{opacity:0}}
 .tm-screen{position:absolute;inset:0;opacity:0;mix-blend-mode:screen;pointer-events:none;will-change:transform,opacity;
   background:radial-gradient(ellipse 46% 40% at 50% 48%,rgba(255,240,212,.60) 0%,rgba(255,226,184,.26) 40%,rgba(255,214,162,.06) 70%,transparent 86%)}
 #room[data-cat="film"].zooming .tm-screen{animation:tmScreen 1.2s linear both}
@@ -507,31 +520,18 @@ body.rotated .chrome,body.guide-on .chrome{padding-right:calc(var(--chrome-px) +
   opacity:0;will-change:transform,opacity}
 .tm-lp-sleeve{position:absolute;inset:0;border-radius:3px;z-index:2;transform-origin:50% 100%;will-change:transform;
   background:
-    repeating-linear-gradient(0deg,rgba(255,246,230,.022) 0 1px,transparent 1px 3px),
-    linear-gradient(135deg,#2c2822 0%,#1c1a17 46%,#11100e 100%);
-  box-shadow:0 28px 62px rgba(0,0,0,.62),inset 0 0 0 1px rgba(236,228,212,.10),inset 0 1px 0 rgba(255,246,230,.10)}
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.62' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23p)' opacity='.55'/%3E%3C/svg%3E") 0 0/140px 140px,
+    linear-gradient(135deg,#2f2b25 0%,#1e1c18 46%,#12110f 100%);
+  box-shadow:0 28px 62px rgba(0,0,0,.62),inset 0 0 0 1px rgba(236,228,212,.12),inset 0 1px 0 rgba(255,246,230,.12)}
 .tm-lp-sleeve::before{content:"";position:absolute;right:0;top:2%;bottom:2%;width:6%;
   background:linear-gradient(270deg,rgba(0,0,0,.30),transparent 70%)}
 .tm-lp-sleeve::after{content:"";position:absolute;inset:0;border-radius:3px;
   background:linear-gradient(115deg,transparent 34%,rgba(255,244,224,.075) 50%,transparent 65%)}
 .tm-lp-disc{position:absolute;left:0;top:0;width:100%;height:100%;border-radius:50%;z-index:1;background:#0a0a09;
   box-shadow:0 18px 44px rgba(0,0,0,.70),inset 0 0 0 1px rgba(236,231,221,.10);will-change:transform}
-.tm-lp-spin{position:absolute;inset:0;border-radius:50%;will-change:transform}
-.tm-lp-grooves{position:absolute;inset:0;border-radius:50%;
-  background:
-    radial-gradient(circle,transparent 0 33%,rgba(255,250,242,.06) 33.4% 40.5%,rgba(0,0,0,.45) 40.8% 41.4%,transparent 41.6% 55%,rgba(0,0,0,.52) 55.2% 56.1%,transparent 56.3% 71.2%,rgba(0,0,0,.50) 71.4% 72.3%,transparent 72.5% 86.2%,rgba(0,0,0,.46) 86.4% 87.1%,transparent 87.3% 97.1%,rgba(255,248,236,.12) 97.6% 98.8%,rgba(0,0,0,.6) 99.4% 100%),
-    repeating-radial-gradient(circle,#141312 0 1px,#0a0a09 1px 2.1px,#191816 2.1px 2.8px,#0c0b0a 2.8px 3.9px)}
-.tm-lp-sheen{position:absolute;inset:0;border-radius:50%;pointer-events:none;
-  background:conic-gradient(from 18deg,transparent 0 14deg,rgba(255,246,232,.07) 22deg,rgba(255,248,236,.26) 28deg,rgba(255,246,232,.05) 35deg,transparent 46deg 194deg,rgba(255,246,232,.05) 202deg,rgba(255,248,236,.18) 208deg,rgba(255,246,232,.04) 216deg,transparent 228deg 360deg);
-  -webkit-mask-image:radial-gradient(circle,transparent 0 33.4%,#000 34.4% 100%);
-  mask-image:radial-gradient(circle,transparent 0 33.4%,#000 34.4% 100%)}
-.tm-lp-label{position:absolute;left:50%;top:50%;width:33.3%;aspect-ratio:1/1;border-radius:50%;transform:translate(-50%,-50%);
-  background:radial-gradient(circle at 42% 38%,#cd9f62,#8d6c43 62%,#5e4527 100%);
-  box-shadow:inset 0 0 0 1px rgba(0,0,0,.45),0 0 0 1px rgba(236,231,221,.10)}
-.tm-lp-label::after{content:"";position:absolute;left:50%;top:50%;width:7.2%;aspect-ratio:1/1;border-radius:50%;
-  transform:translate(-50%,-50%);background:#070606}
-.tm-lp-label::before{content:"";position:absolute;left:50%;top:24%;width:2px;height:22%;margin-left:-1px;
-  background:rgba(30,18,8,.55);border-radius:2px}
+/* real top-down vinyl photo (transparent circular WebP): micro-grooves + daylight sheen + cream/brass label */
+.tm-lp-spin{position:absolute;inset:0;border-radius:50%;will-change:transform;
+  background:url("assets/transitions/vinyl-disc-real.webp") center/100% 100% no-repeat}
 .tm-tonearm{position:absolute;left:34%;top:-22%;width:128%;aspect-ratio:1/1;z-index:3;opacity:0;overflow:visible;pointer-events:none;
   transform-origin:86.67% 10%;will-change:transform,opacity}
 #room[data-cat="music"].zooming .tm-lp-set{animation:tmLpSet 1.15s linear both}
@@ -571,58 +571,28 @@ body.rotated .chrome,body.guide-on .chrome{padding-right:calc(var(--chrome-px) +
   100%{opacity:.96;transform:rotate(0deg)}
 }
 
-/* ===== 4. FASHION — "two-ply ivory linen drapes part asymmetrically; hanger silhouettes settle in damped pendulum" =====
+/* ===== 4. FASHION — "two-ply sunlit ivory linen curtains part asymmetrically" =====
    0.00–0.30s dolly to the rack + atelier warm ambient
-   0.18–0.75s translucent ivory linen drapes (two plies, vertical fold shading) part to both sides —
-              the right side leads by 0.06s
-   0.30–1.05s 4 restrained hanger line silhouettes on the rail swing in 0.05s stagger (±6° → ±2° → 0°)
-              + fabric sway impulse, then shelf opens clean */
+   0.18–0.75s real sunlit linen curtain photography (two plies, deep woven folds) parts to both sides —
+              the right side leads by 0.06s, the inner ply trails with depth parallax
+   0.72–1.10s warm atelier light fades → shelf opens clean */
 .tm-atelier{position:absolute;inset:0;opacity:0;mix-blend-mode:screen;pointer-events:none;will-change:opacity;
-  background:radial-gradient(ellipse 52% 64% at var(--fx,50%) var(--fy,50%),rgba(255,226,178,.24) 0%,rgba(255,210,156,.09) 42%,transparent 76%)}
+  background:radial-gradient(ellipse 52% 64% at var(--fx,50%) var(--fy,50%),rgba(255,226,178,.22) 0%,rgba(255,210,156,.09) 42%,transparent 76%)}
 #room[data-cat="fashion"].zooming .tm-atelier{animation:tmAtelier 1.18s linear both}
 @keyframes tmAtelier{0%{opacity:0}10%{opacity:.9}26%{opacity:.72}60%{opacity:.5}86%{opacity:.22}100%{opacity:0}}
-.tm-hanger-rail{position:absolute;inset:0;display:flex;justify-content:center;align-items:flex-start;gap:clamp(8px,2.6vw,56px);padding-top:calc(var(--stage-h,100vh) * .135)}
-.tm-hanger-rail::before{content:"";position:absolute;left:14%;right:14%;top:calc(var(--stage-h,100vh) * .138);height:1px;
-  background:linear-gradient(90deg,transparent,rgba(224,198,152,.42) 18%,rgba(238,214,170,.55) 50%,rgba(224,198,152,.42) 82%,transparent);
-  box-shadow:0 2px 4px rgba(0,0,0,.35)}
-.tm-hang{display:block;height:clamp(110px,32vh,380px);color:rgba(232,216,190,.60);transform-origin:50% 2%;opacity:0;will-change:transform,opacity}
-.tm-hang svg{display:block;height:100%;width:auto}
-.tm-hang.h1{height:clamp(110px,30vh,360px);color:rgba(232,216,190,.56)}
-.tm-hang.h2{height:clamp(120px,37vh,430px);color:rgba(230,212,184,.46)}
-.tm-hang.h3{height:clamp(106px,28vh,330px);color:rgba(236,220,196,.54)}
-.tm-hang.h4{height:clamp(114px,34vh,400px);color:rgba(228,210,182,.44)}
-#room[data-cat="fashion"].zooming .tm-hang{animation:tmPendulum .78s linear both}
-#room[data-cat="fashion"].zooming .tm-hang.h1{animation-delay:.24s}
-#room[data-cat="fashion"].zooming .tm-hang.h2{animation-delay:.29s}
-#room[data-cat="fashion"].zooming .tm-hang.h3{animation-delay:.34s}
-#room[data-cat="fashion"].zooming .tm-hang.h4{animation-delay:.39s}
-@keyframes tmPendulum{
-  0%{opacity:0;transform:rotate(0deg);animation-timing-function:cubic-bezier(.2,.6,.3,1)}
-  7%{opacity:.95;transform:rotate(6deg);animation-timing-function:cubic-bezier(.37,.1,.63,.9)}
-  26%{transform:rotate(-2.4deg);animation-timing-function:cubic-bezier(.37,.1,.63,.9)}
-  48%{transform:rotate(1.4deg);animation-timing-function:cubic-bezier(.37,.1,.63,.9)}
-  68%{transform:rotate(-.7deg);animation-timing-function:cubic-bezier(.37,.1,.63,.9)}
-  84%{transform:rotate(.25deg);animation-timing-function:ease-out}
-  94%{opacity:.9;transform:rotate(0deg)}
-  100%{opacity:0;transform:rotate(0deg)}
-}
 .tm-veil{position:absolute;top:-2%;bottom:-2%;width:56%;opacity:0;overflow:hidden;will-change:transform,opacity;
-  background:
-    repeating-linear-gradient(90deg,rgba(255,250,240,.16) 0 1px,rgba(128,104,72,.05) 1px 10px,transparent 10px 24px,rgba(104,82,54,.085) 24px 33px,transparent 33px 52px),
-    linear-gradient(90deg,rgba(236,225,208,.88) 0%,rgba(220,208,187,.85) 38%,rgba(203,188,164,.82) 72%,rgba(186,169,143,.85) 100%);
+  background:#e3d8c4 url("assets/transitions/linen-curtain.webp") center/cover no-repeat;
   box-shadow:inset 0 0 88px rgba(90,70,45,.22)}
-.tm-veil.l{left:0;border-right:1px solid rgba(255,248,234,.30)}
-.tm-veil.r{right:0;
-  background:
-    repeating-linear-gradient(90deg,rgba(255,250,240,.16) 0 1px,rgba(128,104,72,.05) 1px 10px,transparent 10px 24px,rgba(104,82,54,.085) 24px 33px,transparent 33px 52px),
-    linear-gradient(270deg,rgba(236,225,208,.88) 0%,rgba(220,208,187,.85) 38%,rgba(203,188,164,.82) 72%,rgba(186,169,143,.85) 100%)}
+.tm-veil.l{left:0;border-right:1px solid rgba(255,248,234,.30);background-position:16% 50%}
+.tm-veil.r{right:0;border-left:1px solid rgba(255,248,234,.22);background-position:84% 50%}
 .tm-veil::after{content:"";position:absolute;top:0;bottom:0;width:24%;pointer-events:none}
-.tm-veil.l::after{right:0;background:linear-gradient(90deg,transparent,rgba(86,64,40,.24))}
-.tm-veil.r::after{left:0;background:linear-gradient(270deg,transparent,rgba(86,64,40,.24))}
-.tm-veil-back{position:absolute;inset:0;display:block;opacity:.66;will-change:transform;
-  background:
-    repeating-linear-gradient(90deg,rgba(255,250,236,.10) 0 1px,rgba(112,90,60,.07) 1px 7px,transparent 7px 19px,rgba(96,74,48,.10) 19px 28px,transparent 28px 44px),
-    linear-gradient(90deg,rgba(210,194,168,.92) 0%,rgba(192,174,148,.9) 52%,rgba(170,151,124,.92) 100%)}
+.tm-veil.l::after{right:0;background:linear-gradient(90deg,transparent,rgba(86,64,40,.26))}
+.tm-veil.r::after{left:0;background:linear-gradient(270deg,transparent,rgba(86,64,40,.26))}
+/* second ply: deeper linen layer with its own crop, trailing behind for depth parallax */
+.tm-veil-back{position:absolute;inset:0;display:block;will-change:transform;
+  background:#d7c9b2 url("assets/transitions/linen-curtain.webp") 70% 50%/cover no-repeat;
+  opacity:.68; box-shadow:inset 0 0 80px rgba(70,52,32,.30)}
+.tm-veil.r .tm-veil-back{background-position:30% 50%}
 #room[data-cat="fashion"].zooming .tm-veil.l{animation:tmVeilL .74s linear both}
 #room[data-cat="fashion"].zooming .tm-veil.r{animation:tmVeilR .74s linear both}
 #room[data-cat="fashion"].zooming .tm-veil.l .tm-veil-back{animation:tmVeilBackL .74s cubic-bezier(.5,0,.25,1) both}
@@ -642,8 +612,8 @@ body.rotated .chrome,body.guide-on .chrome{padding-right:calc(var(--chrome-px) +
   92%{opacity:1;transform:translate3d(101%,0,0) skewX(.6deg);animation-timing-function:ease-out}
   100%{opacity:0;transform:translate3d(106%,0,0) skewX(.4deg)}
 }
-@keyframes tmVeilBackL{0%,24%{transform:translate3d(0,0,0)}98%{transform:translate3d(11%,0,0)}100%{transform:translate3d(13%,0,0)}}
-@keyframes tmVeilBackR{0%,16%{transform:translate3d(0,0,0)}92%{transform:translate3d(-11%,0,0)}100%{transform:translate3d(-13%,0,0)}}
+@keyframes tmVeilBackL{0%,24%{transform:translate3d(0,0,0)}98%{transform:translate3d(9%,0,0)}100%{transform:translate3d(11%,0,0)}}
+@keyframes tmVeilBackR{0%,16%{transform:translate3d(0,0,0)}92%{transform:translate3d(-9%,0,0)}100%{transform:translate3d(-11%,0,0)}}
 
 /* ===== 5. FURNITURE — "the brass floor lamp warms up and amber heat spreads through the room" =====
    0.00–0.26s soft dolly to the bouclé armchair + brass lamp (--lamp-x/y) + ambient dip
@@ -679,11 +649,26 @@ body.rotated .chrome,body.guide-on .chrome{padding-right:calc(var(--chrome-px) +
   96%{opacity:0;transform:scale(1.08) rotate(-2deg)}
   100%{opacity:0}
 }
-.tm-sun{position:absolute;inset:0;opacity:0;will-change:opacity,transform;
+/* realistic tungsten halo: photographic plaster wall wash + very soft screen-blended falloff (no hard disc) */
+.tm-lamp-wash{position:absolute;left:var(--lamp-x,81%);top:var(--lamp-y,47%);width:min(128vw,1500px);aspect-ratio:1/1;
+  translate:-50% -50%;opacity:0;mix-blend-mode:screen;pointer-events:none;will-change:transform,opacity;
+  background:url("assets/transitions/lamp-wall-wash.webp") center/cover no-repeat;
+  -webkit-mask-image:radial-gradient(circle at 50% 50%,#000 0%,#000 40%,rgba(0,0,0,.55) 62%,transparent 82%);
+  mask-image:radial-gradient(circle at 50% 50%,#000 0%,#000 40%,rgba(0,0,0,.55) 62%,transparent 82%)}
+#room[data-cat="furniture"].zooming .tm-lamp-wash{animation:tmLampWash 1.15s linear both}
+@keyframes tmLampWash{
+  0%,16%{opacity:0;transform:scale(.5)}
+  30%{opacity:.46;transform:scale(.76)}
+  46%{opacity:.78;transform:scale(1)}
+  70%{opacity:.70;transform:scale(1.06)}
+  92%{opacity:.26;transform:scale(1.12)}
+  100%{opacity:0;transform:scale(1.16)}
+}
+.tm-sun{position:absolute;inset:0;opacity:0;will-change:opacity,transform;mix-blend-mode:screen;
   transform-origin:var(--lamp-x,81%) var(--lamp-y,47%);
   background:
-    radial-gradient(92% 92% at var(--lamp-x,81%) var(--lamp-y,47%),rgba(255,206,140,.14) 0%,rgba(255,200,132,.04) 42%,transparent 70%),
-    radial-gradient(42% 54% at var(--lamp-x,81%) var(--lamp-y,47%),rgba(255,220,162,.56) 0%,rgba(255,196,124,.24) 36%,rgba(255,190,120,.06) 62%,transparent 82%)}
+    radial-gradient(96% 96% at var(--lamp-x,81%) var(--lamp-y,47%),rgba(255,206,140,.12) 0%,rgba(255,200,132,.04) 44%,transparent 72%),
+    radial-gradient(66% 72% at var(--lamp-x,81%) var(--lamp-y,47%),rgba(255,214,154,.34) 0%,rgba(255,196,124,.15) 38%,rgba(255,190,120,.04) 66%,transparent 86%)}
 #room[data-cat="furniture"].zooming .tm-sun{animation:tmSun 1.15s linear both}
 @keyframes tmSun{
   0%,32%{opacity:0;transform:scale(.56);animation-timing-function:cubic-bezier(.22,1,.36,1)}
@@ -1359,7 +1344,9 @@ body.hint-on #shelfHint{opacity:1}
   #room.zooming #roomStage{filter:blur(6px) brightness(.76) saturate(.95)}
   .tm-book3d,.tm-lp-set{will-change:transform,opacity}
   .tm-veil{box-shadow:inset 0 0 54px rgba(90,70,45,.18)}
-  .tm-hang,.tm-tonearm,.tm-reel,.tm-beam,.tm-lamp-cone{will-change:transform,opacity}
+  .tm-film-grain{background-size:150px 150px}
+  .tm-tonearm,.tm-lens-flare,.tm-beam,.tm-lamp-cone,.tm-lamp-wash{will-change:transform,opacity}
+  .tm-lens-flare{width:min(112vw,720px)}
   .tm-beam{width:min(88vw,560px);height:min(36vh,260px)}
   /* living artwork lightened for mobile GPUs: 2 shafts, static window eye, finer lighter grain */
   #roomSunbeam .s3{display:none}
@@ -1367,8 +1354,6 @@ body.hint-on #shelfHint{opacity:1}
   #roomSunbeam .s2{height:118px;opacity:.26}
   #roomSunbeam .sun-eye{animation:none;opacity:.62}
   #roomGrain{opacity:.028;background-size:140px 140px}
-  /* film filter/sort toolbar clears the taller 40px touch chrome */
-  #shelf[data-cat="film"] #filmToolbar{top:calc(58px + var(--pad-t))}
   /* touch targets and safe-area padding on phones */
   :root{--chrome-px:14px;--chrome-pt:10px}
   .chrome{padding:calc(var(--chrome-pt) + var(--pad-t)) calc(var(--chrome-px) + var(--pad-r)) var(--chrome-pt) calc(var(--chrome-px) + var(--pad-l));gap:10px}
