@@ -370,14 +370,6 @@ function hydrateThematicProp(cat) {
     } else if (discEl) {
       discEl.classList.remove("has-vinyl-tint");
     }
-  } else if (cat === "fashion") {
-    const wrap = $("#tmFashionGarment");
-    const img = wrap && wrap.querySelector("img");
-    const src = first && (first.frontImageUrl || first.imageUrl) || "";
-    if (wrap && img) {
-      wrap.hidden = !src;
-      if (src) img.src = src;
-    }
   }
 }
 
