@@ -1,0 +1,221 @@
+/* ============================================================
+   Taste v9 — Living Room, Continuous Motion, Empty Bookshelf & Colored Vinyl
+   Design direction:
+   - Zero category text labels in the room; discoverability via light & motion
+   - Sequential intro light pulse + pointer proximity light + circadian room lighting
+   - Tactile physical bookshelf bay (visible empty shelf space + 3D spine pull-out)
+   - Audiophile colored vinyl (Plastic-inspired translucent/tinted discs)
+   ============================================================ */
+
+/* ---------- 1) Living Room: Circadian Time-of-Day Atmosphere ---------- */
+#room[data-tod="morning"] #roomStage{filter:brightness(1.05) saturate(1.04) sepia(.05)}
+#room[data-tod="morning"] #roomSunbeam .sun-eye{opacity:.92}
+#room[data-tod="morning"] #roomSunbeam .sun-shaft{opacity:.52}
+
+#room[data-tod="sunset"] #roomStage{filter:brightness(.94) saturate(1.12) sepia(.12) hue-rotate(-5deg)}
+#room[data-tod="sunset"] #roomSunbeam .sun-eye{
+  background:radial-gradient(ellipse 60% 55% at 82% 36%,rgba(255,196,132,.36) 0%,rgba(244,164,96,.16) 44%,rgba(244,164,96,0) 74%);
+  opacity:.95}
+#room[data-tod="sunset"] #roomSunbeam .sun-shaft{
+  background:linear-gradient(90deg,rgba(255,204,142,.38) 0%,rgba(244,174,108,.18) 32%,rgba(232,150,86,.06) 64%,rgba(232,150,86,0) 94%);
+  opacity:.48}
+
+#room[data-tod="night"] #roomStage{filter:brightness(.66) contrast(1.08) saturate(.88) hue-rotate(-4deg)}
+#room[data-tod="night"] #roomSunbeam{opacity:.14}
+#room[data-tod="night"] #roomNightWash{opacity:1}
+#room[data-tod="night"] .obj[data-cat="furniture"] .bay-pool{opacity:.82}
+#room[data-tod="night"] .obj[data-cat="furniture"] .bay-spot{opacity:.24}
+
+#roomNightWash{position:absolute;inset:0;pointer-events:none;z-index:2;opacity:0;
+  transition:opacity 1.2s var(--ease-out);
+  background:
+    radial-gradient(circle 34% at 81% 52%,rgba(255,206,134,.28) 0%,rgba(244,182,102,.11) 42%,transparent 74%),
+    radial-gradient(ellipse 52% 44% at 32% 62%,rgba(236,192,128,.08) 0%,transparent 70%),
+    radial-gradient(120% 100% at 50% 45%,rgba(12,15,24,.18) 0%,rgba(6,8,14,.52) 100%)}
+#room.zooming #roomNightWash{opacity:0}
+
+/* ---------- 2) Living Room: Pointer Proximity Light ---------- */
+#roomCursorLight{position:absolute;inset:0;pointer-events:none;z-index:2;mix-blend-mode:screen;
+  opacity:var(--cur-on,0);transition:opacity .55s var(--ease-out);
+  background:radial-gradient(circle 280px at var(--cur-x,50%) var(--cur-y,50%),
+    rgba(255,240,210,.15) 0%,rgba(246,222,178,.06) 42%,rgba(246,222,178,0) 74%)}
+#room.zooming #roomCursorLight,#room.elevating #roomCursorLight{opacity:0}
+
+/* Objects softly brighten as pointer approaches (--prox: 0..1) */
+.obj{--prox:0}
+.obj .bay-spot{opacity:calc(.06 + var(--prox,0) * .26)}
+.obj .bay-pool{opacity:calc(.38 + var(--prox,0) * .42)}
+.obj .bay-ring{opacity:calc(var(--prox,0) * .56)}
+
+/* Keep explicit hover/focus/hot/active stronger than proximity */
+.obj:hover .bay-spot,.obj:focus-visible .bay-spot,.obj.hot .bay-spot{opacity:.50}
+.obj:hover .bay-pool,.obj:focus-visible .bay-pool,.obj.hot .bay-pool{opacity:1}
+.obj:hover .bay-ring,.obj:focus-visible .bay-ring,.obj.hot .bay-ring{opacity:.94}
+
+/* ---------- 3) Living Room: First-Entry Sequential Intro Light ---------- */
+.obj.intro-glow .bay-spot{opacity:.54!important;transition:opacity .48s var(--ease-out)}
+.obj.intro-glow .bay-pool{opacity:1!important;transition:opacity .42s var(--ease-out)}
+.obj.intro-glow .bay-ring{opacity:.92!important;stroke:rgba(242,198,132,.92);stroke-width:1.9;transition:opacity .42s var(--ease-out)}
+.obj.intro-glow .bay-ripple{animation:introRipple 1.05s var(--ease-out) 1 both}
+@keyframes introRipple{
+  0%{opacity:.78;stroke-width:1.8;transform:scale(.96)}
+  100%{opacity:0;stroke-width:.7;transform:scale(1.42)}
+}
+
+/* ---------- 4) Living Room: Anniversary Halo & Random Pick Button ---------- */
+.obj[data-anniversary="1"] .bay-ring{
+  animation:annivBreath 4.2s ease-in-out infinite}
+@keyframes annivBreath{
+  0%,100%{opacity:.22;stroke:rgba(246,214,148,.65)}
+  50%{opacity:.68;stroke:rgba(255,232,176,.92)}
+}
+#roomChrome{gap:8px}
+#randomPickBtn{font-size:13px}
+#randomPickBtn svg{transition:transform .45s var(--ease-out)}
+#randomPickBtn:hover svg{transform:rotate(90deg) scale(1.06)}
+
+/* ---------- 5) Enhanced 5-Category Entry Prop Polish ---------- */
+/* Fashion: actual hanging garment glides forward as linen veils part */
+.tm-fashion-garment{position:absolute;left:50%;top:50%;width:min(38vw,300px);height:min(62vh,460px);
+  transform:translate(-50%,-50%) scale(.86);opacity:0;pointer-events:none;z-index:3;
+  display:flex;align-items:center;justify-content:center;
+  transform-origin:50% 6%}
+.tm-fashion-garment img{max-width:100%;max-height:100%;object-fit:contain;display:block;
+  filter:drop-shadow(0 24px 36px rgba(0,0,0,.65)) drop-shadow(0 0 24px rgba(255,238,208,.18))}
+#room[data-cat="fashion"].zooming .tm-fashion-garment{
+  animation:tmGarmentGlide 1.14s var(--ease-out) both}
+@keyframes tmGarmentGlide{
+  0%{opacity:0;transform:translate(-50%,-54%) scale(.80) rotate(-2.4deg)}
+  34%{opacity:.96;transform:translate(-50%,-50%) scale(.96) rotate(1.6deg)}
+  74%{opacity:1;transform:translate(-50%,-50%) scale(1.04) rotate(-.5deg)}
+  100%{opacity:0;transform:translate(-50%,-50%) scale(1.10) rotate(0deg)}
+}
+
+/* Real cover/spine overrides on book & LP transition props when populated */
+.tmb-spine.has-real{background-size:100% 100%!important;background-position:center!important}
+.tmb-cover.has-real{background-size:cover!important;background-position:center!important}
+.tmb-cover.has-real .tmb-foil,.tmb-cover.has-real .tmb-rule{opacity:0}
+.tm-lp-sleeve.has-real{background-size:cover!important;background-position:center!important}
+.tm-lp-disc.has-vinyl-tint{
+  background:radial-gradient(circle,
+    transparent 0 32.5%,
+    var(--tm-vinyl-hi,rgba(255,244,224,.12)) 33% 40%,
+    var(--tm-vinyl-base,#171411) 40.5% 97%,
+    #080706 100%)!important}
+
+/* ---------- 6) BOOKS: Physical Empty Shelf Architecture + 3D Spine Pull-Out ---------- */
+.ys-row-wrap{position:relative;padding-top:10px}
+.ys-row{
+  position:relative;
+  display:flex;align-items:flex-end;gap:3px;
+  min-height:226px;width:100%;
+  overflow-x:auto;overflow-y:visible;
+  padding:24px 20px 0 18px;
+  perspective:950px;transform-style:preserve-3d;
+  border-radius:10px 10px 3px 3px;
+  border:1px solid rgba(236,231,221,.08);
+  border-bottom:none;
+  background:
+    /* subtle architectural vertical bay dividers across the empty shelf */
+    repeating-linear-gradient(90deg,
+      transparent 0,transparent 258px,
+      rgba(255,246,230,.035) 258px,rgba(255,246,230,.035) 259px,
+      rgba(0,0,0,.28) 259px,rgba(0,0,0,.28) 261px),
+    /* recessed gallery shelf depth shadow */
+    linear-gradient(180deg,rgba(0,0,0,.56) 0%,rgba(20,17,14,.32) 22%,rgba(28,24,19,.24) 76%,rgba(0,0,0,.44) 100%);
+  box-shadow:inset 0 18px 34px rgba(0,0,0,.62),inset 0 -10px 18px rgba(0,0,0,.45);
+  scrollbar-width:thin}
+/* Physical solid shelf ledge underneath the books */
+.ys-shelf-plank{
+  position:relative;height:12px;width:100%;
+  border-radius:2px 2px 5px 5px;
+  background:linear-gradient(180deg,#3a3229 0%,#26201a 46%,#17130f 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255,244,224,.22),
+    inset 0 -1px 0 rgba(0,0,0,.75),
+    0 12px 24px rgba(0,0,0,.72)}
+/* Subtle metal bookend resting right after the last book */
+.ys-bookend{
+  flex:0 0 auto;width:7px;height:112px;margin-left:1px;
+  border-radius:2px 2px 0 0;
+  background:linear-gradient(90deg,#3d3730 0%,#27221d 55%,#181512 100%);
+  box-shadow:inset 1px 0 0 rgba(255,244,224,.18),4px 6px 14px rgba(0,0,0,.55);
+  pointer-events:none;opacity:.78}
+.ys-empty-space{
+  flex:1 1 auto;min-width:60px;height:100%;display:flex;align-items:flex-end;justify-content:flex-end;
+  padding:0 6px 14px 24px;pointer-events:none}
+.ys-empty-hint{
+  font-family:var(--font-serif);font-size:11px;letter-spacing:.14em;
+  color:rgba(214,205,190,.24);white-space:nowrap}
+
+/* Tactile 3D pull-out hover on individual book spines */
+.ys-spine{
+  transform:translate3d(0,0,0);
+  transition:transform .42s var(--ease-out),box-shadow .42s var(--ease-out),filter .36s var(--ease-out)}
+.ys-row:has(.ys-spine:hover) .ys-spine:not(:hover){
+  filter:brightness(.86)}
+.ys-spine:hover,.ys-spine:focus-visible{
+  transform:translate3d(0,-10px,28px) rotateX(-3.5deg) scale(1.035);
+  z-index:8;outline:none;
+  box-shadow:
+    0 0 0 1px rgba(246,223,174,.52),
+    0 22px 34px rgba(0,0,0,.84),
+    0 4px 12px rgba(246,223,174,.14)}
+
+/* ---------- 7) MUSIC: Plastic-Style Colored Vinyl + Smooth Slide-Out ---------- */
+.lp-disc{
+  background:var(--vinyl-base,#0c0b0a);
+  transition:transform .62s var(--ease-out),box-shadow .5s var(--ease-out);
+  transform:translateX(calc(var(--disc-out,0)*42% + var(--lp-slide,0px))) rotate(var(--lp-disc-rot,0deg))}
+.lp-grooves,.tt-grooves{
+  background:
+    radial-gradient(circle,
+      transparent 0 33.2%,
+      var(--vinyl-sheen,rgba(255,250,242,.08)) 33.4% 40.5%,
+      rgba(0,0,0,.44) 40.8% 41.4%,
+      transparent 41.6% 55.0%,
+      rgba(0,0,0,.48) 55.2% 56.1%,
+      transparent 56.3% 71.2%,
+      rgba(0,0,0,.46) 71.4% 72.3%,
+      transparent 72.5% 86.2%,
+      rgba(0,0,0,.42) 86.4% 87.1%,
+      transparent 87.3% 97.1%,
+      var(--vinyl-rim,rgba(255,248,236,.16)) 97.6% 98.8%,
+      rgba(0,0,0,.62) 99.4% 100%),
+    repeating-radial-gradient(circle,
+      var(--vinyl-hi,#1a1816) 0 1px,
+      var(--vinyl-base,#0b0a09) 1px 2.1px,
+      var(--vinyl-mid,#221f1c) 2.1px 2.8px,
+      var(--vinyl-base,#0d0c0b) 2.8px 3.9px)}
+.tt-disc{background:var(--vinyl-base,#0c0b0a)}
+
+/* ---------- 8) MUSIC Detail: YouTube Music Direct Play Link ---------- */
+.ytm-play-btn{
+  align-self:flex-start;
+  display:inline-flex;align-items:center;gap:8px;
+  margin-top:2px;margin-bottom:2px;
+  padding:7px 14px 7px 11px;border-radius:999px;
+  font-size:12px;font-weight:500;letter-spacing:.03em;
+  color:#f5eee2;text-decoration:none;
+  border:1px solid rgba(255,96,96,.34);
+  background:linear-gradient(180deg,rgba(255,68,68,.16),rgba(180,32,32,.14));
+  box-shadow:0 8px 20px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,220,220,.14);
+  transition:background .25s var(--ease),border-color .25s var(--ease),transform .25s var(--ease-out)}
+.ytm-play-btn[hidden]{display:none}
+.ytm-play-btn:hover{
+  background:linear-gradient(180deg,rgba(255,78,78,.28),rgba(196,38,38,.22));
+  border-color:rgba(255,120,120,.62);transform:translateY(-1px)}
+.ytm-play-btn:active{transform:translateY(0) scale(.98)}
+.ytm-play-btn .ytm-ico{display:inline-flex;color:#ff6b6b}
+.ytm-play-btn .ytm-ext{font-size:11px;opacity:.72}
+
+@media (max-height:460px){
+  .ys-row{min-height:164px;padding:16px 14px 0}
+  .ys-bookend{height:80px}
+  .ys-shelf-plank{height:9px}
+  .ytm-play-btn{padding:5px 12px 5px 9px;font-size:11px;gap:6px}
+}
+@media (prefers-reduced-motion:reduce){
+  .obj.intro-glow .bay-ripple{animation:none}
+  .obj[data-anniversary="1"] .bay-ring{animation:none;opacity:.45}
+}

@@ -249,7 +249,8 @@
   const studio = {
     built: false,
     open: false,
-    equipped: { OUTER: null, TOP: null, BOTTOM: null, SHOES: null, ACC: null }
+    equipped: { OUTER: null, TOP: null, BOTTOM: null, SHOES: null, ACC: null },
+    offsets: {} // slot -> { x: pctOfBoardW, y: pctOfBoardH }
   };
   let studioEls = null;
 
@@ -261,6 +262,7 @@
         id: String(o.id || ("o_" + Math.random().toString(36).slice(2, 9))),
         name: String(o.name).slice(0, 40),
         items: Object.assign({ OUTER: null, TOP: null, BOTTOM: null, SHOES: null, ACC: null }, o.items || {}),
+        offsets: (o.offsets && typeof o.offsets === "object") ? o.offsets : {},
         createdAt: Number(o.createdAt) || Date.now()
       }));
     } catch (e) { return []; }
@@ -425,6 +427,7 @@
     studioEls.slots.addEventListener("click", (e) => {
       if (e.target.closest(".studio-slot-chip.clear-btn")) {
         SLOTS.forEach((s) => { studio.equipped[s] = null; });
+        studio.offsets = {};
         hapticTick(4);
         renderStudio();
         return;
@@ -434,8 +437,77 @@
       const slot = chip.dataset.slot;
       if (studio.equipped[slot]) {
         studio.equipped[slot] = null;
+        delete studio.offsets[slot];
         hapticTick(4);
         renderStudio();
+      }
+    });
+
+    /* Drag garments freely inside the flat-lay canvas (supports touch, mouse & rotated phone mode) */
+    let dragState = null;
+    const axisPt = (e) => document.body.classList.contains("rotated")
+      ? { x: e.clientY, y: -e.clientX }
+      : { x: e.clientX, y: e.clientY };
+
+    studioEls.figure.addEventListener("pointerdown", (e) => {
+      const layer = e.target.closest(".studio-layer[data-slot]");
+      if (!layer || layer.hidden) return;
+      e.preventDefault();
+      const slot = layer.dataset.slot;
+      const rect = studioEls.figure.getBoundingClientRect();
+      const w = document.body.classList.contains("rotated") ? rect.height : rect.width;
+      const h = document.body.classList.contains("rotated") ? rect.width : rect.height;
+      if (!w || !h) return;
+      const cur = studio.offsets[slot] || { x: 0, y: 0 };
+      const pt = axisPt(e);
+      dragState = {
+        slot,
+        layer,
+        pointerId: e.pointerId,
+        startX: pt.x,
+        startY: pt.y,
+        origX: cur.x,
+        origY: cur.y,
+        boardW: w,
+        boardH: h,
+        moved: false
+      };
+      layer.classList.add("is-dragging");
+      try { layer.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+
+    studioEls.figure.addEventListener("pointermove", (e) => {
+      if (!dragState || e.pointerId !== dragState.pointerId) return;
+      const pt = axisPt(e);
+      const dxPx = pt.x - dragState.startX;
+      const dyPx = pt.y - dragState.startY;
+      if (Math.hypot(dxPx, dyPx) > 3) dragState.moved = true;
+      const nx = Math.max(-44, Math.min(44, dragState.origX + (dxPx / dragState.boardW) * 100));
+      const ny = Math.max(-44, Math.min(44, dragState.origY + (dyPx / dragState.boardH) * 100));
+      studio.offsets[dragState.slot] = { x: Number(nx.toFixed(2)), y: Number(ny.toFixed(2)) };
+      dragState.layer.style.setProperty("--dx", `${(nx / 100 * dragState.boardW).toFixed(1)}px`);
+      dragState.layer.style.setProperty("--dy", `${(ny / 100 * dragState.boardH).toFixed(1)}px`);
+    });
+
+    const endDrag = (e) => {
+      if (!dragState || (e.pointerId != null && e.pointerId !== dragState.pointerId)) return;
+      dragState.layer.classList.remove("is-dragging");
+      try { dragState.layer.releasePointerCapture(dragState.pointerId); } catch (err) {}
+      if (dragState.moved) hapticTick(3);
+      dragState = null;
+    };
+    studioEls.figure.addEventListener("pointerup", endDrag);
+    studioEls.figure.addEventListener("pointercancel", endDrag);
+
+    // Double-click / double-tap a garment on the board to snap it back to its default slot position
+    studioEls.figure.addEventListener("dblclick", (e) => {
+      const layer = e.target.closest(".studio-layer[data-slot]");
+      if (!layer || layer.hidden) return;
+      const slot = layer.dataset.slot;
+      if (studio.offsets[slot]) {
+        delete studio.offsets[slot];
+        hapticTick(4);
+        renderStudioFigure();
       }
     });
 
@@ -447,6 +519,7 @@
       const slot = classifyFashion(it) || "TOP";
       if (studio.equipped[slot] && studio.equipped[slot] === card.dataset.key) {
         studio.equipped[slot] = null; // tap again → take off
+        delete studio.offsets[slot];
       } else {
         studio.equipped[slot] = card.dataset.key; // equip (replaces same slot)
       }
@@ -464,6 +537,7 @@
         id: "o_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
         name,
         items: Object.assign({}, studio.equipped),
+        offsets: JSON.parse(JSON.stringify(studio.offsets || {})),
         createdAt: Date.now()
       };
       // same name → replace (keeps the list tidy)
@@ -492,6 +566,7 @@
         const k = o.items && o.items[s];
         studio.equipped[s] = k && itemByKey(k) ? k : null;
       });
+      studio.offsets = (o.offsets && typeof o.offsets === "object") ? JSON.parse(JSON.stringify(o.offsets)) : {};
       hapticTick(5);
       renderStudio();
       showStudioMsg("‘" + o.name + "’ 코디를 불러왔어요.");
@@ -541,6 +616,9 @@
     if (studioEls.boardTag) {
       studioEls.boardTag.textContent = count > 0 ? `FLAT-LAY · ${count} ${count === 1 ? "PIECE" : "PIECES"}` : "FLAT-LAY";
     }
+    const rect = studioEls.figure.getBoundingClientRect();
+    const boardW = (document.body.classList.contains("rotated") ? rect.height : rect.width) || 320;
+    const boardH = (document.body.classList.contains("rotated") ? rect.width : rect.height) || 400;
     SLOTS.forEach((slot) => {
       const img = studioEls.figure.querySelector(`.studio-layer[data-slot="${slot}"]`);
       if (!img) return;
@@ -550,6 +628,8 @@
         img.removeAttribute("src");
         img.removeAttribute("data-raw-src");
         img.removeAttribute("data-kind");
+        img.style.setProperty("--dx", "0px");
+        img.style.setProperty("--dy", "0px");
         return;
       }
       const rawSrc = it.frontImageUrl || it.imageUrl || "";
@@ -557,10 +637,13 @@
       img.hidden = !rawSrc;
       if (slot === "ACC") img.dataset.kind = accKind(it); else img.removeAttribute("data-kind");
       const m = microFor(it);
+      const off = studio.offsets[slot] || { x: 0, y: 0 };
       img.style.setProperty("--mrot", m.rot + "deg");
       img.style.setProperty("--mx", m.mx + "%");
       img.style.setProperty("--my", m.my + "%");
       img.style.setProperty("--ms", m.ms);
+      img.style.setProperty("--dx", `${((off.x || 0) / 100 * boardW).toFixed(1)}px`);
+      img.style.setProperty("--dy", `${((off.y || 0) / 100 * boardH).toFixed(1)}px`);
       if (rawSrc && img.dataset.rawSrc !== rawSrc) {
         img.dataset.rawSrc = rawSrc;
         img.setAttribute("src", rawSrc);

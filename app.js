@@ -134,7 +134,26 @@ async function loadData() {
     } catch (e) { /* fall back to embedded example data */ }
   }
   updateRoomCounts();
+  if (window.TasteV9 && typeof window.TasteV9.applyAnniversaryGlow === "function") {
+    window.TasteV9.applyAnniversaryGlow(allItems);
+  }
 }
+
+window.__tasteRandomPick = function () {
+  if (!allItems.length || navigating) return;
+  const pick = allItems[Math.floor(Math.random() * allItems.length)];
+  if (!pick || !pick.category) return;
+  const objEl = $(`#roomSvg .obj[data-cat="${pick.category}"]`);
+  openCategory(pick.category, objEl);
+  const wait = REDUCED ? 100 : (ENTRY[pick.category] ? ENTRY[pick.category].roomMs + 80 : 1220);
+  setTimeout(() => {
+    if (currentCat === pick.category && !shelfEl.hidden) {
+      const idx = shelfItems.indexOf(pick);
+      if (idx >= 0) { pos = idx; animTarget = idx; layoutShelf(); }
+      openDetail(pick);
+    }
+  }, wait);
+};
 
 function updateRoomCounts() {
   const counts = {};
@@ -318,14 +337,60 @@ const ENTRY = {
   furniture: { dur: 960, stagger: 60, roomMs: 1150 }
 };
 
+let lastRoomFocus = { ox: 50, oy: 50, tx: "0px", ty: "0px", cat: "" };
+
+function hydrateThematicProp(cat) {
+  const first = allItems.find((it) => it.category === cat);
+  if (cat === "book") {
+    const spineEl = $(".tmb-spine");
+    const coverEl = $(".tmb-cover");
+    const spineUrl = first && ((first.metadata && first.metadata.spine_url) || first.spineUrl || "");
+    const coverUrl = first && first.imageUrl || "";
+    if (spineEl) {
+      spineEl.classList.toggle("has-real", !!spineUrl);
+      spineEl.style.backgroundImage = spineUrl ? `url("${spineUrl}")` : "";
+    }
+    if (coverEl) {
+      coverEl.classList.toggle("has-real", !!coverUrl);
+      coverEl.style.backgroundImage = coverUrl ? `url("${coverUrl}")` : "";
+    }
+  } else if (cat === "music") {
+    const sleeveEl = $(".tm-lp-sleeve");
+    const discEl = $(".tm-lp-disc");
+    const coverUrl = first && first.imageUrl || "";
+    if (sleeveEl) {
+      sleeveEl.classList.toggle("has-real", !!coverUrl);
+      sleeveEl.style.backgroundImage = coverUrl ? `url("${coverUrl}")` : "";
+    }
+    if (discEl && first && window.TasteV9) {
+      const vp = window.TasteV9.vinylStyleFor(first);
+      discEl.classList.add("has-vinyl-tint");
+      discEl.style.setProperty("--tm-vinyl-base", vp.base);
+      discEl.style.setProperty("--tm-vinyl-hi", vp.hi);
+    } else if (discEl) {
+      discEl.classList.remove("has-vinyl-tint");
+    }
+  } else if (cat === "fashion") {
+    const wrap = $("#tmFashionGarment");
+    const img = wrap && wrap.querySelector("img");
+    const src = first && (first.frontImageUrl || first.imageUrl) || "";
+    if (wrap && img) {
+      wrap.hidden = !src;
+      if (src) img.src = src;
+    }
+  }
+}
+
 function openCategory(cat, objEl) {
   if (navigating) return;
   navigating = true;
+  if (window.TasteV9 && typeof window.TasteV9.cancelRoomIntro === "function") window.TasteV9.cancelRoomIntro();
   const token = ++navToken;
   currentCat = cat;
   hapticsArmed = true; // the tap that opens a category arms the arrival tick
   $$(".obj").forEach((el) => el.removeAttribute("data-active"));
   if (objEl) objEl.setAttribute("data-active", "1");
+  hydrateThematicProp(cat);
 
   syncStageSize(); // keep --stage-w/--stage-h fresh so mobile/rotated overlays size correctly
   const stage = $("#roomStage");
@@ -358,10 +423,13 @@ function openCategory(cat, objEl) {
     vx = toVpX(ox); vy = oy;
     // Move the transform-origin to the focus point now, with a compensating translate
     // ((centre - origin) * (1 - baseScale)) so the resting framing does not jump.
+    const ztx = ((0.5 - ox / 100) * W * (1 - ROOM_VIEW.k)).toFixed(2) + "px";
+    const zty = ((0.5 - oy / 100) * H * (1 - ROOM_VIEW.k)).toFixed(2) + "px";
+    lastRoomFocus = { ox, oy, tx: ztx, ty: zty, cat };
     stage.style.transition = "none";
     stage.style.transformOrigin = `${ox.toFixed(2)}% ${oy.toFixed(2)}%`;
-    roomEl.style.setProperty("--zoom-tx", ((0.5 - ox / 100) * W * (1 - ROOM_VIEW.k)).toFixed(2) + "px");
-    roomEl.style.setProperty("--zoom-ty", ((0.5 - oy / 100) * H * (1 - ROOM_VIEW.k)).toFixed(2) + "px");
+    roomEl.style.setProperty("--zoom-tx", ztx);
+    roomEl.style.setProperty("--zoom-ty", zty);
     // start the dolly from dead centre (drop any live pointer/gyro parallax offsets)
     stage.style.setProperty("--px", "0px"); stage.style.setProperty("--py", "0px");
     stage.style.setProperty("--ry", "0deg"); stage.style.setProperty("--rx", "0deg");
@@ -433,22 +501,23 @@ function backToRoom() {
   if (detailState) detailState.raf = null;
   detailEl.hidden = true;
   detailEl.classList.remove("open");
-  // putting it back: a weighty, clean return — the room emerges a step in front of the work, warm and dim,
-  // then settles back to the full gallery panorama (scale 1.05→1.0, blur 5px→0, opacity .55→1 in .86s)
+  // Continuous reverse camera path: start zoomed in at the exact object focus we entered from,
+  // then dolly smoothly backward to the resting full-room composition.
   roomEl.hidden = false;
   restoreRoomPan();
   roomEl.classList.remove("elevating", "zooming", "parallax-live");
   $$(".obj").forEach((el) => el.removeAttribute("data-active"));
   const stage = $("#roomStage");
-  roomEl.style.removeProperty("--zoom-tx");
-  roomEl.style.removeProperty("--zoom-ty");
   if (stage) {
-    stage.style.transformOrigin = "50% 50%";
+    const f = lastRoomFocus || { ox: 50, oy: 50, tx: "0px", ty: "0px" };
+    roomEl.style.setProperty("--zoom-tx", f.tx);
+    roomEl.style.setProperty("--zoom-ty", f.ty);
+    stage.style.transformOrigin = `${f.ox.toFixed(2)}% ${f.oy.toFixed(2)}%`;
     stage.style.transition = "none";
     if (!REDUCED) {
-      stage.style.transform = "translate3d(0,0,0) scale(calc(var(--room-scale,1.06) * 1.05)) translate3d(0,0,0) rotateY(0deg) rotateX(0deg)";
-      stage.style.filter = "blur(5px) brightness(.80) saturate(.96)";
-      stage.style.opacity = ".55";
+      stage.style.transform = `translate3d(${f.tx},${f.ty},0) scale(calc(var(--room-scale,1.06) * 1.38)) rotateY(0deg) rotateX(0deg)`;
+      stage.style.filter = "blur(6px) brightness(.74) saturate(.94)";
+      stage.style.opacity = ".38";
     }
     void stage.getBoundingClientRect();
     stage.style.transition = "";
@@ -456,7 +525,18 @@ function backToRoom() {
     else { stage.style.transform = ""; stage.style.filter = ""; stage.style.opacity = ""; }
   }
   roomEl.classList.add("returning");
-  setTimeout(() => { if (token === navToken) roomEl.classList.remove("returning"); }, REDUCED ? 60 : 880);
+  setTimeout(() => {
+    if (token !== navToken) return;
+    roomEl.classList.remove("returning");
+    if (stage) {
+      stage.style.transition = "none";
+      stage.style.transformOrigin = "50% 50%";
+      roomEl.style.removeProperty("--zoom-tx");
+      roomEl.style.removeProperty("--zoom-ty");
+      void stage.getBoundingClientRect();
+      stage.style.transition = "";
+    }
+  }, REDUCED ? 60 : 880);
   startRoomAtmosphere();
   shelfEl.classList.remove("shelf-in", "entering", "receded");
   setTimeout(() => {
@@ -664,8 +744,11 @@ function shelfItemHTML(item, i, cat) {
     ? `<img src="${item.imageUrl}" alt="${escapeHtml(item.title)}" loading="lazy" decoding="async" draggable="false" onerror="this.outerHTML='<div class=fallback>${escapeHtml(item.title)}</div>'">`
     : `<div class="fallback">${escapeHtml(item.title)}</div>`;
   const face = `<div class="face">${img}<div class="hinge"></div><div class="sheen"></div><div class="shade"></div></div>`;
-  if (cat === "music") return `
-    <div class="lp-disc" aria-hidden="true"><div class="lp-spin"><div class="lp-grooves"></div><div class="lp-label" ${item.imageUrl ? `style="background-image:url('${item.imageUrl}')"` : ""}></div></div><div class="lp-glint"></div></div>${face}`;
+  if (cat === "music") {
+    const vStyle = window.TasteV9 ? window.TasteV9.vinylCssVars(item) : "";
+    return `
+    <div class="lp-disc" ${vStyle ? `style="${vStyle}"` : ""} aria-hidden="true"><div class="lp-spin"><div class="lp-grooves"></div><div class="lp-label" ${item.imageUrl ? `style="background-image:url('${item.imageUrl}')"` : ""}></div></div><div class="lp-glint"></div></div>${face}`;
+  }
   if (cat === "book") {
     const spine = (item.metadata && item.metadata.spine_url) || item.spineUrl || "";
     const back = (item.metadata && item.metadata.back_url) || item.backImageUrl || "";
@@ -775,7 +858,10 @@ function renderBookYearShelf(books) {
     ].filter(Boolean).join(" · ");
     return `<div class="ys-year-block">
       <h2 class="ys-year-title">${escapeHtml(yr)}</h2>
-      <div class="ys-row-wrap"><div class="ys-row">${spines}</div></div>
+      <div class="ys-row-wrap">
+        <div class="ys-row">${spines}<span class="ys-bookend" aria-hidden="true"></span><div class="ys-empty-space" aria-hidden="true"><span class="ys-empty-hint">${list.length < 18 ? "EMPTY SHELF" : ""}</span></div></div>
+        <div class="ys-shelf-plank" aria-hidden="true"></div>
+      </div>
       <div class="ys-stats">
         <span><strong>${list.length}권</strong></span>
         <span>${escapeHtml(rightMeta)}</span>
@@ -940,6 +1026,13 @@ function buildShelf(cat, amp = 1) {
   if (cat === "fashion") setupFashionPool(buildToken);
   const isYears = cat === "book" && bookViewMode === "years";
   shelfEl.classList.toggle("year-view", isYears);
+  if (cat === "book") {
+    $$("#bookViewSwitch .vs-btn").forEach((b) => {
+      const active = b.dataset.view === bookViewMode;
+      b.classList.toggle("active", active);
+      b.setAttribute("aria-selected", String(active));
+    });
+  }
   const ys = $("#bookYearShelf");
   if (ys) ys.hidden = !isYears;
   if (isYears) renderBookYearShelf(shelfItems);
@@ -1200,6 +1293,12 @@ function layoutShelf() {
     // like pulling one record out of a crate opens a gap around it
     const push = Math.sign(off) * spacing * 0.07 * Math.exp(-Math.pow(abs - 1, 2) / 0.4);
     let x = Math.sign(off) * spread * spacing * 1.28 * compression + push;
+    if (currentCat === "book" && els.length > 1) {
+      // Anchor the focal book gently left-of-center so remaining books flow naturally to the right
+      const stageW = $("#stage").clientWidth || 844;
+      const lead = stageW > 640 ? Math.min(stageW * 0.13, 148) : 0;
+      x -= lead;
+    }
     if (currentCat === "fashion") {
       // garments keep their own widths: rail spacing follows each piece,
       // centers accumulate by half-widths + a breathing gap
@@ -1730,6 +1829,39 @@ function openDetail(item) {
   detailEl.classList.remove("show-photo", "playing");
   const label = $("#turntable .tt-label");
   label.style.backgroundImage = item.imageUrl ? `url("${item.imageUrl}")` : "none";
+  const ttDisc = $("#turntable .tt-disc");
+  if (ttDisc && item.category === "music" && window.TasteV9) {
+    const vp = window.TasteV9.vinylStyleFor(item);
+    ttDisc.style.setProperty("--vinyl-base", vp.base);
+    ttDisc.style.setProperty("--vinyl-mid", vp.mid);
+    ttDisc.style.setProperty("--vinyl-hi", vp.hi);
+    ttDisc.style.setProperty("--vinyl-rim", vp.rim);
+    ttDisc.style.setProperty("--vinyl-sheen", vp.sheen);
+  }
+  const ytmEl = $("#dYtmLink");
+  if (ytmEl) {
+    if (item.category === "music") {
+      const md = item.metadata || {};
+      let ytmUrl = md.youtube_music_url || "";
+      const rawUrl = item.sourceUrl || "";
+      if (!ytmUrl && /music\.youtube\.com/i.test(rawUrl)) {
+        ytmUrl = rawUrl;
+      } else if (!ytmUrl && /(?:youtube\.com\/watch\?v=|youtu\.be\/)([A-Za-z0-9_-]{11})/i.test(rawUrl)) {
+        const m = rawUrl.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([A-Za-z0-9_-]{11})/i);
+        ytmUrl = `https://music.youtube.com/watch?v=${m[1]}`;
+      } else if (!ytmUrl && item.source === "youtube_music" && /^[A-Za-z0-9_-]{11}$/.test(String(item.externalId || ""))) {
+        ytmUrl = `https://music.youtube.com/watch?v=${item.externalId}`;
+      } else if (!ytmUrl) {
+        const q = [item.title, item.creator].filter(Boolean).join(" ");
+        ytmUrl = `https://music.youtube.com/search?q=${encodeURIComponent(q)}`;
+      }
+      ytmEl.href = ytmUrl;
+      ytmEl.hidden = false;
+    } else {
+      ytmEl.hidden = true;
+      ytmEl.removeAttribute("href");
+    }
+  }
   const ci = Math.max(0, Math.min(rackSpin.length - 1, Math.round(pos)));
   const initRotY = item.category === "fashion" ? (rackSpin[ci] ? rackSpin[ci].rotY : -12) : -16;
   detailState = { item, rotY: initRotY, rotX: 3, velY: 0,
