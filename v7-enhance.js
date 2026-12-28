@@ -281,16 +281,79 @@
   }
   function microFor(item) {
     const h = hashStr(itemKeyOf(item));
-    const rot = ((h % 41) / 10 - 2).toFixed(2);        // -2.0 .. +2.0 deg
-    const mx = (((h >> 6) % 21) / 10 - 1).toFixed(2);  // -1.0 .. +1.0 %
-    const my = (((h >> 11) % 21) / 10 - 1).toFixed(2); // -1.0 .. +1.0 %
-    const ms = (0.985 + ((h >> 16) % 6) / 200).toFixed(3); // 0.985 .. 1.010
+    const rot = ((h % 33) / 10 - 1.6).toFixed(2);      // -1.6 .. +1.6 deg subtle editorial tilt
+    const mx = (((h >> 6) % 15) / 10 - 0.7).toFixed(2); // -0.7 .. +0.7 %
+    const my = (((h >> 11) % 15) / 10 - 0.7).toFixed(2);
+    const ms = (0.985 + ((h >> 16) % 5) / 200).toFixed(3);
     return { rot, mx, my, ms };
   }
   function accKind(item) {
     const md = mdOf(item);
     const t = [item && item.title, item && item.form, md.item_type, md.musinsa_category].filter(Boolean).join(" ").toLowerCase();
     return /캡|모자|cap|hat|비니|버킷햇|headwear/.test(t) ? "cap" : "bag";
+  }
+
+  /* Automatic tight-crop + white-halo defringe for flat-lay cutouts (cached per URL) */
+  const flatlayCutoutCache = new Map();
+  function cleanFlatlayCutout(url) {
+    if (!url) return Promise.resolve("");
+    if (flatlayCutoutCache.has(url)) return flatlayCutoutCache.get(url);
+    const p = new Promise((resolve) => {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => {
+        try {
+          const maxSide = 640;
+          const scale = Math.min(1, maxSide / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+          const w = Math.max(1, Math.round(img.naturalWidth * scale));
+          const h = Math.max(1, Math.round(img.naturalHeight * scale));
+          const cv = document.createElement("canvas");
+          cv.width = w; cv.height = h;
+          const ctx = cv.getContext("2d", { willReadFrequently: true });
+          ctx.drawImage(img, 0, 0, w, h);
+          const id = ctx.getImageData(0, 0, w, h);
+          const d = id.data;
+          let minX = w, minY = h, maxX = -1, maxY = -1;
+          let hasTransparent = false;
+          for (let y = 0; y < h; y++) {
+            for (let x = 0; x < w; x++) {
+              const i = (y * w + x) * 4;
+              const a = d[i + 3];
+              if (a < 245) hasTransparent = true;
+              // Softly defringe semi-transparent bright white matting halo around dark cutouts
+              if (a > 0 && a < 215 && d[i] > 208 && d[i + 1] > 208 && d[i + 2] > 208) {
+                d[i + 3] = Math.max(0, Math.round(a * 0.25));
+              }
+              if (d[i + 3] > 22) {
+                if (x < minX) minX = x;
+                if (x > maxX) maxX = x;
+                if (y < minY) minY = y;
+                if (y > maxY) maxY = y;
+              }
+            }
+          }
+          if (!hasTransparent || maxX <= minX || maxY <= minY) {
+            resolve(url);
+            return;
+          }
+          ctx.putImageData(id, 0, 0);
+          const pad = 4;
+          const sx = Math.max(0, minX - pad), sy = Math.max(0, minY - pad);
+          const sw = Math.min(w - sx, maxX - minX + 1 + pad * 2);
+          const sh = Math.min(h - sy, maxY - minY + 1 + pad * 2);
+          const out = document.createElement("canvas");
+          out.width = sw; out.height = sh;
+          out.getContext("2d").drawImage(cv, sx, sy, sw, sh, 0, 0, sw, sh);
+          resolve(out.toDataURL("image/png"));
+        } catch (e) {
+          resolve(url);
+        }
+      };
+      img.onerror = () => resolve(url);
+      img.src = url;
+    });
+    flatlayCutoutCache.set(url, p);
+    return p;
   }
 
   function buildStudio() {
@@ -307,20 +370,23 @@
         <header class="studio-head">
           <div class="studio-head-left">
             <span class="studio-title">STUDIO</span>
-            <span class="studio-sub">177cm · 70kg 마네킹 피팅</span>
+            <span class="studio-sub">플랫레이 코디 보드 · 컬러 &amp; 실루엣 조합</span>
           </div>
           <button type="button" class="studio-close" id="studioClose">닫기</button>
         </header>
         <div class="studio-body">
           <div class="studio-stage">
             <div class="studio-figure" id="studioFigure">
-              <img class="studio-mannequin" src="assets/studio/mannequin-177-70.webp" alt="177cm · 70kg 마네킹" draggable="false">
+              <div class="studio-board-empty" id="studioBoardEmpty">
+                <span class="sbe-kicker">FLAT-LAY BOARD</span>
+                <span class="sbe-copy">오른쪽 옷장에서 옷과 액세서리를 골라<br>컬러와 실루엣 조화를 맞춰 보세요</span>
+              </div>
               <img class="studio-layer" data-slot="BOTTOM" alt="" draggable="false" hidden>
               <img class="studio-layer" data-slot="TOP" alt="" draggable="false" hidden>
               <img class="studio-layer" data-slot="OUTER" alt="" draggable="false" hidden>
               <img class="studio-layer" data-slot="SHOES" alt="" draggable="false" hidden>
               <img class="studio-layer" data-slot="ACC" alt="" draggable="false" hidden>
-              <div class="studio-figure-tag">177cm · 70kg</div>
+              <div class="studio-figure-tag" id="studioBoardTag">FLAT-LAY</div>
             </div>
             <div class="studio-slots" id="studioSlots" role="group" aria-label="코디 슬롯"></div>
           </div>
@@ -341,6 +407,8 @@
     studioEls = {
       overlay: ov,
       figure: ov.querySelector("#studioFigure"),
+      boardEmpty: ov.querySelector("#studioBoardEmpty"),
+      boardTag: ov.querySelector("#studioBoardTag"),
       slots: ov.querySelector("#studioSlots"),
       picker: ov.querySelector("#studioPicker"),
       pickerCount: ov.querySelector("#studioPickerCount"),
@@ -355,6 +423,12 @@
     ov.addEventListener("click", (e) => { if (e.target === ov) closeStudio(); });
 
     studioEls.slots.addEventListener("click", (e) => {
+      if (e.target.closest(".studio-slot-chip.clear-btn")) {
+        SLOTS.forEach((s) => { studio.equipped[s] = null; });
+        hapticTick(4);
+        renderStudio();
+        return;
+      }
       const chip = e.target.closest(".studio-slot-chip[data-slot]");
       if (!chip) return;
       const slot = chip.dataset.slot;
@@ -383,7 +457,7 @@
     studioEls.form.addEventListener("submit", (e) => {
       e.preventDefault();
       const picked = SLOTS.filter((s) => studio.equipped[s]);
-      if (!picked.length) { showStudioMsg("옷을 먼저 골라 주세요. 옷장에서 아이템을 탭하면 슬롯에 장착돼요."); return; }
+      if (!picked.length) { showStudioMsg("옷을 먼저 골라 주세요. 옷장에서 아이템을 탭하면 보드에 올라가요."); return; }
       const rawName = (studioEls.name.value || "").trim();
       const name = (rawName || ("코디 " + (outfits.length + 1))).slice(0, 28);
       const entry = {
@@ -444,16 +518,29 @@
 
   function renderStudioSlots() {
     if (!studioEls) return;
-    studioEls.slots.innerHTML = SLOTS.map((s) => {
+    const filledCount = SLOTS.filter((s) => itemByKey(studio.equipped[s])).length;
+    const chips = SLOTS.map((s) => {
       const it = itemByKey(studio.equipped[s]);
       return `<button type="button" class="studio-slot-chip${it ? " filled" : ""}" data-slot="${s}" aria-label="${s}${it ? " · " + esc(it.title) + " (탭해서 빼기)" : " 비어 있음"}">
         <span class="ss-slot">${s}</span><span class="ss-name">${it ? esc(it.title) : "—"}</span>
       </button>`;
-    }).join("");
+    });
+    if (filledCount > 0) {
+      chips.push(`<button type="button" class="studio-slot-chip clear-btn" aria-label="코디 보드 초기화"><span class="ss-slot">CLEAR</span></button>`);
+    }
+    studioEls.slots.innerHTML = chips.join("");
   }
 
   function renderStudioFigure() {
     if (!studioEls) return;
+    const hasOuter = !!itemByKey(studio.equipped.OUTER);
+    const hasTop = !!itemByKey(studio.equipped.TOP);
+    const count = SLOTS.filter((s) => itemByKey(studio.equipped[s])).length;
+    studioEls.figure.classList.toggle("has-both-upper", hasOuter && hasTop);
+    if (studioEls.boardEmpty) studioEls.boardEmpty.hidden = count > 0;
+    if (studioEls.boardTag) {
+      studioEls.boardTag.textContent = count > 0 ? `FLAT-LAY · ${count} ${count === 1 ? "PIECE" : "PIECES"}` : "FLAT-LAY";
+    }
     SLOTS.forEach((slot) => {
       const img = studioEls.figure.querySelector(`.studio-layer[data-slot="${slot}"]`);
       if (!img) return;
@@ -461,19 +548,28 @@
       if (!it) {
         img.hidden = true;
         img.removeAttribute("src");
+        img.removeAttribute("data-raw-src");
         img.removeAttribute("data-kind");
         return;
       }
-      const src = it.frontImageUrl || it.imageUrl || "";
-      if (img.getAttribute("src") !== src) img.setAttribute("src", src);
+      const rawSrc = it.frontImageUrl || it.imageUrl || "";
       img.alt = it.title || slot;
-      img.hidden = !src;
+      img.hidden = !rawSrc;
       if (slot === "ACC") img.dataset.kind = accKind(it); else img.removeAttribute("data-kind");
       const m = microFor(it);
       img.style.setProperty("--mrot", m.rot + "deg");
       img.style.setProperty("--mx", m.mx + "%");
       img.style.setProperty("--my", m.my + "%");
       img.style.setProperty("--ms", m.ms);
+      if (rawSrc && img.dataset.rawSrc !== rawSrc) {
+        img.dataset.rawSrc = rawSrc;
+        img.setAttribute("src", rawSrc);
+        cleanFlatlayCutout(rawSrc).then((cleanUrl) => {
+          if (cleanUrl && img.dataset.rawSrc === rawSrc && !img.hidden) {
+            img.setAttribute("src", cleanUrl);
+          }
+        });
+      }
     });
   }
 

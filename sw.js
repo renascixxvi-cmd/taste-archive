@@ -11,9 +11,9 @@
 */
 'use strict';
 
-const VERSION = 'taste-v8';
-const SHELL_CACHE = VERSION + '-shell'; // taste-v8-shell
-const IMG_CACHE = VERSION + '-img';     // taste-v8-img
+const VERSION = 'taste-v9';
+const SHELL_CACHE = VERSION + '-shell'; // taste-v9-shell
+const IMG_CACHE = VERSION + '-img';     // taste-v9-img
 const SUPABASE_HOST = 'ynelintrgvgrgdisbmfe.supabase.co';
 const NETWORK_TIMEOUT_MS = 4000;
 
@@ -39,7 +39,6 @@ const PRECACHE = [
   './assets/transitions/vinyl-disc-real.webp',
   './assets/transitions/linen-curtain.webp',
   './assets/transitions/lamp-wall-wash.webp',
-  './assets/studio/mannequin-177-70.webp',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-192.png',
