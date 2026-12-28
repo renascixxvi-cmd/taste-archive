@@ -1,8 +1,8 @@
 :root{
-  --ink:#f0eadd; --muted:#9b958a; --line:rgba(236,231,221,.16);
-  /* Taste typography — Pretendard for Korean UI, Cormorant Garamond + Noto Serif KR for editorial headings/numbers */
-  --font-sans:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
-  --font-serif:"Cormorant Garamond","Noto Serif KR",Georgia,"Times New Roman","Noto Serif CJK KR",serif;
+  --ink:#f3f3f1; --muted:#8e8e93; --line:rgba(255,255,255,.13);
+  /* Taste typography — Inter (clean modern English grotesque) + Pretendard (Korean UI) */
+  --font-sans:"Inter","Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+  --font-serif:"Inter","Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
   --ease:cubic-bezier(.22,.61,.21,1);
   --ease-out:cubic-bezier(.16,.84,.24,1);
   --stage-h:100dvh; --stage-w:100dvw; --fashion-unit:min(100dvh,72dvw,760px);
@@ -18,16 +18,14 @@ body.rotated{
   --pad-b:env(safe-area-inset-left,0px); --pad-l:env(safe-area-inset-top,0px);
 }
 *{box-sizing:border-box;margin:0;padding:0}
-/* full-bleed canvas: the system cutout / nav-bar area must never show a white band, so the
-   page itself is painted #221A14 (same as manifest background_color/theme_color) and fills
-   the whole screen (viewport-fit=cover). Safe-area insets only offset the chrome buttons. */
-html,body{height:100%;width:100%;margin:0;background-color:#221A14;overflow:hidden;color:var(--ink);
-  font-family:var(--font-sans);line-height:1.5;letter-spacing:-.003em;
+/* full-bleed canvas: pure obsidian #0a0a0b fills the whole screen (viewport-fit=cover). */
+html,body{height:100%;width:100%;margin:0;background-color:#0a0a0b;overflow:hidden;color:var(--ink);
+  font-family:var(--font-sans);line-height:1.5;letter-spacing:-.01em;
   -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overscroll-behavior:none}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 input,select{font-family:inherit}
 
-#stage{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;overflow:hidden;background-color:#221A14}
+#stage{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;overflow:hidden;background-color:#0a0a0b}
 body.rotated #stage{inset:auto;top:50%;left:50%;width:100dvh;height:100dvw;
   transform:translate(-50%,-50%) rotate(90deg)}
 

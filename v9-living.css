@@ -142,9 +142,8 @@
   transform:translate3d(0,-10px,28px) rotateX(-3.5deg) scale(1.035);
   z-index:8;outline:none;
   box-shadow:
-    0 0 0 1px rgba(246,223,174,.52),
-    0 22px 34px rgba(0,0,0,.84),
-    0 4px 12px rgba(246,223,174,.14)}
+    0 0 0 1px rgba(255,255,255,.42),
+    0 22px 34px rgba(0,0,0,.84)}
 
 /* ---------- 7) MUSIC: Plastic-Style Colored Vinyl + Smooth Slide-Out ---------- */
 .lp-disc{
@@ -179,19 +178,125 @@
   display:inline-flex;align-items:center;gap:8px;
   margin-top:2px;margin-bottom:2px;
   padding:7px 14px 7px 11px;border-radius:999px;
-  font-size:12px;font-weight:500;letter-spacing:.03em;
-  color:#f5eee2;text-decoration:none;
-  border:1px solid rgba(255,96,96,.34);
-  background:linear-gradient(180deg,rgba(255,68,68,.16),rgba(180,32,32,.14));
-  box-shadow:0 8px 20px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,220,220,.14);
-  transition:background .25s var(--ease),border-color .25s var(--ease),transform .25s var(--ease-out)}
+  font-size:12px;font-weight:500;letter-spacing:.01em;
+  color:#f4f4f2;text-decoration:none;
+  border:1px solid rgba(255,255,255,.16);
+  background:rgba(255,255,255,.06);
+  box-shadow:0 8px 20px rgba(0,0,0,.38);
+  transition:background .22s var(--ease),border-color .22s var(--ease),transform .22s var(--ease-out)}
 .ytm-play-btn[hidden]{display:none}
 .ytm-play-btn:hover{
-  background:linear-gradient(180deg,rgba(255,78,78,.28),rgba(196,38,38,.22));
-  border-color:rgba(255,120,120,.62);transform:translateY(-1px)}
+  background:rgba(255,255,255,.13);
+  border-color:rgba(255,255,255,.34);transform:translateY(-1px)}
 .ytm-play-btn:active{transform:translateY(0) scale(.98)}
-.ytm-play-btn .ytm-ico{display:inline-flex;color:#ff6b6b}
-.ytm-play-btn .ytm-ext{font-size:11px;opacity:.72}
+.ytm-play-btn .ytm-ico{display:inline-flex;color:#ff4e4e}
+.ytm-play-btn .ytm-ext{font-size:11px;opacity:.62}
+
+/* ============================================================
+   9) OBSIDIAN MINIMAL MONOCHROME SYSTEM (Zero Gold / Modern Sans)
+   Clean black surfaces, hairline white borders, crisp high-contrast
+   active pills, modern Inter + Pretendard typography throughout.
+   ============================================================ */
+#shelf,#bookYearShelf{background:radial-gradient(88% 72% at 50% 42%,#111113 0%,#09090a 58%,#050506 100%)}
+#detail.open{background:rgba(7,7,8,.97)}
+
+/* Modern geometric English typography rhythm (replaces dated wide-tracked serif) */
+.shelf-title,.detail-cat,.empty-title,.inbox-title,.studio-title,
+#fashionToolbar .t7-title,#filmToolbar .ft-title{
+  font-family:var(--font-sans);font-weight:500;letter-spacing:.12em;color:#f2f2f0}
+.t7-filter-btn>span:not(.t7-badge),.film-filter-btn>span:not(.ff-badge),
+.music-seg .ms-btn,.furn-mode-toggle button,.furn-auto-btn,
+.studio-slot-chip .ss-slot,.studio-item .si-slot,.studio-outfit .so-slots,
+.studio-figure-tag,.studio-board-empty .sbe-kicker{
+  font-family:var(--font-sans);font-weight:500;letter-spacing:.09em}
+.sp-title{font-family:var(--font-sans);font-weight:600;letter-spacing:-.01em}
+
+/* Pure monochrome minimal buttons — zero gold/amber borders or fills */
+.ghost,.glass-icon,.t7-filter-btn,.t7-studio-btn,.film-filter-btn,
+.studio-close,#fashionToolbar .t7-close,#filmToolbar .ft-close,
+#filmToolbar .ft-reset,.furn-auto-btn{
+  color:#e8e8e6;
+  border-color:rgba(255,255,255,.14);
+  background:rgba(16,16,18,.68);
+  box-shadow:none}
+.ghost:hover,.glass-icon:hover,.t7-filter-btn:hover,.t7-studio-btn:hover,
+.film-filter-btn:hover,.studio-close:hover,#fashionToolbar .t7-close:hover,
+#filmToolbar .ft-close:hover,#filmToolbar .ft-reset:hover,.furn-auto-btn:hover{
+  color:#ffffff;
+  border-color:rgba(255,255,255,.32);
+  background:rgba(255,255,255,.10)}
+
+/* Active / expanded / filled states: crisp white & obsidian minimal contrast */
+.t7-filter-btn[aria-expanded="true"],.film-filter-btn[aria-expanded="true"],
+.t7-filter-btn.has-active,.film-filter-btn.has-active,.furn-auto-btn.on{
+  color:#ffffff;
+  border-color:rgba(255,255,255,.42);
+  background:rgba(255,255,255,.14);
+  box-shadow:none}
+.t7-filter-btn .t7-badge,.film-filter-btn .ff-badge{color:#ffffff;font-family:var(--font-sans);font-weight:600}
+
+.view-switch,.music-seg,.furn-mode-toggle{
+  background:rgba(14,14,16,.78);border-color:rgba(255,255,255,.13)}
+.vs-btn.active,.music-seg .ms-btn.active,.furn-mode-toggle button.active,
+#fashionToolbar .t7-chip.active,#filmToolbar .ft-chip.active,
+#filmToolbar .ft-row .ft-chip.active,.film-craft .fc-chip.active{
+  background:#f2f2f0;color:#0a0a0b;border-color:#f2f2f0;box-shadow:none}
+
+/* Panels & toolbars: pure obsidian surfaces */
+#fashionToolbar,#filmToolbar,.inbox-panel,.studio-panel,.spine-popover{
+  border-color:rgba(255,255,255,.11);
+  background:linear-gradient(180deg,rgba(20,20,22,.96),rgba(11,11,13,.98));
+  box-shadow:0 32px 80px rgba(0,0,0,.78),inset 0 1px 0 rgba(255,255,255,.06)}
+.studio-figure{
+  background:
+    radial-gradient(76% 64% at 48% 42%,rgba(255,255,255,.075) 0%,rgba(255,255,255,.025) 44%,transparent 76%),
+    radial-gradient(110% 95% at 50% 50%,#18181b 0%,#101012 64%,#0a0a0b 100%);
+  box-shadow:0 24px 48px rgba(0,0,0,.66),inset 0 0 0 1px rgba(255,255,255,.09)}
+.studio-board-empty .sbe-kicker{color:rgba(255,255,255,.46)}
+.studio-board-empty .sbe-copy{color:rgba(255,255,255,.48)}
+.studio-figure-tag{color:rgba(255,255,255,.48)}
+.studio-layer:hover{filter:drop-shadow(0 18px 26px rgba(0,0,0,.72)) drop-shadow(0 0 12px rgba(255,255,255,.14))}
+.studio-layer.is-dragging{filter:drop-shadow(0 24px 34px rgba(0,0,0,.82)) drop-shadow(0 0 16px rgba(255,255,255,.22))}
+
+.studio-slot-chip{border-color:rgba(255,255,255,.12);background:rgba(255,255,255,.03)}
+.studio-slot-chip .ss-name{color:#d8d8d6}
+.studio-slot-chip.filled{border-color:rgba(255,255,255,.32);background:rgba(255,255,255,.10)}
+.studio-slot-chip.filled .ss-slot{color:#ffffff}
+.studio-slot-chip.filled:hover{border-color:rgba(255,255,255,.52);background:rgba(255,255,255,.16)}
+.studio-slot-chip.clear-btn:hover{border-color:rgba(255,255,255,.42);color:#ffffff;background:rgba(255,255,255,.09)}
+
+.studio-item{border-color:rgba(255,255,255,.09);background:rgba(255,255,255,.025)}
+.studio-item:hover{border-color:rgba(255,255,255,.24);background:rgba(255,255,255,.06)}
+.studio-item.equipped{border-color:rgba(255,255,255,.38);background:rgba(255,255,255,.08)}
+.studio-item .si-slot{color:#9a9a9f}
+.studio-item .si-name{color:#ececea}
+.studio-item .si-state{border-color:rgba(255,255,255,.14);color:#9a9a9f}
+.studio-item.equipped .si-state{border-color:#f2f2f0;background:#f2f2f0;color:#0a0a0b;font-weight:600}
+
+.studio-save input{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.15);color:#f3f3f1}
+.studio-save input:focus{border-color:rgba(255,255,255,.44)}
+.studio-save button{background:#f2f2f0;color:#0a0a0b;border-color:#f2f2f0;font-weight:600}
+.studio-save button:hover{background:#ffffff;border-color:#ffffff}
+.studio-msg{color:#d4d4d2}
+.studio-outfit{border-color:rgba(255,255,255,.10);background:rgba(255,255,255,.025)}
+.studio-outfit:hover{border-color:rgba(255,255,255,.34);background:rgba(255,255,255,.07)}
+.studio-outfit .studio-outfit-del:hover{color:#ffffff;border-color:rgba(255,255,255,.45);background:rgba(255,255,255,.10)}
+
+/* Music & Film detail subtle cards: pure monochrome */
+.music-desc-box,#filmDesc{
+  background:rgba(255,255,255,.035);border-color:rgba(255,255,255,.11)}
+.film-nav:hover:not(:disabled){background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.36);color:#ffffff}
+.film-syn-more,#filmToolbar .ft-empty button{color:#e6e6e4;border-bottom-color:rgba(255,255,255,.38)}
+.furn-mv-spinner{border-color:rgba(255,255,255,.16);border-top-color:#ffffff}
+
+/* Clean monochrome focus rings everywhere */
+.ghost:focus-visible,.glass-icon:focus-visible,.t7-filter-btn:focus-visible,
+.film-filter-btn:focus-visible,.studio-close:focus-visible,.studio-slot-chip:focus-visible,
+.studio-item:focus-visible,.studio-save button:focus-visible,.studio-outfit:focus-visible,
+.music-seg .ms-btn:focus-visible,.furn-mode-toggle button:focus-visible,
+#fashionToolbar .t7-chip:focus-visible,#filmToolbar .ft-chip:focus-visible,
+.film-nav:focus-visible,.film-craft .fc-chip:focus-visible,.film-similar .fs-card:focus-visible{
+  outline-color:rgba(255,255,255,.72)}
 
 @media (max-height:460px){
   .ys-row{min-height:164px;padding:16px 14px 0}
