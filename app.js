@@ -2058,63 +2058,54 @@ $("#rotateBtn").addEventListener("click", async () => {
 });
 $("#exitRotate").addEventListener("click", async () => {
   document.body.classList.remove("rotated");
-  try { if (document.fullscreenElement) await document.exitFullscreen(); } catch (e) {}
   syncStageSize(); checkOrientation(); layoutShelf();
 });
 window.addEventListener("resize", () => { checkOrientation(); syncStageSize(); syncRoomLayout(); if (!shelfEl.hidden) layoutShelf(); });
 window.addEventListener("orientationchange", () => { checkOrientation(); syncStageSize(); syncRoomLayout(); if (!shelfEl.hidden) layoutShelf(); });
 
-/* ---------------- quiet fullscreen toggle (top-right, left of inbox) ----------------
-   An already-installed Android WebAPK can keep the old `standalone` manifest cached, so
-   system bars stay visible until the WebAPK refreshes. This 34px glass icon lets the user
-   enter real fullscreen right away. If the app was launched straight into manifest
-   `display-mode: fullscreen`, the icon never appears (0% footprint). Once the user enters
-   fullscreen with it, it turns into a quiet compress toggle (전체화면 종료) so they can step back. */
+/* ---------------- default fullscreen mode (no normal-screen toggle) ----------------
+   Manifest requests `display: fullscreen`, and in regular browser tabs or cached WebAPKs
+   we automatically enter true edge-to-edge fullscreen on the very first user gesture
+   (and quietly re-enter if the user interacts after system bars return). */
 const fullscreenBtn = $("#fullscreenBtn");
-const fullscreenSupported = !!(fullscreenBtn && document.documentElement.requestFullscreen);
+if (fullscreenBtn) fullscreenBtn.hidden = true;
+const reqFs = document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen;
+const fullscreenSupported = typeof reqFs === "function";
 const nativeFullscreenMq = window.matchMedia ? window.matchMedia("(display-mode: fullscreen)") : null;
-const launchedInFullscreen = !!(nativeFullscreenMq && nativeFullscreenMq.matches);
 function fullscreenElementNow() {
   return document.fullscreenElement || document.webkitFullscreenElement || null;
 }
-function syncFullscreenBtn() {
-  if (!fullscreenBtn) return;
-  const fsOn = !!fullscreenElementNow();
-  fullscreenBtn.hidden = !fullscreenSupported || launchedInFullscreen;
-  fullscreenBtn.classList.toggle("fs-on", fsOn);
-  const label = fsOn ? "전체화면 종료" : "전체화면";
-  fullscreenBtn.setAttribute("aria-label", label);
-  fullscreenBtn.setAttribute("aria-pressed", fsOn ? "true" : "false");
-  fullscreenBtn.title = label;
+let fsTrying = false;
+async function ensureFullscreen() {
+  if (!fullscreenSupported || fsTrying || fullscreenElementNow()) return;
+  if (nativeFullscreenMq && nativeFullscreenMq.matches) return;
+  fsTrying = true;
+  try {
+    if (document.documentElement.requestFullscreen) {
+      try { await document.documentElement.requestFullscreen({ navigationUI: "hide" }); }
+      catch (e) { await document.documentElement.requestFullscreen(); }
+    } else if (document.documentElement.webkitRequestFullscreen) {
+      document.documentElement.webkitRequestFullscreen();
+    }
+  } catch (e) { /* browser requires gesture or blocks fullscreen: silently ignore */ }
+  finally { fsTrying = false; }
 }
 function onFullscreenStateChange() {
-  syncFullscreenBtn();
-  // system bars vanishing changes the usable stage: relayout without a jump
   syncStageSize(); checkOrientation(); syncRoomLayout();
   if (!shelfEl.hidden) layoutShelf();
 }
-if (fullscreenBtn) {
-  fullscreenBtn.addEventListener("click", async () => {
-    if (!fullscreenSupported) return;
-    try {
-      if (fullscreenElementNow()) {
-        if (document.exitFullscreen) await document.exitFullscreen();
-        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
-      } else {
-        try { await document.documentElement.requestFullscreen({ navigationUI: "hide" }); }
-        catch (e) { try { await document.documentElement.requestFullscreen(); } catch (e2) { /* no gesture / not allowed: ignore */ } }
-      }
-    } catch (e) { /* quietly ignore: the system bars simply stay as they are */ }
-    syncFullscreenBtn();
-  });
+function onFirstGestureForFullscreen(e) {
+  // Never steal focus when user taps an input/textarea/select (mobile keyboard)
+  if (e && e.target && e.target.closest && e.target.closest("input,textarea,select")) return;
+  ensureFullscreen();
 }
+document.addEventListener("pointerdown", onFirstGestureForFullscreen, { capture: true, passive: true });
+document.addEventListener("click", onFirstGestureForFullscreen, { capture: true, passive: true });
+document.addEventListener("keydown", onFirstGestureForFullscreen, { capture: true, passive: true });
 document.addEventListener("fullscreenchange", onFullscreenStateChange);
 document.addEventListener("webkitfullscreenchange", onFullscreenStateChange);
-if (nativeFullscreenMq) {
-  if (nativeFullscreenMq.addEventListener) nativeFullscreenMq.addEventListener("change", syncFullscreenBtn);
-  else if (nativeFullscreenMq.addListener) nativeFullscreenMq.addListener(syncFullscreenBtn);
-}
-syncFullscreenBtn();
+// Attempt immediate fullscreen in environments that permit it without gesture
+ensureFullscreen();
 
 /* ---------------- wiring ---------------- */
 document.querySelectorAll(".obj").forEach((el) => {
