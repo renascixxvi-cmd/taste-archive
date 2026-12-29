@@ -170,6 +170,31 @@ window.__tasteRandomPick = function () {
   }, wait);
 };
 
+window.__tasteOpenFromPortrait = function (cat, item) {
+  if (!cat || navigating) return;
+  navToken++;
+  currentCat = cat;
+  roomEl.hidden = true;
+  roomEl.classList.remove("elevating", "zooming", "returning");
+  buildShelf(cat);
+  shelfEl.classList.remove("receded");
+  shelfEl.hidden = false;
+  shelfEl.classList.add("shelf-in");
+  if (item) {
+    const idx = shelfItems.indexOf(item);
+    if (idx >= 0) {
+      pos = idx;
+      animTarget = idx;
+      layoutShelf();
+    }
+    openDetail(item);
+  } else {
+    layoutShelf();
+    startPhysics();
+  }
+  wakeChrome();
+};
+
 function updateRoomCounts() {
   const counts = {};
   for (const it of allItems) counts[it.category] = (counts[it.category] || 0) + 1;
@@ -177,6 +202,9 @@ function updateRoomCounts() {
     const n = counts[el.dataset.count] || 0;
     el.textContent = n > 0 ? ` · ${n}` : "";
   });
+  if (window.TastePortraitHome && typeof window.TastePortraitHome.render === "function") {
+    window.TastePortraitHome.render(allItems);
+  }
   if (typeof syncRoomLayout === "function") syncRoomLayout();
 }
 

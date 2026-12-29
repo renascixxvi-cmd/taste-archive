@@ -11,9 +11,9 @@
 */
 'use strict';
 
-const VERSION = 'taste-v30';
-const SHELL_CACHE = VERSION + '-shell'; // taste-v30-shell
-const IMG_CACHE = VERSION + '-img';     // taste-v30-img
+const VERSION = 'taste-v31';
+const SHELL_CACHE = VERSION + '-shell'; // taste-v31-shell
+const IMG_CACHE = VERSION + '-img';     // taste-v31-img
 const SUPABASE_HOST = 'ynelintrgvgrgdisbmfe.supabase.co';
 const NETWORK_TIMEOUT_MS = 4000;
 
@@ -22,6 +22,7 @@ const PRECACHE = [
   './',
   './index.html',
   './styles.css',
+  './portrait-home.js',
   './app.js',
   './data.js',
   './film-enhance.css',
