@@ -24,10 +24,10 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="styles.css?v=20261229l">
-<link rel="stylesheet" href="film-enhance.css?v=20261229l">
-<link rel="stylesheet" href="v7-enhance.css?v=20261229l">
-<link rel="stylesheet" href="v9-living.css?v=20261229l">
+<link rel="stylesheet" href="styles.css?v=20261229n">
+<link rel="stylesheet" href="film-enhance.css?v=20261229n">
+<link rel="stylesheet" href="v7-enhance.css?v=20261229n">
+<link rel="stylesheet" href="v9-living.css?v=20261229n">
 </head>
 <body>
 <div id="stage">
@@ -506,16 +506,29 @@
     </div>
   </section>
 
+  <!-- ===== Quick Delete Confirm Modal (Long-press on any category item) ===== -->
+  <section id="quickDeleteModal" class="qd-modal" hidden aria-label="삭제 확인">
+    <div class="qd-card" role="dialog" aria-modal="true" aria-labelledby="qdTitle">
+      <p class="qd-kicker" id="qdCat"></p>
+      <h2 class="qd-title" id="qdTitle"></h2>
+      <p class="qd-sub">아카이브에서 영구 삭제할까요?</p>
+      <div class="qd-actions">
+        <button type="button" id="qdCancel" class="ghost">취소</button>
+        <button type="button" id="qdConfirm" class="qd-del-btn">삭제</button>
+      </div>
+    </div>
+  </section>
+
 </div>
 
-<script src="data.js?v=20261229l"></script>
-<script src="fashion3d.js?v=20261229l"></script>
-<script src="app.js?v=20261229l"></script>
-<script src="film-enhance.js?v=20261229l"></script>
-<script src="v7-enhance.js?v=20261229l"></script>
-<script src="v9-living.js?v=20261229l"></script>
-<script src="tonight-set.js?v=20261229l"></script>
-<script src="tilt-physics.js?v=20261229l"></script>
-<script src="pwa.js?v=20261229l"></script>
+<script src="data.js?v=20261229n"></script>
+<script src="fashion3d.js?v=20261229n"></script>
+<script src="app.js?v=20261229n"></script>
+<script src="film-enhance.js?v=20261229n"></script>
+<script src="v7-enhance.js?v=20261229n"></script>
+<script src="v9-living.js?v=20261229n"></script>
+<script src="tonight-set.js?v=20261229n"></script>
+<script src="tilt-physics.js?v=20261229n"></script>
+<script src="pwa.js?v=20261229n"></script>
 </body>
 </html>

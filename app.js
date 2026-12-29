@@ -1618,10 +1618,36 @@ function rubberBand(overshoot) {
   const SLOP = 6; // px before a touch becomes a drag: taps feel intentional
   let startA = 0, startB = 0, startPos = 0, moved = 0, engaged = false, spinMode = false, spinIdx = -1, lastB = 0;
   let downItem = null, samples = [], spinSamples = [];
+  let holdCueTimer = null, longPressTimer = null, longPressFired = false;
+  const cancelLongPress = () => {
+    if (holdCueTimer) { clearTimeout(holdCueTimer); holdCueTimer = null; }
+    if (longPressTimer) { clearTimeout(longPressTimer); longPressTimer = null; }
+    $$("#track .item.holding-delete").forEach((el) => el.classList.remove("holding-delete"));
+  };
+  const armLongPress = (el, item) => {
+    cancelLongPress();
+    longPressFired = false;
+    if (!el || !item) return;
+    holdCueTimer = setTimeout(() => {
+      if (dragging && !engaged) el.classList.add("holding-delete");
+    }, 280);
+    longPressTimer = setTimeout(() => {
+      if (!dragging || engaged) return;
+      longPressFired = true;
+      dragging = false;
+      pressTarget = 0;
+      cancelLongPress();
+      hapticTick(18);
+      if (typeof openQuickDelete === "function") openQuickDelete(item);
+    }, 1200);
+  };
   // In CSS-rotated landscape the stage's local +x runs down the screen,
   // so the finger axis is clientY there and clientX otherwise.
   const axis = (e) => document.body.classList.contains("rotated") ? e.clientY : e.clientX;
   const cross = (e) => document.body.classList.contains("rotated") ? -e.clientX : e.clientY;
+  stage.addEventListener("contextmenu", (e) => {
+    if (e.target.closest(".item")) e.preventDefault();
+  });
   stage.addEventListener("pointerdown", (e) => {
     if (!shelfItems.length) return;
     downItem = e.target.closest(".item");
@@ -1633,6 +1659,10 @@ function rubberBand(overshoot) {
     hapticsArmed = true; lastTickIndex = Math.round(pos);
     pressTarget = 1; // finger holds the record: slight press-in
     stage.setPointerCapture(e.pointerId);
+    if (downItem) {
+      const idx = Number(downItem.dataset.i);
+      if (shelfItems[idx]) armLongPress(downItem, shelfItems[idx]);
+    }
     wakeChrome(); startPhysics();
   });
   stage.addEventListener("pointermove", (e) => {
@@ -1644,6 +1674,7 @@ function rubberBand(overshoot) {
     const dx = axis(e) - startA, dy = cross(e) - startB;
     moved = Math.max(moved, Math.hypot(dx, dy));
     if (!engaged && moved < SLOP) return;
+    cancelLongPress();
     if (!engaged) {
       engaged = true;
       // On fashion rack: dragging vertically on the center garment spins it 360° in place
@@ -1676,6 +1707,8 @@ function rubberBand(overshoot) {
     layoutShelf(); checkCenterTick();
   });
   const end = (e) => {
+    cancelLongPress();
+    if (longPressFired) { longPressFired = false; dragging = false; pressTarget = 0; return; }
     if (!dragging) return;
     dragging = false; pressTarget = 0;
     if (spinMode && rackSpin[spinIdx]) {
@@ -2576,6 +2609,87 @@ function closeInboxModal() {
         detailDel.disabled = false;
       }
     });
+  }
+})();
+
+let pendingQuickDeleteItem = null;
+function openQuickDelete(item) {
+  const modal = $("#quickDeleteModal");
+  if (!modal || !item) return;
+  if (typeof item.id !== "number") {
+    alert("예시 데이터는 삭제할 수 없습니다.");
+    return;
+  }
+  pendingQuickDeleteItem = item;
+  const catLabel = (CATEGORIES[item.category] && CATEGORIES[item.category].label) || item.category || "";
+  $("#qdCat").textContent = catLabel;
+  $("#qdTitle").textContent = item.title || "";
+  $("#qdConfirm").disabled = false;
+  $("#qdConfirm").textContent = "삭제";
+  modal.hidden = false;
+}
+(function initQuickDelete() {
+  const modal = $("#quickDeleteModal");
+  const cancelBtn = $("#qdCancel");
+  const confirmBtn = $("#qdConfirm");
+  if (!modal || !cancelBtn || !confirmBtn) return;
+  const close = () => { modal.hidden = true; pendingQuickDeleteItem = null; };
+  cancelBtn.addEventListener("click", close);
+  modal.addEventListener("click", (e) => { if (e.target === modal) close(); });
+  confirmBtn.addEventListener("click", async () => {
+    const item = pendingQuickDeleteItem;
+    if (!item || typeof item.id !== "number") { close(); return; }
+    if (!getOwnerKey()) {
+      close();
+      await openInboxModal("confirmed");
+      $("#inboxLockMsg").textContent = "삭제하려면 먼저 큐레이션 키를 입력해 주세요.";
+      return;
+    }
+    confirmBtn.disabled = true;
+    confirmBtn.textContent = "삭제 중...";
+    try {
+      await callCurate({ action: "delete", id: item.id });
+      close();
+      await loadData();
+      if (!shelfEl.hidden && currentCat) buildShelf(currentCat, 0.35);
+    } catch (err) {
+      alert(`삭제 실패: ${err.message}`);
+      confirmBtn.disabled = false;
+      confirmBtn.textContent = "삭제";
+    }
+  });
+
+  // Also support 1.2s long-press on BOOKS Shelf of Years spines
+  const ys = $("#ysGroups");
+  if (ys) {
+    let ysTimer = null, ysStartX = 0, ysStartY = 0, ysEl = null;
+    const clearYs = () => {
+      if (ysTimer) { clearTimeout(ysTimer); ysTimer = null; }
+      if (ysEl) { ysEl.classList.remove("holding-delete"); ysEl = null; }
+    };
+    ys.addEventListener("contextmenu", (e) => { if (e.target.closest(".ys-spine")) e.preventDefault(); });
+    ys.addEventListener("pointerdown", (e) => {
+      const sp = e.target.closest(".ys-spine");
+      if (!sp) return;
+      clearYs();
+      ysEl = sp;
+      ysStartX = e.clientX; ysStartY = e.clientY;
+      const idx = Number(sp.dataset.idx);
+      const item = shelfItems[idx];
+      if (!item) return;
+      sp.classList.add("holding-delete");
+      ysTimer = setTimeout(() => {
+        ysTimer = null;
+        if (ysEl) ysEl.classList.remove("holding-delete");
+        hapticTick(18);
+        openQuickDelete(item);
+      }, 1200);
+    });
+    ys.addEventListener("pointermove", (e) => {
+      if (ysTimer && Math.hypot(e.clientX - ysStartX, e.clientY - ysStartY) > 8) clearYs();
+    });
+    ys.addEventListener("pointerup", clearYs);
+    ys.addEventListener("pointercancel", clearYs);
   }
 })();
 
