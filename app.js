@@ -332,9 +332,9 @@ const ENTRY = {
   //   fashion 1.18s [veils .68s + hangers .78s] · furniture 1.15s)
   book:      { dur: 880, stagger: 50, roomMs: 1180 },
   music:     { dur: 800, stagger: 54, roomMs: 1150 },
-  film:      { dur: 960, stagger: 44, roomMs: 1200 },
-  fashion:   { dur: 920, stagger: 60, roomMs: 1180 },
-  furniture: { dur: 960, stagger: 60, roomMs: 1150 }
+  film:      { dur: 960, stagger: 44, roomMs: 1460 },
+  fashion:   { dur: 920, stagger: 60, roomMs: 1300 },
+  furniture: { dur: 960, stagger: 60, roomMs: 1420 }
 };
 
 let lastRoomFocus = { ox: 50, oy: 50, tx: "0px", ty: "0px", cat: "" };
@@ -369,6 +369,27 @@ function hydrateThematicProp(cat) {
       discEl.style.setProperty("--tm-vinyl-hi", vp.hi);
     } else if (discEl) {
       discEl.classList.remove("has-vinyl-tint");
+    }
+  } else if (cat === "film") {
+    const frameImg = $(".tm-film-frame-img");
+    const posterUrl = first && first.imageUrl || "";
+    if (frameImg) {
+      frameImg.classList.toggle("has-real", !!posterUrl);
+      frameImg.style.backgroundImage = posterUrl ? `url("${posterUrl}")` : "";
+    }
+  } else if (cat === "fashion") {
+    const imgEl = $(".tm-garment-img");
+    const heroUrl = first && (first.imageUrl || (first.metadata && first.metadata.front_url)) || "";
+    if (imgEl) {
+      if (heroUrl) { imgEl.src = heroUrl; imgEl.classList.add("has-real"); }
+      else { imgEl.removeAttribute("src"); imgEl.classList.remove("has-real"); }
+    }
+  } else if (cat === "furniture") {
+    const imgEl = $(".tm-chair-img");
+    const chairUrl = first && first.imageUrl || "";
+    if (imgEl) {
+      if (chairUrl) { imgEl.src = chairUrl; imgEl.classList.add("has-real"); }
+      else { imgEl.removeAttribute("src"); imgEl.classList.remove("has-real"); }
     }
   }
 }
@@ -528,7 +549,7 @@ function backToRoom() {
       void stage.getBoundingClientRect();
       stage.style.transition = "";
     }
-  }, REDUCED ? 60 : 880);
+  }, REDUCED ? 60 : 1050);
   startRoomAtmosphere();
   shelfEl.classList.remove("shelf-in", "entering", "receded");
   setTimeout(() => {

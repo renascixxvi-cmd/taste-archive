@@ -24,10 +24,10 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="styles.css?v=20261229g">
-<link rel="stylesheet" href="film-enhance.css?v=20261229g">
-<link rel="stylesheet" href="v7-enhance.css?v=20261229g">
-<link rel="stylesheet" href="v9-living.css?v=20261229g">
+<link rel="stylesheet" href="styles.css?v=20261229h">
+<link rel="stylesheet" href="film-enhance.css?v=20261229h">
+<link rel="stylesheet" href="v7-enhance.css?v=20261229h">
+<link rel="stylesheet" href="v9-living.css?v=20261229h">
 </head>
 <body>
 <div id="stage">
@@ -226,13 +226,19 @@
           </div>
         </div>
       </div>
-      <!-- Film: real 35mm tungsten lens flare + dusty beam + grain, 2.39:1 cinema gate closes then opens -->
+      <!-- Film: projector dolly, reels spin up, shutter flicker, dusty beam, warm->cool color shift, focus-pull first frame & 2.39:1 gate -->
       <div class="tm-layer tm-film">
+        <div class="tm-film-reels" aria-hidden="true">
+          <span class="tm-reel r1"><i></i></span>
+          <span class="tm-reel r2"><i></i></span>
+        </div>
         <span class="tm-lens-flare"></span>
-        <span class="tm-beam"><i></i><i></i></span>
+        <span class="tm-beam"><i></i><i></i><span class="tm-beam-dust"></span></span>
         <span class="tm-film-glow"></span>
+        <span class="tm-film-cool"></span>
         <span class="tm-filament"></span>
         <span class="tm-screen"></span>
+        <div class="tm-film-frame" aria-hidden="true"><span class="tm-film-frame-img"></span></div>
         <span class="tm-film-grain"></span>
         <span class="tm-clapper"></span>
         <span class="tm-letterbox top"></span>
@@ -266,20 +272,43 @@
           </svg>
         </div>
       </div>
-      <!-- Fashion: two-ply sunlit ivory linen curtains part asymmetrically to reveal the swaying rack -->
+      <!-- Fashion: garment rack parts like a closet door, hero garment steps forward with fabric weight -->
       <div class="tm-layer tm-fashion">
         <span class="tm-atelier"></span>
-        <span class="tm-veil l"><span class="tm-veil-back"></span></span>
-        <span class="tm-veil r"><span class="tm-veil-back"></span></span>
+        <div class="tm-rack-stage" aria-hidden="true">
+          <span class="tm-fashion-rail"></span>
+          <div class="tm-garment g-left">
+            <span class="tm-garment-hook"></span>
+            <span class="tm-garment-body knit"></span>
+          </div>
+          <div class="tm-garment g-right">
+            <span class="tm-garment-hook"></span>
+            <span class="tm-garment-body denim"></span>
+          </div>
+          <div class="tm-garment g-center">
+            <span class="tm-garment-hook"></span>
+            <div class="tm-garment-hero">
+              <img class="tm-garment-img" alt="" decoding="async">
+              <span class="tm-garment-sheen"></span>
+            </div>
+          </div>
+        </div>
       </div>
-      <!-- Furniture: brass shade filament ignites, two-ply amber bloom & shadow drift -->
+      <!-- Furniture: floor lamp ignites a pool of light, camera lowers to seated height, chair rotates with inertia -->
       <div class="tm-layer tm-furniture">
         <span class="tm-furn-shadow"></span>
+        <span class="tm-lamp-pool"></span>
         <span class="tm-lamp-wash"></span>
         <span class="tm-sun-wide"></span>
         <span class="tm-sun"></span>
         <span class="tm-lamp-cone"></span>
         <span class="tm-bulb"></span>
+        <div class="tm-chair-stage" aria-hidden="true">
+          <div class="tm-chair-card">
+            <img class="tm-chair-img" alt="" decoding="async">
+            <span class="tm-chair-sheen"></span>
+          </div>
+        </div>
       </div>
     </div>
     <header class="chrome" id="roomChrome">
@@ -477,13 +506,13 @@
 
 </div>
 
-<script src="data.js?v=20261229g"></script>
-<script src="fashion3d.js?v=20261229g"></script>
-<script src="app.js?v=20261229g"></script>
-<script src="film-enhance.js?v=20261229g"></script>
-<script src="v7-enhance.js?v=20261229g"></script>
-<script src="v9-living.js?v=20261229g"></script>
-<script src="tilt-physics.js?v=20261229g"></script>
-<script src="pwa.js?v=20261229g"></script>
+<script src="data.js?v=20261229h"></script>
+<script src="fashion3d.js?v=20261229h"></script>
+<script src="app.js?v=20261229h"></script>
+<script src="film-enhance.js?v=20261229h"></script>
+<script src="v7-enhance.js?v=20261229h"></script>
+<script src="v9-living.js?v=20261229h"></script>
+<script src="tilt-physics.js?v=20261229h"></script>
+<script src="pwa.js?v=20261229h"></script>
 </body>
 </html>
