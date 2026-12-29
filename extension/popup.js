@@ -108,7 +108,7 @@ function scrapePageInTab() {
   let creator = meta("author") || "";
   let priceKrw = null;
 
-  // YouTube Music SPA: og:title/og:image stay static, so read live MediaSession + player bar
+  // YouTube Music SPA: og:title/og:image stay static, so read live MediaSession + player bar + playlist/queue tracks
   if (/^music\.youtube\.com$/i.test(location.hostname)) {
     const ms = navigator.mediaSession && navigator.mediaSession.metadata;
     if (ms && ms.title) {
@@ -134,18 +134,50 @@ function scrapePageInTab() {
         imageUrl = imgEl.src;
       }
     }
-    const mainCover = document.querySelector("#song-image img, ytmusic-player img");
+    const mainCover = document.querySelector("#song-image img, ytmusic-player img, ytmusic-responsive-header-renderer img");
     if (mainCover && mainCover.src && (!imageUrl || /yt_music|favicon|logo/i.test(imageUrl))) {
       imageUrl = mainCover.src;
     }
-    if (imageUrl && /googleusercontent\.com/i.test(imageUrl)) {
-      imageUrl = imageUrl.replace(/=w\d+-h\d+[^&?]*/i, "=w600-h600-l90-rj");
-    }
+    const upArt = (u) => u && /googleusercontent\.com/i.test(u)
+      ? u.replace(/=w\d+-h\d+[^&?]*/i, "=w600-h600-l90-rj")
+      : (u || "");
+    imageUrl = upArt(imageUrl);
     const watchLink = document.querySelector('ytmusic-player-bar a[href*="watch?v="], a.ytp-title-link[href*="watch?v="]');
     if (watchLink && watchLink.href && !/[?&]v=/.test(url)) {
       url = watchLink.href;
     }
-    return { url, title, creator, imageUrl, description, priceKrw, host: location.hostname.replace(/^www\./, "") };
+
+    // Collect playlist / album / queue tracks
+    const isPlaylistPage = /\/playlist|list=/i.test(location.pathname + location.search);
+    const rowNodes = Array.from(document.querySelectorAll(
+      isPlaylistPage
+        ? "ytmusic-responsive-list-item-renderer"
+        : "ytmusic-responsive-list-item-renderer, ytmusic-player-queue-item"
+    ));
+    const tracks = [];
+    const seen = new Set();
+    for (const row of rowNodes) {
+      const aEl = row.querySelector('a[href*="watch?v="]');
+      const tNode = row.querySelector(".title, yt-formatted-string.song-title, .title-column yt-formatted-string");
+      const tText = tNode ? tNode.textContent.trim() : (aEl ? aEl.textContent.trim() : "");
+      if (!tText) continue;
+      let trUrl = aEl ? aEl.href : "";
+      let vid = "";
+      if (trUrl) {
+        try { vid = new URL(trUrl, location.origin).searchParams.get("v") || ""; } catch (e) {}
+        if (vid) trUrl = `https://music.youtube.com/watch?v=${vid}`;
+      }
+      const cNode = row.querySelector('.secondary-flex-columns a, .secondary-flex-columns yt-formatted-string, yt-formatted-string.byline');
+      const cText = cNode ? cNode.textContent.split("•")[0].trim() : "";
+      const imgNode = row.querySelector("img");
+      const trImg = upArt((imgNode && imgNode.src) || imageUrl);
+      const dedupKey = vid || `${tText}::${cText}`;
+      if (seen.has(dedupKey)) continue;
+      seen.add(dedupKey);
+      tracks.push({ title: tText, creator: cText, url: trUrl || url, externalId: vid || dedupKey, imageUrl: trImg });
+      if (tracks.length >= 100) break;
+    }
+    return { url, title, creator, imageUrl, description, priceKrw, host: location.hostname.replace(/^www\./, ""), tracks, isPlaylistPage };
   }
 
   document.querySelectorAll('script[type="application/ld+json"]').forEach((s) => {
@@ -236,6 +268,28 @@ async function init() {
     });
   }
 
+  let playlistAll = false;
+  const syncPlaylistMode = () => {
+    const hasTracks = Array.isArray(extracted.tracks) && extracted.tracks.length > 1;
+    const banner = $("#playlistBanner");
+    if (banner) banner.hidden = !hasTracks;
+    if (!hasTracks) {
+      playlistAll = false;
+      $("#saveBtn").textContent = "아카이브에 담기";
+      return;
+    }
+    $("#plCountText").textContent = `플레이리스트 ${extracted.tracks.length}곡 감지됨`;
+    $("#plModeAll").classList.toggle("active", playlistAll);
+    $("#plModeOne").classList.toggle("active", !playlistAll);
+    $("#saveBtn").textContent = playlistAll
+      ? `${extracted.tracks.length}곡 한꺼번에 담기`
+      : "아카이브에 담기";
+  };
+  if ($("#plModeAll")) {
+    $("#plModeAll").addEventListener("click", () => { playlistAll = true; syncPlaylistMode(); });
+    $("#plModeOne").addEventListener("click", () => { playlistAll = false; syncPlaylistMode(); });
+  }
+
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (tab && tab.id) {
     setCat(detectCategory(tab.url || ""));
@@ -247,6 +301,10 @@ async function init() {
         $("#titleInput").value = result.title || "";
         $("#creatorInput").value = result.creator || "";
         if (result.imageUrl) $("#thumbImg").src = result.imageUrl;
+        if (Array.isArray(result.tracks) && result.tracks.length > 1) {
+          playlistAll = true;
+        }
+        syncPlaylistMode();
       }
     } catch (e) {
       extracted.url = tab.url || "";
@@ -276,10 +334,53 @@ async function init() {
 
     const btn = $("#saveBtn");
     btn.disabled = true;
-    setMsg("아카이브에 저장 중...");
+    setMsg(playlistAll ? `${extracted.tracks.length}곡 저장 중...` : "아카이브에 저장 중...");
 
     try {
       const tags = currentCat === "music" ? Array.from(selectedMusicTags) : [];
+      if (playlistAll && Array.isArray(extracted.tracks) && extracted.tracks.length > 1) {
+        const items = extracted.tracks.map((tr) => ({
+          category: currentCat,
+          title: tr.title,
+          creator: tr.creator || "",
+          status: currentStatus,
+          tags,
+          image_url: tr.imageUrl || extracted.imageUrl || "",
+          source: "youtube_music",
+          source_url: tr.url || extracted.url,
+          external_id: tr.externalId || tr.title,
+          imported_by: "chrome-clipper-playlist",
+          metadata: {
+            product_url: tr.url || extracted.url,
+            playlist_url: extracted.url,
+            needs_enrichment: true
+          }
+        }));
+        const res = await fetch(`${SB_URL}/functions/v1/taste-import`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-api-key": key },
+          body: JSON.stringify({ items })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+
+        const ids = Array.isArray(data.items) ? data.items.map((x) => x && x.id).filter(Boolean) : [];
+        if (ids.length) {
+          const curRes = await fetch(`${SB_URL}/functions/v1/taste-curate`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "x-api-key": key },
+            body: JSON.stringify({ action: "confirm", ids })
+          });
+          const skipMsg = data.skipped ? ` (이미 있는 ${data.skipped}곡 제외)` : "";
+          setMsg(curRes.ok
+            ? `${ids.length}곡이 아카이브에 바로 담겼습니다!${skipMsg}`
+            : `${ids.length}곡이 인박스로 저장되었습니다!${skipMsg}`, "ok");
+        } else {
+          setMsg(`모두 이미 담긴 곡입니다 (${data.skipped || items.length}곡).`, "ok");
+        }
+        return;
+      }
+
       const res = await fetch(`${SB_URL}/functions/v1/taste-import`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-api-key": key },
