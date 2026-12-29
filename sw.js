@@ -11,9 +11,9 @@
 */
 'use strict';
 
-const VERSION = 'taste-v29';
-const SHELL_CACHE = VERSION + '-shell'; // taste-v29-shell
-const IMG_CACHE = VERSION + '-img';     // taste-v29-img
+const VERSION = 'taste-v30';
+const SHELL_CACHE = VERSION + '-shell'; // taste-v30-shell
+const IMG_CACHE = VERSION + '-img';     // taste-v30-img
 const SUPABASE_HOST = 'ynelintrgvgrgdisbmfe.supabase.co';
 const NETWORK_TIMEOUT_MS = 4000;
 
@@ -30,6 +30,7 @@ const PRECACHE = [
   './v7-enhance.js',
   './v9-living.css',
   './v9-living.js',
+  './tonight-set.js',
   './fashion3d.js',
   './tilt-physics.js',
   './pwa.js',

@@ -12,6 +12,24 @@
   "orientation": "landscape",
   "background_color": "#0a0a0b",
   "theme_color": "#0a0a0b",
+  "categories": ["lifestyle", "entertainment"],
+  "screenshots": [
+    {
+      "src": "assets/room/gallery-room-sunlit.webp",
+      "sizes": "1600x900",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "Taste 취향의 방"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "클리퍼 열기",
+      "short_name": "클리퍼",
+      "url": "/taste-archive/clip.html",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ],
   "share_target": {
     "action": "/taste-archive/clip.html",
     "method": "GET",

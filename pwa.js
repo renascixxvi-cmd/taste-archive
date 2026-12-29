@@ -178,4 +178,121 @@
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
+
+  /* ---------- 3) PWA 앱 설치 버튼 (beforeinstallprompt + 브라우저별 설치 안내) ---------- */
+  (function initInstallUI() {
+    var btn = document.getElementById('installAppBtn');
+    if (!btn) return;
+
+    function isStandalone() {
+      return !!(
+        (window.matchMedia && (window.matchMedia('(display-mode: fullscreen)').matches ||
+          window.matchMedia('(display-mode: standalone)').matches)) ||
+        window.navigator.standalone === true
+      );
+    }
+
+    if (isStandalone()) {
+      btn.hidden = true;
+      return;
+    }
+
+    var deferredPrompt = null;
+    var guideModal = null;
+
+    /* 일반 브라우저에서는 설치 버튼 노출 (이미 앱 모드면 위에서 숨김) */
+    btn.hidden = false;
+
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      deferredPrompt = e;
+      btn.hidden = false;
+      btn.classList.add('pwa-ready');
+    });
+
+    window.addEventListener('appinstalled', function () {
+      deferredPrompt = null;
+      btn.hidden = true;
+      if (guideModal) guideModal.hidden = true;
+    });
+
+    function detectGuideSteps() {
+      var ua = navigator.userAgent || '';
+      if (/SamsungBrowser/i.test(ua)) {
+        return {
+          browser: '삼성 인터넷',
+          steps: [
+            '주소창 오른쪽의 ↓(설치) 아이콘 또는 하단 메뉴(≡)를 누르세요.',
+            '「현재 페이지 추가」 → 「홈 화면」 또는 「앱 설치」를 선택하면 독립 앱으로 설치됩니다.'
+          ]
+        };
+      }
+      if (/iPhone|iPad|iPod/i.test(ua)) {
+        return {
+          browser: 'Safari (iOS)',
+          steps: [
+            '하단 가운데의 공유 버튼(□↑)을 누르세요.',
+            '「홈 화면에 추가」를 선택하면 전체화면 앱처럼 실행됩니다.'
+          ]
+        };
+      }
+      return {
+        browser: 'Chrome / Edge',
+        steps: [
+          '브라우저 우상단 메뉴(⋮) 또는 주소창 오른쪽의 설치 아이콘을 누르세요.',
+          '「앱 설치」 또는 「홈 화면에 추가」를 선택하면 Taste 앱이 설치됩니다.'
+        ]
+      };
+    }
+
+    function openGuideModal() {
+      if (!guideModal) {
+        var info = detectGuideSteps();
+        guideModal = document.createElement('div');
+        guideModal.className = 'qd-modal';
+        guideModal.id = 'pwaInstallModal';
+        guideModal.setAttribute('role', 'dialog');
+        guideModal.setAttribute('aria-modal', 'true');
+        guideModal.setAttribute('aria-label', 'Taste 앱 설치 안내');
+        guideModal.innerHTML =
+          '<div class="qd-card">' +
+            '<p class="qd-kicker">INSTALL APP · ' + info.browser + '</p>' +
+            '<h3 class="qd-title">Taste를 앱으로 설치</h3>' +
+            '<p class="qd-sub" style="text-align:left;line-height:1.65;margin-bottom:18px">' +
+              '1. ' + info.steps[0] + '<br><br>2. ' + info.steps[1] +
+            '</p>' +
+            '<div class="qd-actions">' +
+              '<button type="button" class="ghost" id="pwaGuideClose">닫기</button>' +
+            '</div>' +
+          '</div>';
+        document.body.appendChild(guideModal);
+        guideModal.addEventListener('click', function (ev) {
+          if (ev.target === guideModal || (ev.target.closest && ev.target.closest('#pwaGuideClose'))) {
+            guideModal.hidden = true;
+          }
+        });
+      }
+      guideModal.hidden = false;
+    }
+
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (deferredPrompt) {
+        var p = deferredPrompt;
+        deferredPrompt = null;
+        try {
+          p.prompt();
+          if (p.userChoice && typeof p.userChoice.then === 'function') {
+            p.userChoice.then(function (res) {
+              if (res && res.outcome === 'accepted') btn.hidden = true;
+            }, function () {});
+          }
+        } catch (err) {
+          openGuideModal();
+        }
+      } else {
+        openGuideModal();
+      }
+    });
+  })();
 })();
