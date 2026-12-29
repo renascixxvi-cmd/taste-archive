@@ -2156,9 +2156,10 @@ function wakeChrome() {
 ["pointermove", "pointerdown", "keydown"].forEach((ev) =>
   document.addEventListener(ev, wakeChrome, { passive: true }));
 
-/* ---------------- orientation: automatic portrait / landscape (manifest defaults to landscape) ---------------- */
+/* ---------------- orientation: automatic portrait / landscape ---------------- */
 let _orientInited = false;
 let _lastPortrait = null;
+let _orientMorphTimer = null;
 function checkOrientation() {
   const portrait = window.innerHeight > window.innerWidth;
   const changed = _orientInited && _lastPortrait !== portrait;
@@ -2168,26 +2169,41 @@ function checkOrientation() {
   document.body.classList.toggle("portrait", portrait);
   document.body.classList.remove("guide-on", "rotated");
   if (changed && !roomEl.hidden && window.TasteStackMorph && typeof window.TasteStackMorph.onOrientationChange === "function") {
-    window.TasteStackMorph.onOrientationChange(prev, portrait);
+    clearTimeout(_orientMorphTimer);
+    _orientMorphTimer = setTimeout(() => {
+      const nowPortrait = window.innerHeight > window.innerWidth;
+      if (nowPortrait === portrait && !roomEl.hidden) {
+        window.TasteStackMorph.onOrientationChange(prev, nowPortrait);
+      }
+    }, 60);
   }
   syncRoomLayout();
 }
 window.addEventListener("resize", () => { checkOrientation(); syncStageSize(); syncRoomLayout(); if (!shelfEl.hidden) layoutShelf(); });
 window.addEventListener("orientationchange", () => { checkOrientation(); syncStageSize(); syncRoomLayout(); if (!shelfEl.hidden) layoutShelf(); });
 
-/* ---------------- default fullscreen mode (no normal-screen toggle) ----------------
-   Manifest requests `display: fullscreen`, and in regular browser tabs or cached WebAPKs
-   we automatically enter true edge-to-edge fullscreen on the very first user gesture
-   (and quietly re-enter if the user interacts after system bars return). */
+/* ---------------- fullscreen handling ----------------
+   Installed PWA already runs in native fullscreen/standalone via manifest.webmanifest,
+   so never call requestFullscreen() repeatedly on taps (which causes flickering on Android/Samsung Internet).
+   In regular browser tabs, attempt fullscreen once on the first click gesture only. */
 const fullscreenBtn = $("#fullscreenBtn");
 if (fullscreenBtn) fullscreenBtn.hidden = true;
 const fsTarget = document.documentElement;
 const fullscreenSupported = !!(fsTarget.requestFullscreen || fsTarget.webkitRequestFullscreen);
+function isInstalledPwa() {
+  return !!(
+    (window.matchMedia && (window.matchMedia("(display-mode: fullscreen)").matches ||
+      window.matchMedia("(display-mode: standalone)").matches)) ||
+    window.navigator.standalone === true
+  );
+}
 function fullscreenElementNow() {
   return document.fullscreenElement || document.webkitFullscreenElement || null;
 }
+let fsAttempted = false;
 function ensureFullscreen() {
-  if (!fullscreenSupported || fullscreenElementNow()) return;
+  if (!fullscreenSupported || fsAttempted || isInstalledPwa() || fullscreenElementNow()) return;
+  fsAttempted = true;
   try {
     if (fsTarget.requestFullscreen) {
       const p = fsTarget.requestFullscreen({ navigationUI: "hide" });
@@ -2197,24 +2213,20 @@ function ensureFullscreen() {
     } else if (fsTarget.webkitRequestFullscreen) {
       fsTarget.webkitRequestFullscreen();
     }
-  } catch (e) { /* browser requires gesture or blocks fullscreen: silently ignore */ }
+  } catch (e) { /* browser blocks fullscreen: silently ignore */ }
 }
 function onFullscreenStateChange() {
   syncStageSize(); checkOrientation(); syncRoomLayout();
   if (!shelfEl.hidden) layoutShelf();
 }
 function onFirstGestureForFullscreen(e) {
-  // Never steal focus when user taps an input/textarea/select (mobile keyboard)
+  if (fsAttempted || isInstalledPwa()) return;
   if (e && e.target && e.target.closest && e.target.closest("input,textarea,select")) return;
   ensureFullscreen();
 }
-document.addEventListener("touchend", onFirstGestureForFullscreen, { capture: true, passive: true });
 document.addEventListener("click", onFirstGestureForFullscreen, { capture: true, passive: true });
-document.addEventListener("keydown", onFirstGestureForFullscreen, { capture: true, passive: true });
 document.addEventListener("fullscreenchange", onFullscreenStateChange);
 document.addEventListener("webkitfullscreenchange", onFullscreenStateChange);
-// Attempt immediate fullscreen in environments that permit it without gesture
-ensureFullscreen();
 
 /* ---------------- wiring ---------------- */
 document.querySelectorAll(".obj").forEach((el) => {
