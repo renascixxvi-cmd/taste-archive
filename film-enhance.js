@@ -15,7 +15,7 @@
 (function () {
   const CRAFT_TAGS = ["공간·빛", "색감·미술", "대사·리듬", "형식실험", "감독아카이브"];
   const CRAFT_STORAGE = "taste_film_craft_tags_v1";
-  const FILM_STATUS_LABEL = { experienced: "봤음", wish: "보고 싶음", reference: "레퍼런스", owned: "소장" };
+  const FILM_STATUS_LABEL = { experienced: "봤음", wish: "보고 싶음", reference: "레퍼런스", owned: "띵작" };
   const STATUS_ORDER = ["experienced", "wish", "reference", "owned"];
   const SORT_OPTIONS = [
     ["default", "기본"],

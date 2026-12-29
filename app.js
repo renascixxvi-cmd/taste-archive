@@ -48,6 +48,21 @@ function normalizeItemAssets(item) {
   return item;
 }
 const STATUS_LABEL = { owned: "소장", experienced: "경험함", wish: "위시", reference: "레퍼런스" };
+function statusLabelFor(cat, status) {
+  if (!status) return "";
+  if (cat === "book") {
+    if (status === "wish") return "읽고 싶음";
+    if (status === "experienced") return "완독";
+    if (status === "reference") return "인생작품";
+  }
+  if (cat === "film") {
+    if (status === "wish") return "보고 싶음";
+    if (status === "experienced") return "봤음";
+    if (status === "owned") return "띵작";
+  }
+  if (cat === "fashion" && status === "owned") return "보유";
+  return STATUS_LABEL[status] || status;
+}
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => Array.from(document.querySelectorAll(s));
@@ -978,7 +993,7 @@ function setBookViewMode(mode) {
     const parts = [
       item.year ? String(item.year) : "",
       md.pages ? `${md.pages}p` : "",
-      item.status ? (STATUS_LABEL[item.status] || item.status) : ""
+      item.status ? statusLabelFor(item.category, item.status) : ""
     ].filter(Boolean);
     $("#spSub").textContent = parts.join(" · ");
     pop.hidden = false;
@@ -1784,7 +1799,7 @@ function openDetail(item) {
     if (genres) meta.push(["장르", genres]);
     if (md.avg_rating || md.rating) meta.push(["평점", `★ ${md.avg_rating || md.rating}`]);
     else if (md.expected_rating) meta.push(["예상", `★ ${md.expected_rating}`]);
-    if (item.status) meta.push(["상태", STATUS_LABEL[item.status] || item.status]);
+    if (item.status) meta.push(["상태", statusLabelFor(item.category, item.status)]);
   }
   $("#dMeta").innerHTML = meta.map(([k, v]) => `<div><dt>${k}</dt><dd>${escapeHtml(String(v))}</dd></div>`).join("");
 

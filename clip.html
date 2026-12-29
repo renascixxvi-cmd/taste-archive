@@ -18,14 +18,15 @@
   .pill-btn{appearance:none;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);
     color:#ececea;border-radius:999px;padding:6px 12px;font-size:11.5px;font-weight:600;text-decoration:none;cursor:pointer}
   .pill-btn.ok{border-color:rgba(255,255,255,.4)}
-  .card{border:1px solid rgba(255,255,255,.11);background:#121215;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+  .card{border:1px solid rgba(255,255,255,.11);background:#121215;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:11px}
   .card[hidden]{display:none}
   .preview{display:flex;gap:12px;align-items:center}
   .thumb{width:72px;height:90px;flex:0 0 72px;border-radius:8px;overflow:hidden;background:#1a1a1e;border:1px solid rgba(255,255,255,.1)}
   .thumb img{width:100%;height:100%;object-fit:cover;display:block}
   .preview-fields{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px}
-  label.f{display:flex;flex-direction:column;gap:5px}
-  label.f span{font-size:10.5px;letter-spacing:.1em;color:#8e8e94}
+  label.f,.f{display:flex;flex-direction:column;gap:6px}
+  .f[hidden]{display:none}
+  .f span{font-size:10.5px;letter-spacing:.1em;color:#8e8e94}
   input[type="text"],input[type="url"],input[type="password"]{
     width:100%;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.13);
     border-radius:9px;color:#f2f2f0;padding:9px 11px;font-size:13.5px;outline:none}
@@ -34,7 +35,8 @@
   .pills button{appearance:none;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);
     color:#d8d8d4;border-radius:999px;padding:7px 13px;font-size:12.5px;cursor:pointer}
   .pills button.active{background:#f2f2f0;color:#0a0a0b;border-color:#f2f2f0;font-weight:600}
-  .check{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#bcbcc2;cursor:pointer}
+  .note{margin:0;font-size:12px;color:#9c9ca2}
+  .note[hidden]{display:none}
   .primary{width:100%;appearance:none;border:none;border-radius:999px;padding:13px 16px;
     background:#f2f2f0;color:#0a0a0b;font-size:13.5px;font-weight:600;letter-spacing:.03em;cursor:pointer}
   .primary:disabled{opacity:.5}
@@ -81,7 +83,7 @@
         <input id="urlInput" type="url" placeholder="https://..." autocomplete="off">
       </label>
 
-      <label class="f">
+      <div class="f">
         <span>CATEGORY</span>
         <div class="pills" id="catPills">
           <button type="button" data-cat="fashion">패션</button>
@@ -90,32 +92,19 @@
           <button type="button" data-cat="music">음악</button>
           <button type="button" data-cat="furniture">가구</button>
         </div>
-      </label>
+      </div>
 
-      <label class="f">
+      <div class="f" id="statusRow">
         <span>STATUS</span>
-        <div class="pills" id="statusPills">
-          <button type="button" data-status="wish" class="active">위시</button>
-          <button type="button" data-status="owned">소장</button>
-          <button type="button" data-status="experienced">경험함</button>
-          <button type="button" data-status="reference">레퍼런스</button>
-        </div>
-      </label>
+        <div class="pills" id="statusPills"></div>
+        <p id="autoStatusNote" class="note" hidden>가구는 위시로 자동 저장됩니다.</p>
+      </div>
 
-      <label class="f">
-        <span>TAGS (쉼표 구분)</span>
-        <input id="tagsInput" type="text" placeholder="예: 해브해드, 니트, 네이비" autocomplete="off">
-      </label>
-
-      <label class="f">
-        <span>WHY / 메모</span>
-        <input id="whyInput" type="text" placeholder="왜 끌렸는지 한 줄 (선택)" autocomplete="off">
-      </label>
-
-      <label class="check">
-        <input id="confirmNow" type="checkbox" checked>
-        <span>인박스 거치지 않고 바로 진열 (오너 키 필요)</span>
-      </label>
+      <div class="f" id="musicGroupRow" hidden>
+        <span>내 마음대로 분류 (복수 선택 · 직접 입력)</span>
+        <div class="pills" id="musicTagPills"></div>
+        <input id="musicCustomInput" type="text" placeholder="새 분류 입력 후 Enter (예: 비오는 날, 새벽)" autocomplete="off">
+      </div>
 
       <button type="button" id="saveBtn" class="primary">아카이브에 담기</button>
       <p id="msg" class="msg" role="status"></p>
@@ -135,6 +124,6 @@
       </div>
     </section>
   </div>
-  <script src="clip.js?v=20261229k"></script>
+  <script src="clip.js?v=20261229l"></script>
 </body>
 </html>

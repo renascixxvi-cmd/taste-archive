@@ -3,9 +3,33 @@ const SB_URL = "https://ynelintrgvgrgdisbmfe.supabase.co";
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => Array.from(document.querySelectorAll(s));
 
+const CAT_STATUS_MAP = {
+  fashion: [
+    { val: "wish", label: "위시" },
+    { val: "owned", label: "보유" }
+  ],
+  book: [
+    { val: "wish", label: "읽고 싶음" },
+    { val: "experienced", label: "완독" },
+    { val: "reference", label: "인생작품" }
+  ],
+  film: [
+    { val: "wish", label: "보고 싶음" },
+    { val: "experienced", label: "봤음" },
+    { val: "owned", label: "띵작" },
+    { val: "reference", label: "레퍼런스" }
+  ],
+  furniture: [], // auto-wish
+  music: []      // custom tags
+};
+
+const DEFAULT_MUSIC_TAGS = ["밤 9시", "출근길", "작업할 때", "드라이브", "인생곡"];
+
 let currentCat = "fashion";
 let currentStatus = "wish";
-let extracted = { url: "", title: "", creator: "", imageUrl: "", description: "", priceKrw: null, source: "", externalId: "" };
+let musicTagsPool = DEFAULT_MUSIC_TAGS.slice();
+let selectedMusicTags = new Set();
+let extracted = { url: "", title: "", creator: "", imageUrl: "", description: "", priceKrw: null };
 
 function detectCategory(url) {
   const u = (url || "").toLowerCase();
@@ -17,17 +41,61 @@ function detectCategory(url) {
   return "fashion";
 }
 
+function renderMusicTags() {
+  const box = $("#musicTagPills");
+  if (!box) return;
+  box.innerHTML = musicTagsPool.map((t) =>
+    `<button type="button" data-mtag="${t.replace(/"/g, "&quot;")}" class="${selectedMusicTags.has(t) ? "active" : ""}">${t}</button>`
+  ).join("");
+  $$("#musicTagPills button").forEach((b) => {
+    b.addEventListener("click", () => {
+      const t = b.dataset.mtag;
+      if (selectedMusicTags.has(t)) selectedMusicTags.delete(t);
+      else selectedMusicTags.add(t);
+      b.classList.toggle("active", selectedMusicTags.has(t));
+    });
+  });
+}
+
 function setCat(cat) {
   currentCat = cat;
   $$("#catPills button").forEach((b) => b.classList.toggle("active", b.dataset.cat === cat));
+
+  const statusRow = $("#statusRow");
+  const statusPills = $("#statusPills");
+  const autoNote = $("#autoStatusNote");
+  const musicRow = $("#musicGroupRow");
+
+  if (cat === "furniture") {
+    currentStatus = "wish";
+    statusRow.hidden = false;
+    statusPills.innerHTML = "";
+    autoNote.hidden = false;
+    musicRow.hidden = true;
+  } else if (cat === "music") {
+    currentStatus = "experienced";
+    statusRow.hidden = true;
+    autoNote.hidden = true;
+    musicRow.hidden = false;
+    renderMusicTags();
+  } else {
+    const opts = CAT_STATUS_MAP[cat] || CAT_STATUS_MAP.fashion;
+    currentStatus = opts[0].val;
+    statusRow.hidden = false;
+    autoNote.hidden = true;
+    musicRow.hidden = true;
+    statusPills.innerHTML = opts.map((o, i) =>
+      `<button type="button" data-status="${o.val}" class="${i === 0 ? "active" : ""}">${o.label}</button>`
+    ).join("");
+    $$("#statusPills button").forEach((b) => {
+      b.addEventListener("click", () => {
+        currentStatus = b.dataset.status;
+        $$("#statusPills button").forEach((x) => x.classList.toggle("active", x.dataset.status === currentStatus));
+      });
+    });
+  }
 }
 
-function setStatus(st) {
-  currentStatus = st;
-  $$("#statusPills button").forEach((b) => b.classList.toggle("active", b.dataset.status === st));
-}
-
-// Runs inside the active browser tab so even 403-protected sites yield full DOM data
 function scrapePageInTab() {
   const meta = (k) => {
     const el = document.querySelector(`meta[property="${k}"], meta[name="${k}"]`);
@@ -40,7 +108,6 @@ function scrapePageInTab() {
   let creator = meta("author") || "";
   let priceKrw = null;
 
-  // JSON-LD Product / CreativeWork
   document.querySelectorAll('script[type="application/ld+json"]').forEach((s) => {
     try {
       const data = JSON.parse(s.textContent || "null");
@@ -58,14 +125,12 @@ function scrapePageInTab() {
     } catch (e) {}
   });
 
-  // Clean common store suffixes
   title = title
     .replace(/\s*-\s*모든 취향 곁에,\s*29CM\s*$/i, "")
     .replace(/\s*\|\s*무신사.*$/i, "")
     .replace(/\s*-\s*예스24\s*$/i, "")
     .trim();
 
-  // Extract brand prefix like "해브해드(HAVE HAD) ..." on 29CM if creator is empty
   if (!creator) {
     const m = title.match(/^([^(]+(?:\([^)]+\))?)\s+(.+)$/);
     if (m && /29cm|musinsa/i.test(location.hostname)) {
@@ -91,7 +156,10 @@ function setMsg(text, cls = "") {
 }
 
 async function init() {
-  const stored = await chrome.storage.local.get(["tasteApiKey"]);
+  const stored = await chrome.storage.local.get(["tasteApiKey", "tasteMusicTags"]);
+  if (Array.isArray(stored.tasteMusicTags) && stored.tasteMusicTags.length) {
+    musicTagsPool = Array.from(new Set([...DEFAULT_MUSIC_TAGS, ...stored.tasteMusicTags]));
+  }
   if (stored.tasteApiKey) {
     $("#apiKeyInput").value = stored.tasteApiKey;
     $("#keyToggleBtn").classList.add("ok");
@@ -99,9 +167,7 @@ async function init() {
     $("#keyPanel").hidden = false;
   }
 
-  $("#keyToggleBtn").addEventListener("click", () => {
-    $("#keyPanel").hidden = !$("#keyPanel").hidden;
-  });
+  $("#keyToggleBtn").addEventListener("click", () => { $("#keyPanel").hidden = !$("#keyPanel").hidden; });
   $("#saveKeyBtn").addEventListener("click", async () => {
     const k = $("#apiKeyInput").value.trim();
     await chrome.storage.local.set({ tasteApiKey: k });
@@ -111,7 +177,24 @@ async function init() {
   });
 
   $$("#catPills button").forEach((b) => b.addEventListener("click", () => setCat(b.dataset.cat)));
-  $$("#statusPills button").forEach((b) => b.addEventListener("click", () => setStatus(b.dataset.status)));
+
+  const musicInput = $("#musicCustomInput");
+  if (musicInput) {
+    const addCustomMusicTag = async () => {
+      const raw = musicInput.value.trim().replace(/,$/, "");
+      if (!raw) return;
+      raw.split(",").map((s) => s.trim()).filter(Boolean).forEach((t) => {
+        if (!musicTagsPool.includes(t)) musicTagsPool.push(t);
+        selectedMusicTags.add(t);
+      });
+      musicInput.value = "";
+      renderMusicTags();
+      await chrome.storage.local.set({ tasteMusicTags: musicTagsPool });
+    };
+    musicInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === ",") { e.preventDefault(); addCustomMusicTag(); }
+    });
+  }
 
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (tab && tab.id) {
@@ -130,6 +213,8 @@ async function init() {
       $("#hostBadge").textContent = "PAGE";
       $("#titleInput").value = tab.title || "";
     }
+  } else {
+    setCat("fashion");
   }
 
   $("#saveBtn").addEventListener("click", async () => {
@@ -141,12 +226,20 @@ async function init() {
       return;
     }
 
+    // Include any pending typed music tag
+    if (currentCat === "music" && musicInput && musicInput.value.trim()) {
+      const pending = musicInput.value.trim();
+      if (!musicTagsPool.includes(pending)) musicTagsPool.push(pending);
+      selectedMusicTags.add(pending);
+      await chrome.storage.local.set({ tasteMusicTags: musicTagsPool });
+    }
+
     const btn = $("#saveBtn");
     btn.disabled = true;
     setMsg("아카이브에 저장 중...");
 
     try {
-      const tags = $("#tagsInput").value.split(",").map((s) => s.trim()).filter(Boolean);
+      const tags = currentCat === "music" ? Array.from(selectedMusicTags) : [];
       const res = await fetch(`${SB_URL}/functions/v1/taste-import`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-api-key": key },
@@ -156,12 +249,12 @@ async function init() {
           title: $("#titleInput").value.trim() || extracted.title,
           creator: $("#creatorInput").value.trim(),
           status: currentStatus,
-          why: $("#whyInput").value.trim(),
           tags,
           image_url: extracted.imageUrl || "",
           imported_by: "chrome-clipper",
           metadata: {
             product_url: extracted.url,
+            needs_enrichment: true,
             ...(extracted.priceKrw ? { price_krw: extracted.priceKrw } : {})
           }
         })
@@ -170,19 +263,15 @@ async function init() {
       if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
 
       const itemId = data.item && data.item.id;
-      if ($("#confirmNow").checked && itemId) {
+      if (itemId) {
         const curRes = await fetch(`${SB_URL}/functions/v1/taste-curate`, {
           method: "POST",
           headers: { "Content-Type": "application/json", "x-api-key": key },
           body: JSON.stringify({ action: "confirm", id: itemId })
         });
-        if (curRes.ok) {
-          setMsg("아카이브에 바로 확정 진열되었습니다!", "ok");
-        } else {
-          setMsg("인박스(후보)로 저장되었습니다. (바로 확정은 오너 키 필요)", "ok");
-        }
+        setMsg(curRes.ok ? "아카이브에 바로 담겼습니다!" : "인박스(후보)로 저장되었습니다!", "ok");
       } else {
-        setMsg("인박스(후보)로 저장되었습니다!", "ok");
+        setMsg("아카이브에 저장되었습니다!", "ok");
       }
     } catch (err) {
       setMsg("저장 실패: " + err.message, "err");

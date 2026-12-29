@@ -41,30 +41,17 @@
       </div>
     </div>
 
-    <div class="pills-row">
-      <span class="lbl">STATUS</span>
-      <div class="pills" id="statusPills">
-        <button type="button" data-status="wish" class="active">위시</button>
-        <button type="button" data-status="owned">소장</button>
-        <button type="button" data-status="experienced">경험함</button>
-        <button type="button" data-status="reference">레퍼런스</button>
-      </div>
+    <div class="pills-row" id="statusRow">
+      <span class="lbl" id="statusLabel">STATUS</span>
+      <div class="pills" id="statusPills"></div>
+      <p id="autoStatusNote" class="note" hidden>가구는 위시로 자동 저장됩니다.</p>
     </div>
 
-    <label class="field">
-      <span>TAGS (쉼표 구분)</span>
-      <input id="tagsInput" type="text" placeholder="예: 해브해드, 니트, 네이비" autocomplete="off">
-    </label>
-
-    <label class="field">
-      <span>WHY / 메모</span>
-      <input id="whyInput" type="text" placeholder="왜 끌렸는지 한 줄 (선택)" autocomplete="off">
-    </label>
-
-    <label class="check-row">
-      <input id="confirmNow" type="checkbox" checked>
-      <span>인박스 거치지 않고 바로 진열 (오너 키 필요)</span>
-    </label>
+    <div class="pills-row" id="musicGroupRow" hidden>
+      <span class="lbl">내 마음대로 분류 (복수 선택 · 직접 입력)</span>
+      <div class="pills" id="musicTagPills"></div>
+      <input id="musicCustomInput" type="text" placeholder="새 분류 입력 후 Enter (예: 비오는 날, 새벽)" autocomplete="off" style="margin-top:6px">
+    </div>
 
     <button type="button" id="saveBtn" class="btn primary">아카이브에 담기</button>
     <p id="msg" class="msg" role="status"></p>

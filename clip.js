@@ -2,11 +2,42 @@
 (function () {
   const SB_URL = "https://ynelintrgvgrgdisbmfe.supabase.co";
   const KEY_STORE = "taste_clipper_key_v1";
+  const MUSIC_TAGS_STORE = "taste_music_custom_tags_v1";
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => Array.from(document.querySelectorAll(s));
 
+  const CAT_STATUS_MAP = {
+    fashion: [
+      { val: "wish", label: "위시" },
+      { val: "owned", label: "보유" }
+    ],
+    book: [
+      { val: "wish", label: "읽고 싶음" },
+      { val: "experienced", label: "완독" },
+      { val: "reference", label: "인생작품" }
+    ],
+    film: [
+      { val: "wish", label: "보고 싶음" },
+      { val: "experienced", label: "봤음" },
+      { val: "owned", label: "띵작" },
+      { val: "reference", label: "레퍼런스" }
+    ],
+    furniture: [],
+    music: []
+  };
+
+  const DEFAULT_MUSIC_TAGS = ["밤 9시", "출근길", "작업할 때", "드라이브", "인생곡"];
+
   let currentCat = "fashion";
   let currentStatus = "wish";
+  let musicTagsPool = DEFAULT_MUSIC_TAGS.slice();
+  try {
+    const saved = JSON.parse(localStorage.getItem(MUSIC_TAGS_STORE) || "[]");
+    if (Array.isArray(saved) && saved.length) {
+      musicTagsPool = Array.from(new Set([...DEFAULT_MUSIC_TAGS, ...saved]));
+    }
+  } catch (e) {}
+  let selectedMusicTags = new Set();
   let imageUrl = "";
   let priceKrw = null;
 
@@ -20,14 +51,61 @@
     return "fashion";
   }
 
+  function renderMusicTags() {
+    const box = $("#musicTagPills");
+    if (!box) return;
+    box.innerHTML = musicTagsPool.map((t) =>
+      `<button type="button" data-mtag="${t.replace(/"/g, "&quot;")}" class="${selectedMusicTags.has(t) ? "active" : ""}">${t}</button>`
+    ).join("");
+    $$("#musicTagPills button").forEach((b) => {
+      b.addEventListener("click", () => {
+        const t = b.dataset.mtag;
+        if (selectedMusicTags.has(t)) selectedMusicTags.delete(t);
+        else selectedMusicTags.add(t);
+        b.classList.toggle("active", selectedMusicTags.has(t));
+      });
+    });
+  }
+
   function setCat(cat) {
     currentCat = cat;
     $$("#catPills button").forEach((b) => b.classList.toggle("active", b.dataset.cat === cat));
+
+    const statusRow = $("#statusRow");
+    const statusPills = $("#statusPills");
+    const autoNote = $("#autoStatusNote");
+    const musicRow = $("#musicGroupRow");
+
+    if (cat === "furniture") {
+      currentStatus = "wish";
+      statusRow.hidden = false;
+      statusPills.innerHTML = "";
+      autoNote.hidden = false;
+      musicRow.hidden = true;
+    } else if (cat === "music") {
+      currentStatus = "experienced";
+      statusRow.hidden = true;
+      autoNote.hidden = true;
+      musicRow.hidden = false;
+      renderMusicTags();
+    } else {
+      const opts = CAT_STATUS_MAP[cat] || CAT_STATUS_MAP.fashion;
+      currentStatus = opts[0].val;
+      statusRow.hidden = false;
+      autoNote.hidden = true;
+      musicRow.hidden = true;
+      statusPills.innerHTML = opts.map((o, i) =>
+        `<button type="button" data-status="${o.val}" class="${i === 0 ? "active" : ""}">${o.label}</button>`
+      ).join("");
+      $$("#statusPills button").forEach((b) => {
+        b.addEventListener("click", () => {
+          currentStatus = b.dataset.status;
+          $$("#statusPills button").forEach((x) => x.classList.toggle("active", x.dataset.status === currentStatus));
+        });
+      });
+    }
   }
-  function setStatus(st) {
-    currentStatus = st;
-    $$("#statusPills button").forEach((b) => b.classList.toggle("active", b.dataset.status === st));
-  }
+
   function setMsg(text, cls = "") {
     const el = $("#msg");
     el.textContent = text;
@@ -53,9 +131,7 @@
       $("#keyCard").hidden = false;
     }
 
-    $("#keyToggleBtn").addEventListener("click", () => {
-      $("#keyCard").hidden = !$("#keyCard").hidden;
-    });
+    $("#keyToggleBtn").addEventListener("click", () => { $("#keyCard").hidden = !$("#keyCard").hidden; });
     $("#saveKeyBtn").addEventListener("click", () => {
       const k = $("#apiKeyInput").value.trim();
       localStorage.setItem(KEY_STORE, k);
@@ -65,7 +141,24 @@
     });
 
     $$("#catPills button").forEach((b) => b.addEventListener("click", () => setCat(b.dataset.cat)));
-    $$("#statusPills button").forEach((b) => b.addEventListener("click", () => setStatus(b.dataset.status)));
+
+    const musicInput = $("#musicCustomInput");
+    if (musicInput) {
+      const addCustomMusicTag = () => {
+        const raw = musicInput.value.trim().replace(/,$/, "");
+        if (!raw) return;
+        raw.split(",").map((s) => s.trim()).filter(Boolean).forEach((t) => {
+          if (!musicTagsPool.includes(t)) musicTagsPool.push(t);
+          selectedMusicTags.add(t);
+        });
+        musicInput.value = "";
+        renderMusicTags();
+        try { localStorage.setItem(MUSIC_TAGS_STORE, JSON.stringify(musicTagsPool)); } catch (e) {}
+      };
+      musicInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === ",") { e.preventDefault(); addCustomMusicTag(); }
+      });
+    }
 
     const qs = new URLSearchParams(location.search);
     let url = (qs.get("url") || "").trim();
@@ -87,6 +180,8 @@
       $("#urlInput").value = url;
       setCat(detectCategory(url));
       if (!creator && /havehad/i.test(url)) creator = "해브해드 (HAVE HAD)";
+    } else {
+      setCat("fashion");
     }
     if (title) $("#titleInput").value = title;
     if (creator) $("#creatorInput").value = creator;
@@ -120,12 +215,20 @@
         setMsg("링크 URL을 입력해 주세요.", "err");
         return;
       }
+
+      if (currentCat === "music" && musicInput && musicInput.value.trim()) {
+        const pending = musicInput.value.trim();
+        if (!musicTagsPool.includes(pending)) musicTagsPool.push(pending);
+        selectedMusicTags.add(pending);
+        try { localStorage.setItem(MUSIC_TAGS_STORE, JSON.stringify(musicTagsPool)); } catch (e) {}
+      }
+
       const btn = $("#saveBtn");
       btn.disabled = true;
       setMsg("아카이브에 저장 중...");
 
       try {
-        const tags = $("#tagsInput").value.split(",").map((s) => s.trim()).filter(Boolean);
+        const tags = currentCat === "music" ? Array.from(selectedMusicTags) : [];
         const res = await fetch(`${SB_URL}/functions/v1/taste-import`, {
           method: "POST",
           headers: { "Content-Type": "application/json", "x-api-key": key },
@@ -135,12 +238,12 @@
             title: $("#titleInput").value.trim() || undefined,
             creator: $("#creatorInput").value.trim() || undefined,
             status: currentStatus,
-            why: $("#whyInput").value.trim(),
             tags,
             image_url: imageUrl || undefined,
             imported_by: "mobile-clipper",
             metadata: {
               product_url: targetUrl,
+              needs_enrichment: true,
               ...(priceKrw ? { price_krw: priceKrw } : {})
             }
           })
@@ -149,19 +252,15 @@
         if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
 
         const itemId = data.item && data.item.id;
-        if ($("#confirmNow").checked && itemId) {
+        if (itemId) {
           const curRes = await fetch(`${SB_URL}/functions/v1/taste-curate`, {
             method: "POST",
             headers: { "Content-Type": "application/json", "x-api-key": key },
             body: JSON.stringify({ action: "confirm", id: itemId })
           });
-          if (curRes.ok) {
-            setMsg("아카이브에 바로 확정 진열되었습니다!", "ok");
-          } else {
-            setMsg("인박스(후보)로 저장되었습니다. (바로 확정은 오너 키 필요)", "ok");
-          }
+          setMsg(curRes.ok ? "아카이브에 바로 담겼습니다!" : "인박스(후보)로 저장되었습니다!", "ok");
         } else {
-          setMsg("인박스(후보)로 저장되었습니다!", "ok");
+          setMsg("아카이브에 저장되었습니다!", "ok");
         }
       } catch (err) {
         setMsg("저장 실패: " + err.message, "err");
