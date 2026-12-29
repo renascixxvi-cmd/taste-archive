@@ -11,9 +11,9 @@
 */
 'use strict';
 
-const VERSION = 'taste-v22';
-const SHELL_CACHE = VERSION + '-shell'; // taste-v22-shell
-const IMG_CACHE = VERSION + '-img';     // taste-v22-img
+const VERSION = 'taste-v23';
+const SHELL_CACHE = VERSION + '-shell'; // taste-v23-shell
+const IMG_CACHE = VERSION + '-img';     // taste-v23-img
 const SUPABASE_HOST = 'ynelintrgvgrgdisbmfe.supabase.co';
 const NETWORK_TIMEOUT_MS = 4000;
 
@@ -164,12 +164,12 @@ self.addEventListener('fetch', function (event) {
   if (scopePath.charAt(scopePath.length - 1) !== '/') scopePath += '/';
   if (url.pathname.indexOf(scopePath) !== 0) return; // /taste-archive/ 밖은 패스스루
   var rel = url.pathname.slice(scopePath.length);
+  if (rel === 'sw.js' || rel === 'clip.html' || rel === 'clip.js') return;
 
   if (req.mode === 'navigate') {
     event.respondWith(networkFirst(req, true));
     return;
   }
-  if (rel === 'sw.js') return;
   if (/\.(?:html?|css|js|webmanifest)$/i.test(rel) || rel === '') {
     event.respondWith(networkFirst(req, false));
     return;
