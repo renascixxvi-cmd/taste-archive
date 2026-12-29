@@ -101,12 +101,52 @@ function scrapePageInTab() {
     const el = document.querySelector(`meta[property="${k}"], meta[name="${k}"]`);
     return el ? (el.getAttribute("content") || "").trim() : "";
   };
-  const url = location.href;
+  let url = location.href;
   let title = meta("og:title") || meta("twitter:title") || document.title || "";
   let imageUrl = meta("og:image") || meta("twitter:image") || "";
   const description = meta("og:description") || meta("description") || "";
   let creator = meta("author") || "";
   let priceKrw = null;
+
+  // YouTube Music SPA: og:title/og:image stay static, so read live MediaSession + player bar
+  if (/^music\.youtube\.com$/i.test(location.hostname)) {
+    const ms = navigator.mediaSession && navigator.mediaSession.metadata;
+    if (ms && ms.title) {
+      title = ms.title;
+      if (ms.artist) creator = ms.artist;
+      if (Array.isArray(ms.artwork) && ms.artwork.length) {
+        imageUrl = ms.artwork[ms.artwork.length - 1].src || imageUrl;
+      }
+    }
+    const bar = document.querySelector("ytmusic-player-bar");
+    if (bar) {
+      const tEl = bar.querySelector(".title");
+      const bEl = bar.querySelector(".byline");
+      const imgEl = bar.querySelector("img.image, img");
+      if (tEl && tEl.textContent.trim() && (!title || /^YouTube Music$/i.test(title))) {
+        title = tEl.textContent.trim();
+      }
+      if (bEl && !creator) {
+        const firstLink = bEl.querySelector("a");
+        creator = (firstLink ? firstLink.textContent : bEl.textContent.split("•")[0]).trim();
+      }
+      if (imgEl && imgEl.src && (!imageUrl || /yt_music|favicon|logo/i.test(imageUrl))) {
+        imageUrl = imgEl.src;
+      }
+    }
+    const mainCover = document.querySelector("#song-image img, ytmusic-player img");
+    if (mainCover && mainCover.src && (!imageUrl || /yt_music|favicon|logo/i.test(imageUrl))) {
+      imageUrl = mainCover.src;
+    }
+    if (imageUrl && /googleusercontent\.com/i.test(imageUrl)) {
+      imageUrl = imageUrl.replace(/=w\d+-h\d+[^&?]*/i, "=w600-h600-l90-rj");
+    }
+    const watchLink = document.querySelector('ytmusic-player-bar a[href*="watch?v="], a.ytp-title-link[href*="watch?v="]');
+    if (watchLink && watchLink.href && !/[?&]v=/.test(url)) {
+      url = watchLink.href;
+    }
+    return { url, title, creator, imageUrl, description, priceKrw, host: location.hostname.replace(/^www\./, "") };
+  }
 
   document.querySelectorAll('script[type="application/ld+json"]').forEach((s) => {
     try {
