@@ -1057,15 +1057,18 @@ function shelfSpacing() {
 }
 function syncStageSize() {
   const st = $("#stage");
-  document.documentElement.style.setProperty("--stage-h", st.clientHeight + "px");
-  document.documentElement.style.setProperty("--stage-w", st.clientWidth + "px");
-  // fashion unit: garments scale with the smaller stage dimension and
-  // cap out on desktop so the rail composition stays centered
-  const unit = Math.min(st.clientHeight, st.clientWidth * 0.72, 760);
+  const w = st.clientWidth || window.innerWidth;
+  const h = st.clientHeight || window.innerHeight;
+  const portrait = h > w;
+  document.documentElement.style.setProperty("--stage-h", h + "px");
+  document.documentElement.style.setProperty("--stage-w", w + "px");
+  // fashion unit: scale garments cleanly in both landscape and portrait
+  const unit = portrait
+    ? Math.min(h * 0.72, w * 0.92, 540)
+    : Math.min(h, w * 0.72, 760);
   document.documentElement.style.setProperty("--fashion-unit", unit + "px");
-  // v8: short landscape stage (915×412 phone, ~690×380 fullscreen, or the CSS-rotated 412×915 view)
-  // → compact two-column detail layout and a bottom-centre film nav bar (see v7-enhance.css · Taste v8)
-  document.body.classList.toggle("compact-landscape", st.clientWidth > st.clientHeight && st.clientHeight <= 560);
+  document.body.classList.toggle("portrait", portrait);
+  document.body.classList.toggle("compact-landscape", w > h && h <= 560);
 }
 
 /* ---------------- responsive room layout: in-scene pills vs. bottom dock ----------------
@@ -2037,25 +2040,13 @@ function wakeChrome() {
 ["pointermove", "pointerdown", "keydown"].forEach((ev) =>
   document.addEventListener(ev, wakeChrome, { passive: true }));
 
-/* ---------------- portrait / rotate ---------------- */
+/* ---------------- orientation: automatic portrait / landscape (manifest defaults to landscape) ---------------- */
 function checkOrientation() {
   const portrait = window.innerHeight > window.innerWidth;
-  const rotated = document.body.classList.contains("rotated");
-  const guideOn = portrait && !rotated;
-  document.body.classList.toggle("guide-on", guideOn);
-  $("#rotateGuide").hidden = !guideOn;
-  $("#exitRotate").hidden = !rotated;
+  document.body.classList.toggle("portrait", portrait);
+  document.body.classList.remove("guide-on", "rotated");
   syncRoomLayout();
 }
-$("#rotateBtn").addEventListener("click", async () => {
-  try { await document.documentElement.requestFullscreen(); } catch (e) { /* CSS fallback below */ }
-  document.body.classList.add("rotated");
-  syncStageSize(); checkOrientation(); layoutShelf();
-});
-$("#exitRotate").addEventListener("click", async () => {
-  document.body.classList.remove("rotated");
-  syncStageSize(); checkOrientation(); layoutShelf();
-});
 window.addEventListener("resize", () => { checkOrientation(); syncStageSize(); syncRoomLayout(); if (!shelfEl.hidden) layoutShelf(); });
 window.addEventListener("orientationchange", () => { checkOrientation(); syncStageSize(); syncRoomLayout(); if (!shelfEl.hidden) layoutShelf(); });
 

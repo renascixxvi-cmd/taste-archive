@@ -411,6 +411,50 @@
   .ys-shelf-plank{height:9px}
   .ytm-play-btn{padding:5px 12px 5px 9px;font-size:11px;gap:6px}
 }
+
+/* ============================================================
+   11) NATIVE PORTRAIT MODE SUPPORT (Auto-Rotate Friendly)
+   Makes every screen (Room, 3D Shelf, Shelf of Years, Detail,
+   Turntable, Studio, Inbox) crisp and comfortable in portrait.
+   ============================================================ */
+@media (orientation:portrait){
+  /* Top shelf bar: allow clean wrapping on narrow 390px screens without clipping */
+  .shelf-chrome{flex-wrap:wrap;row-gap:6px;padding-bottom:6px}
+  .shelf-chrome .shelf-count{margin-left:auto}
+  .shelf-chrome .view-switch,
+  .shelf-chrome .music-seg{order:5}
+
+  /* 3D Shelf items sized proportionally to portrait width so nothing clips sideways */
+  #shelfFloor{top:73%}
+  .item{top:72%;height:min(calc(var(--stage-h) * .44 * var(--hvar,1)), calc(var(--stage-w) * .96))}
+  .item.music{height:min(calc(var(--stage-h) * .40 * var(--hvar,1)), calc(var(--stage-w) * .66))}
+  .item.furniture{height:min(calc(var(--stage-h) * .42), calc(var(--stage-w) * .78))}
+
+  /* Books Shelf of Years */
+  #bookYearShelf{padding:76px 14px 44px}
+  .ys-head{flex-wrap:wrap;gap:6px}
+  .ys-spine{--hk:.82}
+
+  /* Detail screen: vertical stack (Cover / 3D / Turntable on top, scrollable info below) */
+  #detail{flex-direction:column}
+  #detailCover{flex:0 0 42%;width:100%;min-height:0;padding:54px 18px 8px}
+  #detail[data-cat="music"] #detailCover{flex:0 0 41%}
+  #detail[data-cat="music"] #detailDisc{display:none}
+  #detail[data-cat="music"] #turntable{width:min(68vw,270px);height:auto;aspect-ratio:1/1}
+  #detail[data-cat="music"] #detailMaterial,
+  #detail[data-cat="film"] #detailMaterial{
+    background:
+      radial-gradient(66% 42% at 50% 24%,var(--aura-a,rgba(255,255,255,.06)) 0%,var(--aura-b,rgba(0,0,0,0)) 58%,transparent 86%),
+      radial-gradient(72% 48% at 50% 28%,var(--aura-c,rgba(255,255,255,.03)) 0%,transparent 76%)}
+  #detailInfo{flex:1 1 auto;min-height:0;justify-content:flex-start;gap:9px;padding:10px 20px 30px}
+  #dTitle{font-size:clamp(20px,6vw,28px)}
+  .detail-actions{bottom:8px}
+
+  /* Fashion rail & controls stay comfortably separated in portrait */
+  #shelf[data-cat="fashion"] #fashionShelfCtrl{top:calc(50% + var(--fashion-unit) * .39)}
+  #shelf[data-cat="fashion"] .shelf-foot{top:calc(50% + var(--fashion-unit) * .46)}
+}
+
 @media (prefers-reduced-motion:reduce){
   .obj[data-anniversary="1"] .bay-spot{animation:none;opacity:.32}
   .obj[data-cat="music"]:hover .micro-music-spin,
