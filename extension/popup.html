@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Taste Clipper</title>
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="top">
+    <span class="brand">TASTE CLIPPER</span>
+    <button type="button" id="keyToggleBtn" class="icon-btn" title="API 키 설정">KEY</button>
+  </header>
+
+  <section id="keyPanel" class="key-panel" hidden>
+    <label class="field">
+      <span>API KEY (오너 또는 에이전트 키)</span>
+      <input id="apiKeyInput" type="password" placeholder="ta_..." autocomplete="off">
+    </label>
+    <button type="button" id="saveKeyBtn" class="btn secondary">키 저장</button>
+  </section>
+
+  <main id="mainPanel">
+    <div class="preview">
+      <div class="thumb-wrap"><img id="thumbImg" alt=""></div>
+      <div class="preview-meta">
+        <div id="hostBadge" class="host">-</div>
+        <input id="titleInput" type="text" placeholder="제목" autocomplete="off">
+        <input id="creatorInput" type="text" placeholder="브랜드 / 감독 / 저자 / 아티스트" autocomplete="off">
+      </div>
+    </div>
+
+    <div class="pills-row">
+      <span class="lbl">CATEGORY</span>
+      <div class="pills" id="catPills">
+        <button type="button" data-cat="fashion">패션</button>
+        <button type="button" data-cat="book">도서</button>
+        <button type="button" data-cat="film">영화</button>
+        <button type="button" data-cat="music">음악</button>
+        <button type="button" data-cat="furniture">가구</button>
+      </div>
+    </div>
+
+    <div class="pills-row">
+      <span class="lbl">STATUS</span>
+      <div class="pills" id="statusPills">
+        <button type="button" data-status="wish" class="active">위시</button>
+        <button type="button" data-status="owned">소장</button>
+        <button type="button" data-status="experienced">경험함</button>
+        <button type="button" data-status="reference">레퍼런스</button>
+      </div>
+    </div>
+
+    <label class="field">
+      <span>TAGS (쉼표 구분)</span>
+      <input id="tagsInput" type="text" placeholder="예: 해브해드, 니트, 네이비" autocomplete="off">
+    </label>
+
+    <label class="field">
+      <span>WHY / 메모</span>
+      <input id="whyInput" type="text" placeholder="왜 끌렸는지 한 줄 (선택)" autocomplete="off">
+    </label>
+
+    <label class="check-row">
+      <input id="confirmNow" type="checkbox" checked>
+      <span>인박스 거치지 않고 바로 진열 (오너 키 필요)</span>
+    </label>
+
+    <button type="button" id="saveBtn" class="btn primary">아카이브에 담기</button>
+    <p id="msg" class="msg" role="status"></p>
+  </main>
+
+  <script src="popup.js"></script>
+</body>
+</html>

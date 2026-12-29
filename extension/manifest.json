@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "Taste Clipper — 취향 아카이브",
+  "version": "1.0.0",
+  "description": "보고 있는 상품·영화·도서·음악·가구 페이지를 원클릭으로 취향 아카이브에 담습니다.",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "host_permissions": ["https://ynelintrgvgrgdisbmfe.supabase.co/*"],
+  "icons": {
+    "48": "icon.png",
+    "128": "icon.png"
+  },
+  "action": {
+    "default_title": "취향 아카이브에 담기",
+    "default_popup": "popup.html",
+    "default_icon": "icon.png"
+  }
+}

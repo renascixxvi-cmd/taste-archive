@@ -12,6 +12,15 @@
   "orientation": "landscape",
   "background_color": "#0a0a0b",
   "theme_color": "#0a0a0b",
+  "share_target": {
+    "action": "/taste-archive/clip.html",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  },
   "icons": [
     {
       "src": "icons/icon-192.png",
