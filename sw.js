@@ -11,9 +11,9 @@
 */
 'use strict';
 
-const VERSION = 'taste-v28';
-const SHELL_CACHE = VERSION + '-shell'; // taste-v28-shell
-const IMG_CACHE = VERSION + '-img';     // taste-v28-img
+const VERSION = 'taste-v29';
+const SHELL_CACHE = VERSION + '-shell'; // taste-v29-shell
+const IMG_CACHE = VERSION + '-img';     // taste-v29-img
 const SUPABASE_HOST = 'ynelintrgvgrgdisbmfe.supabase.co';
 const NETWORK_TIMEOUT_MS = 4000;
 

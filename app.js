@@ -2137,26 +2137,23 @@ window.addEventListener("orientationchange", () => { checkOrientation(); syncSta
    (and quietly re-enter if the user interacts after system bars return). */
 const fullscreenBtn = $("#fullscreenBtn");
 if (fullscreenBtn) fullscreenBtn.hidden = true;
-const reqFs = document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen;
-const fullscreenSupported = typeof reqFs === "function";
-const nativeFullscreenMq = window.matchMedia ? window.matchMedia("(display-mode: fullscreen)") : null;
+const fsTarget = document.documentElement;
+const fullscreenSupported = !!(fsTarget.requestFullscreen || fsTarget.webkitRequestFullscreen);
 function fullscreenElementNow() {
   return document.fullscreenElement || document.webkitFullscreenElement || null;
 }
-let fsTrying = false;
-async function ensureFullscreen() {
-  if (!fullscreenSupported || fsTrying || fullscreenElementNow()) return;
-  if (nativeFullscreenMq && nativeFullscreenMq.matches) return;
-  fsTrying = true;
+function ensureFullscreen() {
+  if (!fullscreenSupported || fullscreenElementNow()) return;
   try {
-    if (document.documentElement.requestFullscreen) {
-      try { await document.documentElement.requestFullscreen({ navigationUI: "hide" }); }
-      catch (e) { await document.documentElement.requestFullscreen(); }
-    } else if (document.documentElement.webkitRequestFullscreen) {
-      document.documentElement.webkitRequestFullscreen();
+    if (fsTarget.requestFullscreen) {
+      const p = fsTarget.requestFullscreen({ navigationUI: "hide" });
+      if (p && typeof p.then === "function") {
+        p.then(onFullscreenStateChange, () => {});
+      }
+    } else if (fsTarget.webkitRequestFullscreen) {
+      fsTarget.webkitRequestFullscreen();
     }
   } catch (e) { /* browser requires gesture or blocks fullscreen: silently ignore */ }
-  finally { fsTrying = false; }
 }
 function onFullscreenStateChange() {
   syncStageSize(); checkOrientation(); syncRoomLayout();
