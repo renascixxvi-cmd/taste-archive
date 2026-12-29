@@ -11,9 +11,9 @@
 */
 'use strict';
 
-const VERSION = 'taste-v34';
-const SHELL_CACHE = VERSION + '-shell'; // taste-v34-shell
-const IMG_CACHE = VERSION + '-img';     // taste-v34-img
+const VERSION = 'taste-v35';
+const SHELL_CACHE = VERSION + '-shell'; // taste-v35-shell
+const IMG_CACHE = VERSION + '-img';     // taste-v35-img
 const SUPABASE_HOST = 'ynelintrgvgrgdisbmfe.supabase.co';
 const NETWORK_TIMEOUT_MS = 4000;
 
@@ -37,11 +37,7 @@ const PRECACHE = [
   './tilt-physics.js',
   './pwa.js',
   './manifest.webmanifest',
-  './assets/room/dark-book.webp',
-  './assets/room/dark-film.webp',
-  './assets/room/dark-music.webp',
-  './assets/room/dark-fashion.webp',
-  './assets/room/dark-furniture.webp',
+  './assets/room/nocturnal-room.webp',
   './assets/room/gallery-room-sunlit.webp',
   './assets/transitions/book-linen-cover.webp',
   './assets/transitions/book-page-edge.webp',

@@ -1,18 +1,23 @@
-/* Taste — Landscape Dark Gallery Home (dark-gallery.js)
-   Minimal architectural obsidian gallery with 5 studio-grade objects
-   (Bookshelf · Sony PVM Monitor · Turntable · Garment Rack · Sculptural Lamp).
-   On hover/focus: other objects dim, overhead pin spotlight illuminates the object,
-   and recent real items from that category awaken softly on the dark gallery wall behind it. */
+/* Taste — Nocturnal Sanctuary Dark Room Home (dark-gallery.js)
+   Shown in landscape & desktop (body:not(.portrait)).
+   Mobile portrait continues to use #portraitHome (portrait-home.js).
+   Features:
+   - Photorealistic 16:9 nocturnal sanctuary room with 5 clickable zones
+     (Bookshelf · 35mm Projector & Screen · Turntable & LP Crate · Rack · Arched Lamp & Armchair)
+   - Sequential intro light sweep on first entry
+   - Radial spotlight dimming + living volumetric lights (projector flicker/beam, amber lamp bloom)
+   - Quiet museum index caption showing real archive count & recent item titles on hover
+   - Dolly-zoom entry directly into each category's 3D shelf */
 (function () {
   "use strict";
 
-  const BAYS = [
-    { cat: "book",      label: "BOOKS",     ox: "12", oy: "56", img: "assets/room/dark-book.webp",      alt: "Bookshelf" },
-    { cat: "film",      label: "FILM",      ox: "31", oy: "56", img: "assets/room/dark-film.webp",      alt: "Vintage Cinema Monitor" },
-    { cat: "music",     label: "MUSIC",     ox: "50", oy: "56", img: "assets/room/dark-music.webp",     alt: "Audiophile Turntable" },
-    { cat: "fashion",   label: "FASHION",   ox: "69", oy: "56", img: "assets/room/dark-fashion.webp",   alt: "Garment Rack" },
-    { cat: "furniture", label: "FURNITURE", ox: "88", oy: "56", img: "assets/room/dark-furniture.webp", alt: "Sculptural Floor Lamp" }
-  ];
+  const LABELS = {
+    book: "BOOKS",
+    film: "FILM",
+    music: "MUSIC",
+    fashion: "FASHION",
+    furniture: "FURNITURE"
+  };
 
   const state = {
     byCat: { book: [], film: [], music: [], fashion: [], furniture: [] },
@@ -21,9 +26,9 @@
   };
 
   let rootEl = null;
-  let rowEl = null;
-  let wakeEl = null;
+  let sceneEl = null;
   let captionEl = null;
+  let zones = [];
   let introTimers = [];
 
   function esc(s) {
@@ -34,84 +39,61 @@
       .replace(/"/g, "&quot;");
   }
 
-  function thumbUrl(it) {
-    if (!it) return "";
-    if (it.category === "fashion" || it.category === "furniture") {
-      return it.frontImageUrl || it.imageUrl || "";
-    }
-    return it.imageUrl || it.frontImageUrl || "";
-  }
-
   function clearIntro() {
     introTimers.forEach(clearTimeout);
     introTimers = [];
-    if (!rowEl) return;
-    rowEl.querySelectorAll(".dg-bay.is-intro").forEach((b) => b.classList.remove("is-intro"));
+    zones.forEach((z) => z.classList.remove("is-intro"));
   }
 
   function playIntro() {
-    if (!rowEl || document.body.classList.contains("portrait")) return;
+    if (!zones.length || document.body.classList.contains("portrait")) return;
     if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     clearIntro();
-    const bays = Array.from(rowEl.querySelectorAll(".dg-bay"));
-    bays.forEach((bay, i) => {
+    zones.forEach((z, i) => {
       introTimers.push(setTimeout(() => {
         if (state.activeCat) return;
-        bays.forEach((b) => b.classList.remove("is-intro"));
-        bay.classList.add("is-intro");
-      }, 360 + i * 380));
+        zones.forEach((el) => el.classList.remove("is-intro"));
+        z.classList.add("is-intro");
+      }, 360 + i * 400));
     });
-    introTimers.push(setTimeout(clearIntro, 360 + bays.length * 380 + 460));
+    introTimers.push(setTimeout(clearIntro, 360 + zones.length * 400 + 480));
   }
 
-  function renderWake(cat) {
-    if (!wakeEl || !captionEl) return;
+  function renderCaption(cat) {
+    if (!captionEl) return;
     if (!cat) {
-      wakeEl.classList.remove("on");
       captionEl.classList.remove("on");
       return;
     }
     const list = state.byCat[cat] || [];
-    const info = BAYS.find((b) => b.cat === cat) || BAYS[0];
-    const recent = list.slice(0, 4);
-    const isContain = cat === "fashion" || cat === "furniture";
-    const ratioCls = cat === "music" || cat === "furniture" ? "dg-w-11" : (cat === "fashion" ? "dg-w-34" : "dg-w-23");
-
-    if (recent.length > 0) {
-      wakeEl.innerHTML = recent.map((it, idx) => {
-        const src = thumbUrl(it);
-        const tilt = (idx - (recent.length - 1) / 2) * 3.2;
-        const yOff = Math.abs(idx - (recent.length - 1) / 2) * 6;
-        return `<div class="dg-wake-card ${ratioCls}${isContain ? " dg-contain" : ""}" style="--tilt:${tilt.toFixed(1)}deg;--yoff:${yOff.toFixed(0)}px;--d:${idx * 45}ms">
-          ${src ? `<img src="${esc(src)}" alt="" loading="eager" decoding="async" draggable="false" onerror="this.style.display='none'">` : ""}
-        </div>`;
-      }).join("");
-      wakeEl.style.setProperty("--wx", info.ox + "%");
-      requestAnimationFrame(() => wakeEl.classList.add("on"));
-    } else {
-      wakeEl.classList.remove("on");
-    }
-
-    const titles = recent.slice(0, 3).map((it) => it.title).filter(Boolean).join("  ·  ");
-    captionEl.innerHTML = `<span class="dg-cap-cat">${info.label}</span><span class="dg-cap-num">${list.length}</span>${titles ? `<span class="dg-cap-sep">—</span><span class="dg-cap-titles">${esc(titles)}</span>` : ""}`;
-    requestAnimationFrame(() => captionEl.classList.add("on"));
+    const label = LABELS[cat] || cat.toUpperCase();
+    const titles = list.slice(0, 3).map((it) => it.title).filter(Boolean).join("  ·  ");
+    captionEl.innerHTML =
+      `<span class="dg-cap-cat">${label}</span>` +
+      `<span class="dg-cap-num">${list.length}</span>` +
+      (titles ? `<span class="dg-cap-sep">—</span><span class="dg-cap-titles">${esc(titles)}</span>` : "");
+    captionEl.classList.add("on");
   }
 
-  function setFocus(cat) {
-    state.activeCat = cat || null;
-    if (!rowEl) return;
-    if (cat) {
-      clearIntro();
-      rowEl.classList.add("has-focus");
-      rowEl.querySelectorAll(".dg-bay").forEach((b) => {
-        b.classList.toggle("is-focused", b.dataset.cat === cat);
-      });
-      renderWake(cat);
-    } else {
-      rowEl.classList.remove("has-focus");
-      rowEl.querySelectorAll(".dg-bay").forEach((b) => b.classList.remove("is-focused"));
-      renderWake(null);
+  function setFocus(zone) {
+    if (!sceneEl) return;
+    if (!zone) {
+      state.activeCat = null;
+      sceneEl.classList.remove("has-focus");
+      zones.forEach((z) => z.classList.remove("is-focused"));
+      renderCaption(null);
+      return;
     }
+    clearIntro();
+    const cat = zone.dataset.cat;
+    state.activeCat = cat;
+    sceneEl.style.setProperty("--fx", (zone.dataset.ox || "50") + "%");
+    sceneEl.style.setProperty("--fy", (zone.dataset.oy || "50") + "%");
+    sceneEl.style.setProperty("--rw", (zone.dataset.rw || "24") + "%");
+    sceneEl.style.setProperty("--rh", (zone.dataset.rh || "38") + "%");
+    sceneEl.classList.add("has-focus");
+    zones.forEach((z) => z.classList.toggle("is-focused", z === zone));
+    renderCaption(cat);
   }
 
   function build(root) {
@@ -120,70 +102,114 @@
     rootEl = root;
 
     root.innerHTML = `
-      <div class="dg-arch" aria-hidden="true">
-        <div class="dg-wall"></div>
-        <div class="dg-joints"><span></span><span></span><span></span><span></span></div>
-        <div class="dg-ceil-wash"></div>
-        <div class="dg-floor"></div>
-        <div class="dg-horizon"></div>
-        <div class="dg-cursor-glow" id="dgCursorGlow"></div>
-      </div>
       <div class="dg-brand" aria-hidden="true">Taste</div>
-      <div class="dg-wake" id="dgWake" aria-hidden="true"></div>
-      <div class="dg-row" id="dgRow">
-        ${BAYS.map((b) => {
-          const fx = b.cat === "film"
-            ? `<span class="dg-pvm-glow" aria-hidden="true"></span>`
-            : (b.cat === "furniture" ? `<span class="dg-lamp-aura" aria-hidden="true"></span>` : "");
-          return `
-            <button type="button" class="dg-bay" data-cat="${b.cat}" data-ox="${b.ox}" data-oy="${b.oy}" aria-label="${b.label} 열기">
-              <span class="dg-pin" aria-hidden="true"></span>
-              <span class="dg-pool" aria-hidden="true"></span>
-              <div class="dg-figure">
-                ${fx}
-                <img class="dg-img" src="${b.img}" alt="${b.alt}" decoding="async" draggable="false">
-              </div>
-            </button>`;
-        }).join("")}
+      <div class="dg-scene" id="dgScene">
+        <img class="dg-room-img" src="assets/room/nocturnal-room.webp" alt="야간 취향의 방" decoding="async" draggable="false">
+        <div class="dg-cursor-glow" aria-hidden="true"></div>
+        <div class="dg-dim" aria-hidden="true"></div>
+        <svg class="dg-svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" role="group" aria-label="취향의 방 오브젝트">
+          <defs>
+            <radialGradient id="dgWarmSpot" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#ffe7be" stop-opacity="0.34"/>
+              <stop offset="48%" stop-color="#ffd99e" stop-opacity="0.12"/>
+              <stop offset="100%" stop-color="#ffd99e" stop-opacity="0"/>
+            </radialGradient>
+            <radialGradient id="dgAmberLamp" cx="50%" cy="42%" r="54%">
+              <stop offset="0%" stop-color="#ffdfa0" stop-opacity="0.46"/>
+              <stop offset="45%" stop-color="#ffb86c" stop-opacity="0.16"/>
+              <stop offset="100%" stop-color="#ffb86c" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="dgBeamGrad" x1="0%" y1="55%" x2="100%" y2="35%">
+              <stop offset="0%" stop-color="#fff0d0" stop-opacity="0.52"/>
+              <stop offset="45%" stop-color="#ffe6bc" stop-opacity="0.22"/>
+              <stop offset="100%" stop-color="#ffe6bc" stop-opacity="0.06"/>
+            </linearGradient>
+            <filter id="dgSoftBlur" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="16"/>
+            </filter>
+          </defs>
+
+          <!-- 1. BOOKS: far-left walnut bookcase -->
+          <g class="dg-zone" data-cat="book" data-ox="10" data-oy="49" data-rw="20" data-rh="56" tabindex="0" role="button" aria-label="BOOKS 열기">
+            <ellipse class="dg-glow" cx="155" cy="445" rx="185" ry="340" fill="url(#dgWarmSpot)"/>
+            <polygon class="dg-hit" points="0,145 305,215 305,725 0,765"/>
+          </g>
+
+          <!-- 2. FILM: vintage 35mm projector + monochrome cinema screen -->
+          <g class="dg-zone" data-cat="film" data-ox="33" data-oy="47" data-rw="26" data-rh="36" tabindex="0" role="button" aria-label="FILM 열기">
+            <polygon class="dg-glow dg-beam-glow" points="402,510 448,286 720,324 720,522 448,530" fill="url(#dgBeamGrad)" filter="url(#dgSoftBlur)"/>
+            <ellipse class="dg-glow dg-beam-glow" cx="555" cy="418" rx="220" ry="155" fill="url(#dgWarmSpot)"/>
+            <polygon class="dg-hit" points="308,280 735,310 735,575 308,595"/>
+          </g>
+
+          <!-- 3. MUSIC: center foreground turntable + LP record crate -->
+          <g class="dg-zone" data-cat="music" data-ox="49" data-oy="76" data-rw="30" data-rh="28" tabindex="0" role="button" aria-label="MUSIC 열기">
+            <ellipse class="dg-glow" cx="765" cy="675" rx="290" ry="165" fill="url(#dgWarmSpot)"/>
+            <polygon class="dg-hit" points="440,595 945,595 1095,705 1095,880 440,880"/>
+          </g>
+
+          <!-- 4. FASHION: right-center clothing rack -->
+          <g class="dg-zone" data-cat="fashion" data-ox="69" data-oy="56" data-rw="22" data-rh="38" tabindex="0" role="button" aria-label="FASHION 열기">
+            <ellipse class="dg-glow" cx="1105" cy="495" rx="195" ry="240" fill="url(#dgWarmSpot)"/>
+            <polygon class="dg-hit" points="945,345 1270,345 1270,715 945,715"/>
+          </g>
+
+          <!-- 5. FURNITURE: far-right arched floor lamp + bouclé armchair -->
+          <g class="dg-zone" data-cat="furniture" data-ox="88" data-oy="62" data-rw="22" data-rh="42" tabindex="0" role="button" aria-label="FURNITURE 열기">
+            <ellipse class="dg-glow dg-lamp-glow" cx="1415" cy="510" rx="210" ry="260" fill="url(#dgAmberLamp)"/>
+            <polygon class="dg-hit" points="1245,345 1600,345 1600,825 1230,825"/>
+          </g>
+        </svg>
       </div>
       <div class="dg-caption" id="dgCaption" aria-live="polite"></div>`;
 
-    rowEl = root.querySelector("#dgRow");
-    wakeEl = root.querySelector("#dgWake");
+    sceneEl = root.querySelector("#dgScene");
     captionEl = root.querySelector("#dgCaption");
+    zones = Array.from(root.querySelectorAll(".dg-zone"));
 
     root.addEventListener("pointermove", (e) => {
       if (e.pointerType === "touch") return;
       const r = root.getBoundingClientRect();
       if (!r.width || !r.height) return;
-      root.style.setProperty("--mx", (((e.clientX - r.left) / r.width) * 100).toFixed(1) + "%");
-      root.style.setProperty("--my", (((e.clientY - r.top) / r.height) * 100).toFixed(1) + "%");
+      sceneEl.style.setProperty("--mx", (((e.clientX - r.left) / r.width) * 100).toFixed(1) + "%");
+      sceneEl.style.setProperty("--my", (((e.clientY - r.top) / r.height) * 100).toFixed(1) + "%");
     }, { passive: true });
 
     root.addEventListener("pointerleave", () => setFocus(null));
 
-    rowEl.querySelectorAll(".dg-bay").forEach((bay) => {
-      bay.addEventListener("pointerenter", (e) => {
+    zones.forEach((zone) => {
+      zone.addEventListener("pointerenter", (e) => {
         if (e.pointerType === "touch") return;
-        setFocus(bay.dataset.cat);
+        setFocus(zone);
       });
-      bay.addEventListener("focus", () => setFocus(bay.dataset.cat));
-      bay.addEventListener("blur", () => {
-        if (state.activeCat === bay.dataset.cat) setFocus(null);
+      zone.addEventListener("pointerleave", (e) => {
+        if (e.pointerType === "touch") return;
+        setFocus(null);
       });
-      bay.addEventListener("click", (e) => {
+      zone.addEventListener("focus", () => setFocus(zone));
+      zone.addEventListener("blur", () => {
+        if (state.activeCat === zone.dataset.cat) setFocus(null);
+      });
+      const activate = (e) => {
         e.stopPropagation();
-        const cat = bay.dataset.cat;
+        const cat = zone.dataset.cat;
         setFocus(null);
         if (typeof window.__tasteOpenCategory === "function") {
-          window.__tasteOpenCategory(cat, bay);
+          window.__tasteOpenCategory(cat, zone);
+        }
+      };
+      zone.addEventListener("click", activate);
+      zone.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          activate(e);
         }
       });
     });
 
     if (!state.introPlayed) {
       state.introPlayed = true;
-      setTimeout(playIntro, 380);
+      setTimeout(playIntro, 360);
     }
   }
 
@@ -195,7 +221,7 @@
     for (const it of (Array.isArray(items) ? items : [])) {
       if (it && state.byCat[it.category]) state.byCat[it.category].push(it);
     }
-    if (state.activeCat) renderWake(state.activeCat);
+    if (state.activeCat) renderCaption(state.activeCat);
   }
 
   window.TasteDarkGallery = { render, playIntro, clearFocus: () => setFocus(null) };
