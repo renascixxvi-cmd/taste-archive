@@ -71,7 +71,7 @@
     });
   }
 
-  /* ---------- 4) Pointer / Touch Proximity Light ---------- */
+  /* ---------- 4) Pointer / Touch Proximity Light + Room Focus Dimming ---------- */
   function initProximityLight() {
     const room = $("#room");
     const stage = $("#roomStage");
@@ -82,6 +82,18 @@
     let targetX = 50, targetY = 50, curX = 50, curY = 50;
     let active = false, raf = null;
 
+    function setFocusPoint(el) {
+      if (!el) { room.classList.remove("has-prox-focus"); return; }
+      const br = el.getBoundingClientRect();
+      const rr = room.getBoundingClientRect();
+      if (!rr.width || !rr.height) return;
+      const fx = ((br.left + br.width * 0.5 - rr.left) / rr.width) * 100;
+      const fy = ((br.top + br.height * 0.48 - rr.top) / rr.height) * 100;
+      room.style.setProperty("--px-fx", Math.max(4, Math.min(96, fx)).toFixed(1) + "%");
+      room.style.setProperty("--px-fy", Math.max(8, Math.min(92, fy)).toFixed(1) + "%");
+      room.classList.add("has-prox-focus");
+    }
+
     function updateProx(clientX, clientY) {
       const r = stage.getBoundingClientRect();
       if (!r.width || !r.height) return;
@@ -90,8 +102,8 @@
       active = true;
       stage.style.setProperty("--cur-on", "1");
 
-      // Measure distance to each object's rendered bounding box center
       const radius = Math.max(220, Math.min(r.width, r.height) * 0.42);
+      let bestEl = null, bestP = 0;
       objs.forEach((el) => {
         const br = el.getBoundingClientRect();
         if (!br.width && !br.height) return;
@@ -99,9 +111,12 @@
         const cy = br.top + br.height * 0.48;
         const dist = Math.hypot(clientX - cx, clientY - cy);
         const p = Math.max(0, Math.min(1, 1 - dist / radius));
-        // Smooth quadratic falloff so only the nearby object warms up
-        el.style.setProperty("--prox", (p * p).toFixed(3));
+        const p2 = p * p;
+        el.style.setProperty("--prox", p2.toFixed(3));
+        if (p2 > bestP) { bestP = p2; bestEl = el; }
       });
+      if (bestP > 0.24 && bestEl) setFocusPoint(bestEl);
+      else room.classList.remove("has-prox-focus");
       if (!raf) raf = requestAnimationFrame(tick);
     }
 
@@ -119,8 +134,15 @@
     function clearProx() {
       active = false;
       stage.style.setProperty("--cur-on", "0");
+      room.classList.remove("has-prox-focus");
       objs.forEach((el) => el.style.setProperty("--prox", "0"));
     }
+
+    objs.forEach((el) => {
+      el.addEventListener("pointerenter", () => setFocusPoint(el), { passive: true });
+      el.addEventListener("focus", () => setFocusPoint(el), { passive: true });
+      el.addEventListener("blur", () => room.classList.remove("has-prox-focus"), { passive: true });
+    });
 
     room.addEventListener("pointermove", (e) => {
       if (room.hidden || room.classList.contains("zooming")) return;
@@ -222,11 +244,120 @@
     return `--vinyl-base:${p.base};--vinyl-mid:${p.mid};--vinyl-hi:${p.hi};--vinyl-rim:${p.rim};--vinyl-sheen:${p.sheen}`;
   }
 
+  /* ---------- 7) Materiality: Cover Color Aura & Surface Textures ---------- */
+  const auraCache = new Map();
+  const FILM_MOOD_PALETTES = [
+    ["rgba(74,116,162,.28)", "rgba(38,62,92,.14)", "rgba(182,196,214,.10)"],   // Cool Noir / Slate
+    ["rgba(196,128,68,.28)", "rgba(122,68,32,.14)", "rgba(232,188,128,.10)"],   // Warm Amber Drama
+    ["rgba(92,138,118,.26)", "rgba(42,74,62,.14)", "rgba(174,212,196,.09)"],    // Forest / Indie
+    ["rgba(156,78,92,.28)", "rgba(84,36,48,.14)", "rgba(222,148,162,.09)"],     // Crimson / Romance
+    ["rgba(86,92,158,.28)", "rgba(44,48,96,.14)", "rgba(172,178,236,.10)"],     // Deep Indigo Sci-Fi
+  ];
+
+  function fallbackAura(item) {
+    const md = (item && item.metadata) || {};
+    const g = [
+      Array.isArray(md.genres) ? md.genres.join(" ") : (md.genre || ""),
+      item && item.title,
+      item && item.creator
+    ].filter(Boolean).join(" ").toLowerCase();
+    if (item && item.category === "film") {
+      if (/범죄|스릴러|미스터리|누아르|thriller|crime|noir/.test(g)) return FILM_MOOD_PALETTES[0];
+      if (/로맨스|멜로|드라마|romance|drama/.test(g)) return FILM_MOOD_PALETTES[1];
+      if (/sf|판타지|애니|sci-fi|fantasy/.test(g)) return FILM_MOOD_PALETTES[4];
+      if (/다큐|자연|documentary/.test(g)) return FILM_MOOD_PALETTES[2];
+    }
+    const idx = hashVinyl((item && (item.id || item.title)) || "aura") % FILM_MOOD_PALETTES.length;
+    return FILM_MOOD_PALETTES[idx];
+  }
+
+  function extractCoverAura(url, item) {
+    const key = url || (item && (item.id || item.title)) || "";
+    if (auraCache.has(key)) return auraCache.get(key);
+    const fb = fallbackAura(item);
+    if (!url) return Promise.resolve(fb);
+    const p = new Promise((resolve) => {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => {
+        try {
+          const cv = document.createElement("canvas");
+          cv.width = 16; cv.height = 16;
+          const ctx = cv.getContext("2d", { willReadFrequently: true });
+          ctx.drawImage(img, 0, 0, 16, 16);
+          const d = ctx.getImageData(0, 0, 16, 16).data;
+          let r1 = 0, g1 = 0, b1 = 0, c1 = 0;
+          let bestSat = -1, br = 180, bg = 160, bb = 140;
+          for (let i = 0; i < d.length; i += 4) {
+            if (d[i + 3] < 128) continue;
+            const r = d[i], g = d[i + 1], b = d[i + 2];
+            const max = Math.max(r, g, b), min = Math.min(r, g, b);
+            const lum = (max + min) / 2;
+            const sat = max === min ? 0 : (max - min) / (255 - Math.abs(max + min - 255) || 1);
+            if (lum > 24 && lum < 232) { r1 += r; g1 += g; b1 += b; c1++; }
+            if (sat > bestSat && lum > 30 && lum < 225) { bestSat = sat; br = r; bg = g; bb = b; }
+          }
+          if (!c1) { resolve(fb); return; }
+          const ar = Math.round(r1 / c1), ag = Math.round(g1 / c1), ab = Math.round(b1 / c1);
+          resolve([
+            `rgba(${br},${bg},${bb},.30)`,
+            `rgba(${ar},${ag},${ab},.16)`,
+            `rgba(${Math.min(255, br + 35)},${Math.min(255, bg + 35)},${Math.min(255, bb + 35)},.10)`
+          ]);
+        } catch (e) { resolve(fb); }
+      };
+      img.onerror = () => resolve(fb);
+      img.src = url;
+    });
+    auraCache.set(key, p);
+    return p;
+  }
+
+  function applyAuraToEl(el, item) {
+    if (!el || !item) return;
+    const fb = fallbackAura(item);
+    el.style.setProperty("--aura-a", fb[0]);
+    el.style.setProperty("--aura-b", fb[1]);
+    el.style.setProperty("--aura-c", fb[2]);
+    if (item.category === "music" || item.category === "film") {
+      extractCoverAura(item.imageUrl || "", item).then((cols) => {
+        el.style.setProperty("--aura-a", cols[0]);
+        el.style.setProperty("--aura-b", cols[1]);
+        el.style.setProperty("--aura-c", cols[2]);
+      });
+    }
+  }
+
+  function detectFashionMaterial(item) {
+    const md = (item && item.metadata) || {};
+    const txt = [
+      md.material, item && item.title, md.item_type,
+      Array.isArray(item && item.tags) ? item.tags.join(" ") : ""
+    ].filter(Boolean).join(" ").toLowerCase();
+    if (/레더|가죽|leather/.test(txt)) return "leather";
+    if (/데님|청바지|진|denim|jeans/.test(txt)) return "denim";
+    if (/니트|가디건|케이블|knit|cardigan|sweater/.test(txt)) return "knit";
+    return "wool";
+  }
+
+  function detectFurnitureMaterial(item) {
+    const md = (item && item.metadata) || {};
+    const txt = [
+      md.material, item && item.title, item && item.form,
+      Array.isArray(item && item.tags) ? item.tags.join(" ") : ""
+    ].filter(Boolean).join(" ").toLowerCase();
+    if (/월넛|우드|오크|나무|테이블|table|wood|oak|walnut|plywood|chair no/.test(txt)) return "wood";
+    return "fabric";
+  }
+
   window.TasteV9 = {
     vinylStyleFor,
     vinylCssVars,
     applyAnniversaryGlow,
     cancelRoomIntro,
+    applyAuraToEl,
+    detectFashionMaterial,
+    detectFurnitureMaterial,
   };
 
   /* ---------- Boot ---------- */

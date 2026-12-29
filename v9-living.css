@@ -34,40 +34,85 @@
     radial-gradient(120% 100% at 50% 45%,rgba(12,15,24,.18) 0%,rgba(6,8,14,.52) 100%)}
 #room.zooming #roomNightWash{opacity:0}
 
-/* ---------- 2) Living Room: Pointer Proximity Light ---------- */
+/* ---------- 2) Living Room: Pointer Proximity Light + Object Micro-Motion ---------- */
 #roomCursorLight{position:absolute;inset:0;pointer-events:none;z-index:2;mix-blend-mode:screen;
   opacity:var(--cur-on,0);transition:opacity .55s var(--ease-out);
   background:radial-gradient(circle 280px at var(--cur-x,50%) var(--cur-y,50%),
-    rgba(255,240,210,.15) 0%,rgba(246,222,178,.06) 42%,rgba(246,222,178,0) 74%)}
+    rgba(255,240,210,.14) 0%,rgba(246,222,178,.05) 42%,rgba(246,222,178,0) 74%)}
 #room.zooming #roomCursorLight,#room.elevating #roomCursorLight{opacity:0}
 
-/* Objects softly brighten as pointer approaches (--prox: 0..1) */
+/* Rest of room gently dims when approaching or hovering an object, focusing warm light on it */
+#roomSvg{transition:filter .55s var(--ease-out)}
+#room.has-prox-focus:not(.zooming):not(.elevating) #roomFocusDim{
+  opacity:.52;
+  background:radial-gradient(ellipse 26% 56% at var(--px-fx,50%) var(--px-fy,50%),transparent 22%,rgba(8,8,9,.56) 92%);
+  transition:opacity .48s var(--ease-out)}
+
+/* Objects brighten directly as pointer approaches (--prox: 0..1) — zero floor rings */
 .obj{--prox:0}
-.obj .bay-spot{opacity:calc(.06 + var(--prox,0) * .26)}
-.obj .bay-pool{opacity:calc(.38 + var(--prox,0) * .42)}
-.obj .bay-ring{opacity:calc(var(--prox,0) * .56)}
+.obj .bay-spot{opacity:calc(.04 + var(--prox,0) * .34);transition:opacity .45s var(--ease-out)}
+.obj .film-lens,.obj #lampGlowCircle{opacity:calc(.18 + var(--prox,0) * .58);transition:opacity .45s var(--ease-out)}
+.obj-micro{opacity:0;pointer-events:none;transition:opacity .45s var(--ease-out),transform .6s var(--ease-out)}
 
-/* Keep explicit hover/focus/hot/active stronger than proximity */
-.obj:hover .bay-spot,.obj:focus-visible .bay-spot,.obj.hot .bay-spot{opacity:.50}
-.obj:hover .bay-pool,.obj:focus-visible .bay-pool,.obj.hot .bay-pool{opacity:1}
-.obj:hover .bay-ring,.obj:focus-visible .bay-ring,.obj.hot .bay-ring{opacity:.94}
+/* Explicit hover / focus / hot / intro-glow */
+.obj:hover .bay-spot,.obj:focus-visible .bay-spot,.obj.hot .bay-spot,.obj.intro-glow .bay-spot{opacity:.52}
+.obj:hover .film-lens,.obj:focus-visible .film-lens,.obj.hot .film-lens,.obj.intro-glow .film-lens,
+.obj:hover #lampGlowCircle,.obj:focus-visible #lampGlowCircle,.obj.hot #lampGlowCircle,.obj.intro-glow #lampGlowCircle{opacity:.88}
 
-/* ---------- 3) Living Room: First-Entry Sequential Intro Light ---------- */
-.obj.intro-glow .bay-spot{opacity:.54!important;transition:opacity .48s var(--ease-out)}
-.obj.intro-glow .bay-pool{opacity:1!important;transition:opacity .42s var(--ease-out)}
-.obj.intro-glow .bay-ring{opacity:.92!important;stroke:rgba(242,198,132,.92);stroke-width:1.9;transition:opacity .42s var(--ease-out)}
-.obj.intro-glow .bay-ripple{animation:introRipple 1.05s var(--ease-out) 1 both}
-@keyframes introRipple{
-  0%{opacity:.78;stroke-width:1.8;transform:scale(.96)}
-  100%{opacity:0;stroke-width:.7;transform:scale(1.42)}
-}
+/* Per-object native micro-motion on hover / proximity / intro */
+/* BOOKS: a volume slides gently forward off the shelf */
+.obj[data-cat="book"] .micro-book{
+  opacity:calc(var(--prox,0) * .85);
+  transform:translate3d(calc(var(--prox,0) * 3px),calc(var(--prox,0) * -5px),0)}
+.obj[data-cat="book"]:hover .micro-book,
+.obj[data-cat="book"]:focus-visible .micro-book,
+.obj[data-cat="book"].hot .micro-book,
+.obj[data-cat="book"].intro-glow .micro-book{
+  opacity:.95;transform:translate3d(4px,-7px,0)}
 
-/* ---------- 4) Living Room: Anniversary Halo & Random Pick Button ---------- */
-.obj[data-anniversary="1"] .bay-ring{
-  animation:annivBreath 4.2s ease-in-out infinite}
-@keyframes annivBreath{
-  0%,100%{opacity:.22;stroke:rgba(246,214,148,.65)}
-  50%{opacity:.68;stroke:rgba(255,232,176,.92)}
+/* FILM: projector beam wakes toward the screen */
+.obj[data-cat="film"] .micro-film-beam{opacity:calc(var(--prox,0) * .32)}
+.obj[data-cat="film"]:hover .micro-film-beam,
+.obj[data-cat="film"]:focus-visible .micro-film-beam,
+.obj[data-cat="film"].hot .micro-film-beam,
+.obj[data-cat="film"].intro-glow .micro-film-beam{opacity:.44}
+
+/* MUSIC: turntable LP begins to spin */
+.obj[data-cat="music"] .micro-music-spin{
+  opacity:calc(var(--prox,0) * .78);transform-origin:795px 511px}
+.obj[data-cat="music"]:hover .micro-music-spin,
+.obj[data-cat="music"]:focus-visible .micro-music-spin,
+.obj[data-cat="music"].hot .micro-music-spin,
+.obj[data-cat="music"].intro-glow .micro-music-spin{
+  opacity:.95;animation:roomLpSpin 2.6s linear infinite}
+@keyframes roomLpSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+
+/* FASHION: hung garments catch a subtle breath/sway */
+.obj[data-cat="fashion"] .micro-fashion-sway{
+  opacity:calc(var(--prox,0) * .75);transform-origin:1104px 336px}
+.obj[data-cat="fashion"]:hover .micro-fashion-sway,
+.obj[data-cat="fashion"]:focus-visible .micro-fashion-sway,
+.obj[data-cat="fashion"].hot .micro-fashion-sway,
+.obj[data-cat="fashion"].intro-glow .micro-fashion-sway{
+  opacity:.92;animation:roomRackSway 2.4s ease-in-out infinite}
+@keyframes roomRackSway{
+  0%,100%{transform:rotate(0deg)}
+  30%{transform:rotate(1.4deg)}
+  70%{transform:rotate(-1.1deg)}}
+
+/* FURNITURE: brass floor lamp warms the armchair */
+.obj[data-cat="furniture"] .micro-lamp-wash{opacity:calc(var(--prox,0) * .45)}
+.obj[data-cat="furniture"]:hover .micro-lamp-wash,
+.obj[data-cat="furniture"]:focus-visible .micro-lamp-wash,
+.obj[data-cat="furniture"].hot .micro-lamp-wash,
+.obj[data-cat="furniture"].intro-glow .micro-lamp-wash{opacity:.72}
+
+/* ---------- 4) Living Room: Anniversary Light & Random Pick Button ---------- */
+.obj[data-anniversary="1"] .bay-spot{
+  animation:annivSpotBreath 4.6s ease-in-out infinite}
+@keyframes annivSpotBreath{
+  0%,100%{opacity:.14}
+  50%{opacity:.46}
 }
 #roomChrome{gap:8px}
 #randomPickBtn{font-size:13px}
@@ -298,6 +343,68 @@
 .film-nav:focus-visible,.film-craft .fc-chip:focus-visible,.film-similar .fs-card:focus-visible{
   outline-color:rgba(255,255,255,.72)}
 
+/* ============================================================
+   10) MATERIALITY DESIGN SYSTEM (Superpower-inspired)
+   - Music: extracted album-cover color gradient aura
+   - Film: cinematic color-temperature gradient behind poster
+   - Fashion: knit / leather / denim / wool surface weave textures
+   - Furniture: walnut wood grain / bouclé fabric showroom backdrop
+   ============================================================ */
+#shelfAura{
+  position:absolute;inset:0;pointer-events:none;z-index:0;opacity:0;
+  transition:opacity .7s var(--ease-out),background .9s var(--ease-out);
+  background:
+    radial-gradient(52% 58% at 50% 48%,var(--aura-a,rgba(255,255,255,0)) 0%,var(--aura-b,rgba(0,0,0,0)) 54%,transparent 82%),
+    radial-gradient(70% 60% at 62% 54%,var(--aura-c,rgba(0,0,0,0)) 0%,transparent 75%)}
+#shelf[data-cat="music"] #shelfAura,
+#shelf[data-cat="film"] #shelfAura{opacity:.82}
+#shelf.receded #shelfAura{opacity:.22}
+
+#detailMaterial{
+  position:absolute;inset:0;pointer-events:none;z-index:0;opacity:0;
+  transition:opacity .9s var(--ease-out)}
+#detail.open #detailMaterial{opacity:1}
+
+/* Music & Film detail: rich ambient color gradient behind turntable / poster */
+#detail[data-cat="music"] #detailMaterial,
+#detail[data-cat="film"] #detailMaterial{
+  background:
+    radial-gradient(46% 62% at 31% 50%,var(--aura-a,rgba(255,255,255,.06)) 0%,var(--aura-b,rgba(0,0,0,0)) 58%,transparent 84%),
+    radial-gradient(56% 68% at 44% 48%,var(--aura-c,rgba(255,255,255,.03)) 0%,transparent 76%)}
+
+/* Fashion detail & shelf material weave textures (knit, leather, denim, wool) */
+#detail[data-cat="fashion"][data-mat="knit"] #detailMaterial{
+  background:
+    radial-gradient(58% 66% at 32% 50%,rgba(232,226,214,.09) 0%,transparent 70%),
+    repeating-linear-gradient(60deg,rgba(255,255,255,.022) 0 2px,transparent 2px 6px),
+    repeating-linear-gradient(-60deg,rgba(255,255,255,.018) 0 2px,transparent 2px 6px)}
+#detail[data-cat="fashion"][data-mat="leather"] #detailMaterial{
+  background:
+    radial-gradient(54% 64% at 32% 48%,rgba(210,185,155,.08) 0%,transparent 68%),
+    radial-gradient(rgba(255,255,255,.028) 1px,transparent 1px);
+  background-size:auto,10px 10px}
+#detail[data-cat="fashion"][data-mat="denim"] #detailMaterial{
+  background:
+    radial-gradient(58% 66% at 32% 50%,rgba(92,130,186,.14) 0%,transparent 70%),
+    repeating-linear-gradient(-45deg,rgba(140,175,230,.025) 0 2px,transparent 2px 5px)}
+#detail[data-cat="fashion"][data-mat="wool"] #detailMaterial{
+  background:
+    radial-gradient(58% 66% at 32% 50%,rgba(212,216,222,.08) 0%,transparent 70%),
+    repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0 1px,transparent 1px 4px),
+    repeating-linear-gradient(90deg,rgba(255,255,255,.015) 0 1px,transparent 1px 4px)}
+
+/* Furniture detail: walnut wood grain vs bouclé/fabric showroom texture */
+#detail[data-cat="furniture"][data-mat="wood"] #detailMaterial{
+  background:
+    radial-gradient(54% 64% at 32% 50%,rgba(168,118,72,.13) 0%,transparent 70%),
+    repeating-linear-gradient(88deg,rgba(196,148,98,.024) 0 3px,transparent 3px 11px,rgba(0,0,0,.18) 11px 14px)}
+#detail[data-cat="furniture"][data-mat="fabric"] #detailMaterial,
+#detail[data-cat="furniture"] #detailMaterial{
+  background:
+    radial-gradient(56% 66% at 32% 50%,rgba(232,224,210,.09) 0%,transparent 70%),
+    radial-gradient(rgba(255,255,255,.024) 1px,transparent 1px);
+  background-size:auto,12px 12px}
+
 @media (max-height:460px){
   .ys-row{min-height:164px;padding:16px 14px 0}
   .ys-bookend{height:80px}
@@ -305,6 +412,7 @@
   .ytm-play-btn{padding:5px 12px 5px 9px;font-size:11px;gap:6px}
 }
 @media (prefers-reduced-motion:reduce){
-  .obj.intro-glow .bay-ripple{animation:none}
-  .obj[data-anniversary="1"] .bay-ring{animation:none;opacity:.45}
+  .obj[data-anniversary="1"] .bay-spot{animation:none;opacity:.32}
+  .obj[data-cat="music"]:hover .micro-music-spin,
+  .obj[data-cat="fashion"]:hover .micro-fashion-sway{animation:none}
 }

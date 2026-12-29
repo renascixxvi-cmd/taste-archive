@@ -833,12 +833,13 @@ function renderBookYearShelf(books) {
       const frontUrl = item.imageUrl || "";
       const coverVar = frontUrl ? `--cover-img:url('${escapeHtml(frontUrl)}');` : "";
       const hasMm = !!(hMm && tMm);
-      // v7: spine width is always height × aspect-ratio (--ar), never a forced pixel width.
-      // The real spine scan ratio (naturalWidth / naturalHeight) wins as soon as the image loads,
-      // so faces and lettering are never stretched (object-fit: contain as an extra guard).
-      let ar = (hMm && tMm) ? (tMm / hMm) : (pages ? (Math.max(20, Math.min(46, pages * 0.082)) / h) : ((24 + ((idx * 17) % 14)) / h));
-      ar = Math.max(0.03, Math.min(0.42, ar));
-      return `<button class="ys-spine${spineUrl ? "" : " no-spine"}" type="button" data-i="${idx}" data-has-mm="${hasMm ? "1" : "0"}" style="${coverVar}--sh:${h}px;--ar:${ar.toFixed(4)}" aria-label="${escapeHtml(item.title)}">
+      const hasPages = pages > 0;
+      // Materiality principle: spine thickness physically reflects page count (thin 150p vs thick 500p+)
+      let ar = hasPages
+        ? (Math.max(16, Math.min(54, Math.round(pages * 0.105))) / h)
+        : (hasMm ? (tMm / hMm) : ((24 + ((idx * 17) % 14)) / h));
+      ar = Math.max(0.06, Math.min(0.36, ar));
+      return `<button class="ys-spine${spineUrl ? "" : " no-spine"}" type="button" data-i="${idx}" data-has-pages="${hasPages ? "1" : "0"}" style="${coverVar}--sh:${h}px;--ar:${ar.toFixed(4)}" aria-label="${escapeHtml(item.title)}">
         ${spineUrl
           ? `<img class="ys-spine-img" src="${escapeHtml(spineUrl)}" alt="" loading="lazy" decoding="async" draggable="false">`
           : `<span class="ys-spine-title">${escapeHtml(item.title)}</span>`}
@@ -861,8 +862,7 @@ function renderBookYearShelf(books) {
     </div>`;
   }).join("");
 
-  // Real spine scan ratio always wins (naturalWidth / naturalHeight) — 0 distortion, even when
-  // metadata thickness_mm disagrees with the YES24 SIDE/XL scan. Fallback cleanly on error.
+  // Sync scan ratio only when explicit page count is missing; keep page-proportional materiality when pages > 0
   groupsEl.querySelectorAll(".ys-spine-img").forEach((img) => {
     const sp = img.closest(".ys-spine");
     if (!sp) return;
@@ -871,9 +871,10 @@ function renderBookYearShelf(books) {
         onFail();
         return;
       }
-      const ar = Math.max(0.02, Math.min(0.5, img.naturalWidth / img.naturalHeight));
-      sp.style.setProperty("--ar", ar.toFixed(4));
-      sp.dataset.spineAr = ar.toFixed(4);
+      if (sp.dataset.hasPages !== "1") {
+        const ar = Math.max(0.06, Math.min(0.38, img.naturalWidth / img.naturalHeight));
+        sp.style.setProperty("--ar", ar.toFixed(4));
+      }
     };
     const onFail = () => {
       const item = shelfItems[Number(sp.dataset.i)];
@@ -1399,6 +1400,9 @@ function layoutShelf() {
     cap.innerHTML = center
       ? `${escapeHtml(center.title)}${center.creator ? `<span>${escapeHtml(center.creator)}</span>` : ""}`
       : "";
+    if (center && window.TasteV9 && typeof window.TasteV9.applyAuraToEl === "function") {
+      window.TasteV9.applyAuraToEl(shelfEl, center);
+    }
   }
 }
 

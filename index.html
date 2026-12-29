@@ -24,10 +24,10 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="styles.css?v=20261229d">
-<link rel="stylesheet" href="film-enhance.css?v=20261229d">
-<link rel="stylesheet" href="v7-enhance.css?v=20261229d">
-<link rel="stylesheet" href="v9-living.css?v=20261229d">
+<link rel="stylesheet" href="styles.css?v=20261229e">
+<link rel="stylesheet" href="film-enhance.css?v=20261229e">
+<link rel="stylesheet" href="v7-enhance.css?v=20261229e">
+<link rel="stylesheet" href="v9-living.css?v=20261229e">
 </head>
 <body>
 <div id="stage">
@@ -78,12 +78,14 @@
         <!-- No top scrim: the sunlit plaster stays clean — the warm-dark glass inbox button carries its own contrast. Quiet warm vignette only. -->
         <rect width="1600" height="900" fill="url(#vig)" pointer-events="none"/>
 
-        <!-- 1. BOOKS: walnut bookcase along the left wall (hit = perspective trapezoid hugging the case) -->
+        <!-- 1. BOOKS: walnut bookcase along the left wall -->
         <g class="obj" data-cat="book" data-ox="10.8" data-oy="49" tabindex="0" role="button" aria-label="BOOKS 열기">
-          <ellipse class="bay-spot" cx="152" cy="470" rx="168" ry="378" fill="url(#spotBloom)"/>
-          <ellipse class="bay-pool" cx="172" cy="766" rx="110" ry="19" fill="url(#ringGlow)"/>
-          <ellipse class="bay-ripple" cx="172" cy="766" rx="98" ry="14"/>
-          <ellipse class="bay-ring" cx="172" cy="766" rx="98" ry="14"/>
+          <ellipse class="bay-spot" cx="152" cy="470" rx="178" ry="390" fill="url(#spotBloom)"/>
+          <!-- Subtle physical book spine gently sliding forward on hover/proximity -->
+          <g class="obj-micro micro-book" aria-hidden="true">
+            <rect x="135" y="346" width="14" height="58" rx="1.5" fill="#d8cbb6" opacity=".26"/>
+            <rect x="136" y="347" width="12" height="56" rx="1" fill="none" stroke="#fff3db" stroke-width=".9" opacity=".55"/>
+          </g>
           <polygon class="bay-hit" points="63,76 250,170 250,717 63,800"/>
           <g class="bay-pill-g">
             <rect class="bay-pill" x="126" y="790" width="132" height="38" rx="19"/>
@@ -92,13 +94,11 @@
           </g>
         </g>
 
-        <!-- 2. FILM: framed painting + vintage 35mm projector on travertine console (hit = frame + console/projector/clapper/cans outlines) -->
+        <!-- 2. FILM: framed painting + vintage 35mm projector on travertine console -->
         <g class="obj" data-cat="film" data-ox="29.3" data-oy="53.9" tabindex="0" role="button" aria-label="FILM 열기">
-          <ellipse class="bay-spot" cx="469" cy="488" rx="202" ry="332" fill="url(#spotBloom)"/>
+          <ellipse class="bay-spot" cx="469" cy="488" rx="206" ry="340" fill="url(#spotBloom)"/>
           <circle class="film-lens" cx="444" cy="544" r="66" fill="url(#lampBloom)"/>
-          <ellipse class="bay-pool" cx="469" cy="740" rx="122" ry="20" fill="url(#ringGlow)"/>
-          <ellipse class="bay-ripple" cx="469" cy="740" rx="110" ry="15"/>
-          <ellipse class="bay-ring" cx="469" cy="740" rx="110" ry="15"/>
+          <polygon class="obj-micro micro-film-beam" points="444,544 407,230 580,230 472,544" fill="url(#spotBloom)" aria-hidden="true"/>
           <rect class="bay-hit" x="407" y="230" width="173" height="240"/>
           <polygon class="bay-hit" points="316,597 621,590 604,611 316,611"/>
           <polygon class="bay-hit" points="361,611 400,611 401,707 362,706"/>
@@ -120,12 +120,14 @@
           </g>
         </g>
 
-        <!-- 3. MUSIC: walnut credenza with turntable, speaker and vinyl (hit = credenza+legs, plant, bowl, turntable, headphones, speaker outlines) -->
+        <!-- 3. MUSIC: walnut credenza with turntable, speaker and vinyl -->
         <g class="obj" data-cat="music" data-ox="50" data-oy="64.9" tabindex="0" role="button" aria-label="MUSIC 열기">
-          <ellipse class="bay-spot" cx="800" cy="560" rx="228" ry="312" fill="url(#spotBloom)"/>
-          <ellipse class="bay-pool" cx="800" cy="708" rx="138" ry="20" fill="url(#ringGlow)"/>
-          <ellipse class="bay-ripple" cx="800" cy="708" rx="125" ry="15"/>
-          <ellipse class="bay-ring" cx="800" cy="708" rx="125" ry="15"/>
+          <ellipse class="bay-spot" cx="800" cy="560" rx="234" ry="316" fill="url(#spotBloom)"/>
+          <!-- Subtle spinning LP glint over the turntable platter -->
+          <g class="obj-micro micro-music-spin" aria-hidden="true">
+            <ellipse cx="795" cy="511" rx="34" ry="9" fill="none" stroke="rgba(255,246,226,.55)" stroke-width="1.2" stroke-dasharray="14 22 8 28"/>
+            <circle cx="795" cy="511" r="2.2" fill="rgba(255,246,226,.7)"/>
+          </g>
           <polygon class="bay-hit" points="636,527 961,530 961,662 934,662 933,713 919,713 919,662 679,662 678,710 663,710 663,662 636,662"/>
           <polygon class="bay-hit" points="652,490 650,480 658,474 668,472 672,467 684,464 692,468 700,474 709,478 708,486 706,494 697,498 690,502 668,502 658,500 652,498"/>
           <rect class="bay-hit" x="663" y="496" width="29" height="32"/>
@@ -140,12 +142,15 @@
           </g>
         </g>
 
-        <!-- 4. FASHION: stainless garment rack with coat, jacket, knit and trousers (hit = rack bars/poles/feet, garments, 2 shoe pairs) -->
+        <!-- 4. FASHION: stainless garment rack with coat, jacket, knit and trousers -->
         <g class="obj" data-cat="fashion" data-ox="69.3" data-oy="57.4" tabindex="0" role="button" aria-label="FASHION 열기">
-          <ellipse class="bay-spot" cx="1108" cy="528" rx="192" ry="318" fill="url(#spotBloom)"/>
-          <ellipse class="bay-pool" cx="1108" cy="712" rx="110" ry="18" fill="url(#ringGlow)"/>
-          <ellipse class="bay-ripple" cx="1108" cy="712" rx="98" ry="13"/>
-          <ellipse class="bay-ring" cx="1108" cy="712" rx="98" ry="13"/>
+          <ellipse class="bay-spot" cx="1108" cy="528" rx="198" ry="322" fill="url(#spotBloom)"/>
+          <!-- Subtle garment sway highlights along the rack rail -->
+          <g class="obj-micro micro-fashion-sway" aria-hidden="true">
+            <line x1="1052" y1="336" x2="1052" y2="520" stroke="rgba(255,248,234,.22)" stroke-width="1.4" stroke-linecap="round"/>
+            <line x1="1104" y1="336" x2="1104" y2="532" stroke="rgba(255,248,234,.20)" stroke-width="1.4" stroke-linecap="round"/>
+            <line x1="1154" y1="336" x2="1154" y2="516" stroke="rgba(255,248,234,.22)" stroke-width="1.4" stroke-linecap="round"/>
+          </g>
           <rect class="bay-hit" x="996" y="318" width="218" height="13"/>
           <rect class="bay-hit" x="997" y="318" width="13" height="390"/>
           <rect class="bay-hit" x="1201" y="318" width="13" height="400"/>
@@ -161,13 +166,11 @@
           </g>
         </g>
 
-        <!-- 5. FURNITURE: bouclé armchair + brass floor lamp + wood side table on the rug (hit = lamp, armchair+legs, table+mug outlines) -->
+        <!-- 5. FURNITURE: bouclé armchair + brass floor lamp + wood side table on the rug -->
         <g class="obj" data-cat="furniture" data-ox="87.8" data-oy="65.6" tabindex="0" role="button" aria-label="FURNITURE 열기">
-          <ellipse class="bay-spot" cx="1406" cy="584" rx="238" ry="292" fill="url(#spotBloom)"/>
-          <circle id="lampGlowCircle" cx="1299" cy="424" r="84" fill="url(#lampBloom)"/>
-          <ellipse class="bay-pool" cx="1405" cy="770" rx="124" ry="20" fill="url(#ringGlow)"/>
-          <ellipse class="bay-ripple" cx="1405" cy="770" rx="111" ry="15"/>
-          <ellipse class="bay-ring" cx="1405" cy="770" rx="111" ry="15"/>
+          <ellipse class="bay-spot" cx="1406" cy="584" rx="242" ry="298" fill="url(#spotBloom)"/>
+          <circle id="lampGlowCircle" cx="1299" cy="424" r="92" fill="url(#lampBloom)"/>
+          <ellipse class="obj-micro micro-lamp-wash" cx="1366" cy="548" rx="124" ry="152" fill="url(#lampBloom)" aria-hidden="true"/>
           <rect class="bay-hit" x="1249" y="408" width="21" height="293"/>
           <polygon class="bay-hit" points="1249,409 1259,394 1283,382 1288,394 1272,410 1270,416 1249,416"/>
           <polygon class="bay-hit" points="1280,378 1297,377 1314,406 1322,423 1318,436 1276,437 1275,428 1279,400"/>
@@ -299,6 +302,7 @@
 
   <!-- ===== Shelf ===== -->
   <section id="shelf" hidden aria-label="카테고리 선반">
+    <div id="shelfAura" aria-hidden="true"></div>
     <div id="shelfStage">
       <div id="rail" aria-hidden="true"></div>
       <div id="track"></div>
@@ -353,6 +357,7 @@
   <!-- ===== Detail ===== -->
   <section id="detail" hidden aria-label="상세">
     <div id="detailBg"></div>
+    <div id="detailMaterial" aria-hidden="true"></div>
     <div id="detailCover">
       <div id="detailDisc" aria-hidden="true"></div>
       <div id="turntable" aria-hidden="true">
@@ -486,13 +491,13 @@
   </button>
 </div>
 
-<script src="data.js?v=20261229d"></script>
-<script src="fashion3d.js?v=20261229d"></script>
-<script src="app.js?v=20261229d"></script>
-<script src="film-enhance.js?v=20261229d"></script>
-<script src="v7-enhance.js?v=20261229d"></script>
-<script src="v9-living.js?v=20261229d"></script>
-<script src="tilt-physics.js?v=20261229d"></script>
-<script src="pwa.js?v=20261229d"></script>
+<script src="data.js?v=20261229e"></script>
+<script src="fashion3d.js?v=20261229e"></script>
+<script src="app.js?v=20261229e"></script>
+<script src="film-enhance.js?v=20261229e"></script>
+<script src="v7-enhance.js?v=20261229e"></script>
+<script src="v9-living.js?v=20261229e"></script>
+<script src="tilt-physics.js?v=20261229e"></script>
+<script src="pwa.js?v=20261229e"></script>
 </body>
 </html>

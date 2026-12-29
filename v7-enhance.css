@@ -257,11 +257,10 @@ body.idle #shelf.year-view .shelf-chrome{opacity:1}
   .studio-stage{flex:0 0 auto;width:min(44vw,290px);height:100%;justify-content:flex-start;gap:5px;overflow:hidden}
   .studio-figure{height:auto;flex:1 1 0;min-height:0;width:auto;max-width:100%;aspect-ratio:4/5;border-radius:12px}
   .studio-figure-tag{font-size:9px;left:9px;bottom:6px}
-  .studio-slots{flex:0 0 auto;flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;gap:4px;max-width:100%;padding-bottom:2px;scrollbar-width:none}
-  .studio-slots::-webkit-scrollbar{display:none}
-  .studio-slot-chip{flex:0 0 auto;padding:2px 7px}
-  .studio-slot-chip .ss-slot{font-size:9.5px}
-  .studio-slot-chip .ss-name{max-width:56px;font-size:9.5px}
+  .studio-slots{flex:0 0 auto;flex-wrap:wrap;justify-content:center;gap:3px;max-width:100%}
+  .studio-slot-chip{flex:0 1 auto;padding:2px 6px}
+  .studio-slot-chip .ss-slot{font-size:9px;letter-spacing:.06em}
+  .studio-slot-chip .ss-name{max-width:44px;font-size:9px}
   .studio-side{flex:1 1 0;min-width:0;overflow-y:auto;padding-right:2px}
   .studio-picker{display:flex;flex-direction:column;gap:4px}
   .studio-item{padding:4px 7px;gap:8px}
