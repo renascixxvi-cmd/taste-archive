@@ -5,25 +5,25 @@ const $$ = (s) => Array.from(document.querySelectorAll(s));
 
 const CAT_STATUS_MAP = {
   fashion: [
-    { val: "wish", label: "위시" },
-    { val: "owned", label: "보유" }
+    { val: "wish", label: "WISH" },
+    { val: "owned", label: "OWNED" }
   ],
   book: [
-    { val: "wish", label: "읽고 싶음" },
-    { val: "experienced", label: "완독" },
-    { val: "reference", label: "인생작품" }
+    { val: "wish", label: "WISH" },
+    { val: "experienced", label: "READ" },
+    { val: "reference", label: "BEST" }
   ],
   film: [
-    { val: "wish", label: "보고 싶음" },
-    { val: "experienced", label: "봤음" },
+    { val: "wish", label: "WISH" },
+    { val: "experienced", label: "SEEN" },
     { val: "owned", label: "띵작" },
-    { val: "reference", label: "레퍼런스" }
+    { val: "reference", label: "REF" }
   ],
   furniture: [], // auto-wish
   music: []      // custom tags
 };
 
-const DEFAULT_MUSIC_TAGS = ["밤 9시", "출근길", "작업할 때", "드라이브", "인생곡"];
+const DEFAULT_MUSIC_TAGS = ["9PM", "DRIVE", "WORK", "MORNING", "FAV"];
 
 let currentCat = "fashion";
 let currentStatus = "wish";
