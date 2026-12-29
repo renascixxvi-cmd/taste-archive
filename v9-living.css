@@ -893,6 +893,12 @@ body:not(.portrait) #darkGallery{
   transform-origin:var(--fx,50%) var(--fy,50%);
   transition:transform .9s var(--ease),filter .78s var(--ease),opacity .68s var(--ease);
   will-change:transform,filter,opacity}
+.dg-stage3d{
+  position:absolute;
+  inset:0;
+  transform:perspective(1400px) scale(1.036);
+  transform-style:preserve-3d;
+  will-change:transform}
 #room.zooming .dg-scene{
   transform:scale(1.56);
   filter:blur(7px) brightness(.6);
@@ -906,13 +912,62 @@ body:not(.portrait) #darkGallery{
   object-fit:cover;
   object-position:center center;
   display:block;
+  filter:contrast(1.04) saturate(1.03);
   user-select:none;
   pointer-events:none}
+/* Living ambient lighting: subtle 35mm projector shimmer, arched lamp warmth & floor reflection */
+.dg-ambient-lights{
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  z-index:2;
+  mix-blend-mode:screen}
+.dg-amb-beam{
+  position:absolute;
+  left:24%;top:31%;width:24%;height:30%;
+  background:radial-gradient(ellipse 64% 48% at 38% 58%,rgba(255,241,210,.16) 0%,rgba(255,232,192,.05) 55%,transparent 80%);
+  filter:blur(12px);
+  animation:dgAmbBeam 4.8s ease-in-out infinite}
+.dg-amb-lamp{
+  position:absolute;
+  left:76%;top:36%;width:24%;height:42%;
+  background:radial-gradient(ellipse 56% 62% at 58% 36%,rgba(255,214,152,.18) 0%,rgba(255,190,118,.06) 54%,transparent 80%);
+  filter:blur(14px);
+  animation:dgAmbLamp 6.2s ease-in-out infinite}
+.dg-amb-floor{
+  position:absolute;
+  left:12%;right:12%;bottom:0;height:24%;
+  background:radial-gradient(ellipse 72% 88% at 46% 100%,rgba(255,222,174,.09) 0%,transparent 75%);
+  animation:dgAmbLamp 7.5s ease-in-out reverse infinite}
+@keyframes dgAmbBeam{
+  0%,100%{opacity:.78}
+  32%{opacity:.96}
+  58%{opacity:.72}
+  81%{opacity:1}
+}
+@keyframes dgAmbLamp{
+  0%,100%{opacity:.82}
+  50%{opacity:1}
+}
+.dg-dust{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  pointer-events:none;
+  z-index:3;
+  mix-blend-mode:screen}
+.dg-vignette{
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  z-index:7;
+  background:radial-gradient(ellipse 84% 78% at 50% 48%,transparent 52%,rgba(4,4,6,.48) 100%)}
 .dg-cursor-glow{
   position:absolute;
   inset:0;
   pointer-events:none;
-  z-index:3;
+  z-index:4;
   opacity:0;
   transition:opacity .45s ease;
   background:radial-gradient(circle 220px at var(--mx,50%) var(--my,50%),rgba(255,232,190,.085),transparent 70%)}
