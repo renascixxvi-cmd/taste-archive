@@ -205,8 +205,12 @@ function updateRoomCounts() {
   if (window.TastePortraitHome && typeof window.TastePortraitHome.render === "function") {
     window.TastePortraitHome.render(allItems);
   }
+  if (window.TasteDarkGallery && typeof window.TasteDarkGallery.render === "function") {
+    window.TasteDarkGallery.render(allItems);
+  }
   if (typeof syncRoomLayout === "function") syncRoomLayout();
 }
+window.__tasteOpenCategory = (cat, el) => openCategory(cat, el);
 
 /* ---------------- room atmosphere: subtle 3D parallax + volumetric spotlight dust ---------------- */
 let roomAtmosRaf = null;

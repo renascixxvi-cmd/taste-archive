@@ -870,3 +870,253 @@ body.portrait #portraitHome{
   text-align:center;
   font-size:12.5px;
   color:#8e8e93}
+
+/* ============================================================
+   16) LANDSCAPE DARK GALLERY HOME (#darkGallery)
+   Architectural obsidian gallery with 5 studio objects + hover collection awakening.
+   ============================================================ */
+body:not(.portrait) #roomViewport,
+body:not(.portrait) #roomDock{display:none !important}
+#darkGallery{display:none}
+body:not(.portrait) #darkGallery{
+  display:block;
+  position:absolute;
+  inset:0;
+  z-index:12;
+  background:#070708;
+  color:#f3f3f1;
+  overflow:hidden;
+  transition:transform .85s var(--ease),opacity .65s var(--ease),filter .75s var(--ease);
+  transform-origin:var(--fx,50%) var(--fy,56%)}
+#room.zooming #darkGallery{
+  transform:scale(1.52);
+  opacity:0;
+  filter:blur(7px);
+  pointer-events:none}
+#room.elevating #darkGallery .dg-bay:not(:hover){opacity:.48}
+
+/* Architectural dark concrete gallery room */
+.dg-arch{position:absolute;inset:0;pointer-events:none;z-index:0}
+.dg-wall{
+  position:absolute;inset:0;
+  background:
+    radial-gradient(ellipse 90% 62% at 50% 24%,rgba(34,34,38,.42) 0%,rgba(14,14,17,.65) 56%,#070708 100%)}
+.dg-joints{
+  position:absolute;inset:0 0 14% 0;
+  display:flex;justify-content:space-evenly}
+.dg-joints span{
+  width:1px;height:100%;
+  background:linear-gradient(180deg,rgba(255,255,255,.025) 0%,rgba(255,255,255,.045) 55%,rgba(255,255,255,.01) 100%)}
+.dg-ceil-wash{
+  position:absolute;left:0;right:0;top:0;height:38%;
+  background:radial-gradient(ellipse 72% 100% at 50% 0%,rgba(255,246,232,.055) 0%,transparent 75%)}
+.dg-floor{
+  position:absolute;left:0;right:0;bottom:0;height:18%;
+  background:
+    linear-gradient(180deg,rgba(255,255,255,.025) 0%,rgba(10,10,12,.6) 28%,#060607 100%),
+    radial-gradient(ellipse 84% 85% at 50% 100%,rgba(255,244,225,.05) 0%,transparent 74%)}
+.dg-horizon{
+  position:absolute;left:0;right:0;bottom:14.2%;height:1px;
+  background:linear-gradient(90deg,transparent 3%,rgba(255,255,255,.075) 50%,transparent 97%)}
+.dg-cursor-glow{
+  position:absolute;inset:0;opacity:0;transition:opacity .45s ease;
+  background:radial-gradient(circle 300px at var(--mx,50%) var(--my,50%),rgba(255,244,224,.075),transparent 72%)}
+#darkGallery:hover .dg-cursor-glow{opacity:1}
+
+/* Minimal Taste wordmark top-left (matches portrait home) */
+.dg-brand{
+  position:absolute;
+  top:calc(var(--pad-t,0px) + var(--chrome-pt,12px) + 3px);
+  left:calc(var(--pad-l,0px) + var(--chrome-px,18px) + 4px);
+  z-index:20;
+  font-family:var(--font-sans);
+  font-size:18px;
+  font-weight:600;
+  letter-spacing:-.03em;
+  color:rgba(243,243,241,.82);
+  pointer-events:none;
+  user-select:none}
+
+/* Awakened collection cards on the dark wall behind hovered object */
+.dg-wake{
+  position:absolute;
+  top:11%;
+  left:var(--wx,50%);
+  transform:translateX(-50%) translateY(10px);
+  z-index:4;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  pointer-events:none;
+  opacity:0;
+  transition:opacity .48s var(--ease),transform .55s var(--ease-out),left .42s var(--ease-out);
+  max-width:min(460px,82vw)}
+.dg-wake.on{
+  opacity:1;
+  transform:translateX(-50%) translateY(0)}
+.dg-wake-card{
+  position:relative;
+  width:clamp(54px,6.4vw,84px);
+  border-radius:8px;
+  overflow:hidden;
+  background:rgba(18,18,22,.85);
+  border:1px solid rgba(255,255,255,.12);
+  box-shadow:0 18px 40px rgba(0,0,0,.72);
+  transform:translateY(var(--yoff,0px)) rotate(var(--tilt,0deg));
+  opacity:.74;
+  filter:brightness(.92);
+  transition:transform .5s var(--ease-out) var(--d,0ms),opacity .45s ease var(--d,0ms)}
+.dg-w-23{aspect-ratio:2/3}
+.dg-w-34{aspect-ratio:3/4}
+.dg-w-11{aspect-ratio:1/1}
+.dg-wake-card img{width:100%;height:100%;object-fit:cover;display:block}
+.dg-wake-card.dg-contain{background:radial-gradient(circle at 50% 42%,rgba(255,255,255,.08),rgba(12,12,15,.95) 78%)}
+.dg-wake-card.dg-contain img{object-fit:contain;padding:6px}
+
+/* 5-object horizontal gallery row */
+.dg-row{
+  position:relative;
+  z-index:10;
+  width:100%;
+  height:100%;
+  padding:0 calc(3.2vw + var(--pad-r,0px)) 0 calc(3.2vw + var(--pad-l,0px));
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+  gap:1.2vw}
+.dg-bay{
+  position:relative;
+  flex:1 1 0;
+  min-width:0;
+  height:100%;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:flex-end;
+  padding-bottom:clamp(34px,7.5vh,72px);
+  cursor:pointer;
+  transition:opacity .52s var(--ease),filter .52s var(--ease);
+  outline:none}
+.dg-row.has-focus .dg-bay:not(.is-focused){
+  opacity:.28;
+  filter:brightness(.66) saturate(.78)}
+.dg-bay.is-focused,
+.dg-bay.is-intro{z-index:12}
+.dg-bay.is-focused .dg-figure{
+  transform:translateY(-7px) scale(1.045);
+  filter:brightness(1.16) contrast(1.04)}
+.dg-bay.is-intro .dg-figure{
+  transform:translateY(-4px) scale(1.02);
+  filter:brightness(1.20) contrast(1.04)}
+
+.dg-pin{
+  position:absolute;
+  top:-8%;left:50%;
+  width:150%;height:104%;
+  transform:translateX(-50%);
+  pointer-events:none;
+  opacity:.12;
+  transition:opacity .58s var(--ease);
+  background:radial-gradient(ellipse 46% 68% at 50% 14%,rgba(255,245,226,.34) 0%,rgba(255,238,210,.10) 48%,transparent 78%)}
+.dg-bay.is-focused .dg-pin{opacity:.92}
+.dg-bay.is-intro .dg-pin{opacity:.78}
+
+.dg-pool{
+  position:absolute;
+  bottom:clamp(18px,4.5vh,46px);left:50%;
+  width:80%;height:12%;
+  transform:translateX(-50%);
+  pointer-events:none;
+  opacity:0;
+  transition:opacity .58s ease;
+  background:radial-gradient(ellipse 50% 50% at 50% 50%,rgba(255,238,206,.24),transparent 72%)}
+.dg-bay.is-focused .dg-pool,
+.dg-bay.is-intro .dg-pool{opacity:1}
+
+.dg-figure{
+  position:relative;
+  width:100%;
+  max-width:min(240px,18vw);
+  max-height:66vh;
+  aspect-ratio:3/4;
+  display:flex;
+  align-items:flex-end;
+  justify-content:center;
+  transition:transform .62s var(--ease-out),filter .52s ease;
+  will-change:transform,filter}
+.dg-img{
+  width:100%;height:100%;
+  object-fit:contain;
+  display:block;
+  user-select:none;
+  pointer-events:none;
+  -webkit-mask-image:radial-gradient(ellipse 54% 52% at 50% 52%,#000 62%,transparent 99%);
+  mask-image:radial-gradient(ellipse 54% 52% at 50% 52%,#000 62%,transparent 99%)}
+
+/* Object-specific light & motion */
+.dg-bay[data-cat="fashion"].is-focused .dg-figure{animation:dgSway 2.8s ease-in-out infinite}
+@keyframes dgSway{
+  0%,100%{transform:translateY(-7px) scale(1.045) rotate(0deg)}
+  35%{transform:translateY(-7px) scale(1.045) rotate(.75deg)}
+  70%{transform:translateY(-7px) scale(1.045) rotate(-.55deg)}
+}
+.dg-pvm-glow{
+  position:absolute;left:56%;top:47%;width:72%;height:46%;
+  transform:translate(-50%,-50%) scale(.85);border-radius:50%;
+  opacity:0;pointer-events:none;
+  background:radial-gradient(ellipse at center,rgba(190,218,255,.36) 0%,rgba(160,196,245,.12) 48%,transparent 75%);
+  filter:blur(8px);transition:opacity .55s ease,transform .6s ease}
+.dg-bay[data-cat="film"].is-focused .dg-pvm-glow{opacity:1;transform:translate(-50%,-50%) scale(1.15)}
+
+.dg-lamp-aura{
+  position:absolute;left:50%;top:26%;width:135%;height:62%;
+  transform:translate(-50%,-35%) scale(.82);border-radius:50%;
+  opacity:.16;pointer-events:none;
+  background:radial-gradient(circle,rgba(255,228,176,.48) 0%,rgba(255,212,140,.16) 44%,transparent 74%);
+  filter:blur(10px);transition:opacity .65s ease,transform .65s ease}
+.dg-bay[data-cat="furniture"].is-focused .dg-lamp-aura{opacity:1;transform:translate(-50%,-35%) scale(1.18)}
+
+/* Quiet bottom museum index caption on hover */
+.dg-caption{
+  position:absolute;
+  left:50%;
+  bottom:calc(14px + var(--pad-b,0px));
+  transform:translateX(-50%) translateY(6px);
+  z-index:20;
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  max-width:86vw;
+  padding:5px 14px;
+  border-radius:999px;
+  background:rgba(14,14,17,.74);
+  border:1px solid rgba(255,255,255,.09);
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+  font-family:var(--font-sans);
+  font-size:11px;
+  color:rgba(243,243,241,.76);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  pointer-events:none;
+  opacity:0;
+  transition:opacity .38s var(--ease),transform .42s var(--ease-out)}
+.dg-caption.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.dg-cap-cat{font-weight:600;letter-spacing:.12em;color:#f3f3f1}
+.dg-cap-num{color:#8e8e93;font-variant-numeric:tabular-nums}
+.dg-cap-sep{color:rgba(255,255,255,.22)}
+.dg-cap-titles{color:rgba(243,243,241,.62);overflow:hidden;text-overflow:ellipsis}
+
+@media (max-height:460px){
+  .dg-brand{font-size:15px}
+  .dg-bay{padding-bottom:22px}
+  .dg-figure{max-height:70vh}
+  .dg-wake{top:6%}
+  .dg-wake-card{width:42px}
+  .dg-caption{bottom:8px;font-size:10px;padding:3px 10px}
+}
+@media (prefers-reduced-motion:reduce){
+  .dg-bay[data-cat="fashion"].is-focused .dg-figure{animation:none}
+}
