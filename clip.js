@@ -40,8 +40,12 @@
     return "javascript:" + code;
   }
 
+  function getSavedKey() {
+    return (localStorage.getItem(KEY_STORE) || localStorage.getItem("taste_archive_owner_key") || "").trim();
+  }
+
   function init() {
-    const savedKey = localStorage.getItem(KEY_STORE) || "";
+    const savedKey = getSavedKey();
     if (savedKey) {
       $("#apiKeyInput").value = savedKey;
       $("#keyToggleBtn").classList.add("ok");
@@ -105,7 +109,7 @@
     });
 
     $("#saveBtn").addEventListener("click", async () => {
-      const key = (localStorage.getItem(KEY_STORE) || $("#apiKeyInput").value || "").trim();
+      const key = (getSavedKey() || $("#apiKeyInput").value || "").trim();
       if (!key) {
         $("#keyCard").hidden = false;
         setMsg("먼저 API 키를 입력해 주세요.", "err");

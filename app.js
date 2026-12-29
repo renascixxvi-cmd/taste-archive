@@ -2299,6 +2299,8 @@ function setInboxUnlocked(unlocked) {
   $("#inboxUnlockForm").hidden = unlocked;
   $("#inboxBody").hidden = !unlocked;
   $("#inboxLockBtn").hidden = !unlocked;
+  const copyBtn = $("#inboxCopyKeyBtn");
+  if (copyBtn) copyBtn.hidden = !unlocked;
 }
 async function openInboxModal(initialTab) {
   const modal = $("#inboxModal");
@@ -2347,6 +2349,21 @@ function closeInboxModal() {
       const show = inp.type === "password";
       inp.type = show ? "text" : "password";
       peekBtn.textContent = show ? "숨기기" : "보기";
+    });
+  }
+  const copyKeyBtn = $("#inboxCopyKeyBtn");
+  if (copyKeyBtn) {
+    copyKeyBtn.addEventListener("click", async () => {
+      const k = sanitizeOwnerKey(getOwnerKey());
+      if (!k) return;
+      try {
+        await navigator.clipboard.writeText(k);
+        const orig = copyKeyBtn.textContent;
+        copyKeyBtn.textContent = "복사됨 ✓";
+        setTimeout(() => { copyKeyBtn.textContent = orig; }, 1600);
+      } catch (e) {
+        prompt("저장된 오너 키:", k);
+      }
     });
   }
   $("#inboxLockBtn").addEventListener("click", () => {
