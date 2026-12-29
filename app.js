@@ -2167,7 +2167,7 @@ function onFirstGestureForFullscreen(e) {
   if (e && e.target && e.target.closest && e.target.closest("input,textarea,select")) return;
   ensureFullscreen();
 }
-document.addEventListener("pointerdown", onFirstGestureForFullscreen, { capture: true, passive: true });
+document.addEventListener("touchend", onFirstGestureForFullscreen, { capture: true, passive: true });
 document.addEventListener("click", onFirstGestureForFullscreen, { capture: true, passive: true });
 document.addEventListener("keydown", onFirstGestureForFullscreen, { capture: true, passive: true });
 document.addEventListener("fullscreenchange", onFullscreenStateChange);

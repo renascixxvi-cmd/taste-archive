@@ -733,8 +733,10 @@
   /* ============================================================
      3) MUSIC — ALL · TRACKS · ALBUMS
      ============================================================ */
-  const musicState = { tab: "ALL" };
+  const musicState = { tab: "ALL", tag: "ALL" };
   let musicSegEl = null;
+  let musicTagBarEl = null;
+  const IGNORED_MUSIC_TAGS = new Set(["유튜브뮤직", "youtube music", "youtube", "ytm"]);
 
   function isAlbumItem(it) {
     const md = mdOf(it);
@@ -742,10 +744,27 @@
     const kind = String(md.kind || "").toLowerCase();
     return rt === "album" || kind === "album" || md.is_album === true || md.is_album === "true";
   }
+  function getMusicTags(list) {
+    const counts = new Map();
+    for (const it of (list || [])) {
+      const tags = Array.isArray(it.tags) ? it.tags : [];
+      for (const raw of tags) {
+        const t = String(raw || "").trim();
+        if (!t || IGNORED_MUSIC_TAGS.has(t.toLowerCase())) continue;
+        counts.set(t, (counts.get(t) || 0) + 1);
+      }
+    }
+    return Array.from(counts.entries())
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "ko"))
+      .map(([tag]) => tag);
+  }
   function applyMusicView(list) {
-    const arr = Array.isArray(list) ? list.slice() : [];
-    if (musicState.tab === "TRACKS") return arr.filter((it) => !isAlbumItem(it));
-    if (musicState.tab === "ALBUMS") return arr.filter((it) => isAlbumItem(it));
+    let arr = Array.isArray(list) ? list.slice() : [];
+    if (musicState.tab === "TRACKS") arr = arr.filter((it) => !isAlbumItem(it));
+    else if (musicState.tab === "ALBUMS") arr = arr.filter((it) => isAlbumItem(it));
+    if (musicState.tag && musicState.tag !== "ALL") {
+      arr = arr.filter((it) => Array.isArray(it.tags) && it.tags.some((t) => String(t || "").trim() === musicState.tag));
+    }
     return arr;
   }
   function renderMusicSeg() {
@@ -757,31 +776,68 @@
       });
     }
     const all = musicItems();
+    if (musicTagBarEl) {
+      const tags = getMusicTags(all);
+      if (musicState.tag !== "ALL" && !tags.includes(musicState.tag)) {
+        musicState.tag = "ALL";
+      }
+      if (tags.length === 0) {
+        musicTagBarEl.innerHTML = "";
+        musicTagBarEl.hidden = true;
+      } else {
+        musicTagBarEl.hidden = false;
+        const chips = ["ALL", ...tags];
+        musicTagBarEl.innerHTML = chips.map((tag) => {
+          const on = tag === musicState.tag;
+          const esc = tag.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+          return `<button type="button" class="mt-pill${on ? " active" : ""}" data-mtag="${esc}" aria-pressed="${on ? "true" : "false"}">${esc}</button>`;
+        }).join("");
+      }
+    }
     const shown = applyMusicView(all).length;
     refreshEmptyAndCount("music", shown, all.length);
   }
   function ensureMusicUI() {
-    if (musicSegEl) return;
-    musicSegEl = document.createElement("div");
-    musicSegEl.id = "musicSeg";
-    musicSegEl.className = "music-seg";
-    musicSegEl.setAttribute("role", "group");
-    musicSegEl.setAttribute("aria-label", "MUSIC 분류");
-    musicSegEl.innerHTML = `<button type="button" class="ms-btn active" data-mv="ALL" aria-pressed="true">ALL</button>
-      <button type="button" class="ms-btn" data-mv="TRACKS" aria-pressed="false">TRACKS</button>
-      <button type="button" class="ms-btn" data-mv="ALBUMS" aria-pressed="false">ALBUMS</button>`;
-    const chrome = shelfEl.querySelector(".shelf-chrome");
-    if (chrome) chrome.appendChild(musicSegEl); else shelfEl.appendChild(musicSegEl);
-    musicSegEl.addEventListener("click", (e) => {
-      const btn = e.target.closest(".ms-btn[data-mv]");
-      if (!btn) return;
-      e.stopPropagation();
-      const tab = btn.dataset.mv;
-      if (musicState.tab === tab) return;
-      musicState.tab = tab;
-      hapticTick(4);
-      rebuildCategoryTrack("music");
-    });
+    if (!musicSegEl) {
+      musicSegEl = document.createElement("div");
+      musicSegEl.id = "musicSeg";
+      musicSegEl.className = "music-seg";
+      musicSegEl.setAttribute("role", "group");
+      musicSegEl.setAttribute("aria-label", "MUSIC 분류");
+      musicSegEl.innerHTML = `<button type="button" class="ms-btn active" data-mv="ALL" aria-pressed="true">ALL</button>
+        <button type="button" class="ms-btn" data-mv="TRACKS" aria-pressed="false">TRACKS</button>
+        <button type="button" class="ms-btn" data-mv="ALBUMS" aria-pressed="false">ALBUMS</button>`;
+      const chrome = shelfEl.querySelector(".shelf-chrome");
+      if (chrome) chrome.appendChild(musicSegEl); else shelfEl.appendChild(musicSegEl);
+      musicSegEl.addEventListener("click", (e) => {
+        const btn = e.target.closest(".ms-btn[data-mv]");
+        if (!btn) return;
+        e.stopPropagation();
+        const tab = btn.dataset.mv;
+        if (musicState.tab === tab) return;
+        musicState.tab = tab;
+        hapticTick(4);
+        rebuildCategoryTrack("music");
+      });
+    }
+    if (!musicTagBarEl) {
+      musicTagBarEl = document.createElement("div");
+      musicTagBarEl.id = "musicTagBar";
+      musicTagBarEl.className = "music-tag-bar";
+      musicTagBarEl.setAttribute("role", "group");
+      musicTagBarEl.setAttribute("aria-label", "음악 카테고리");
+      shelfEl.appendChild(musicTagBarEl);
+      musicTagBarEl.addEventListener("click", (e) => {
+        const btn = e.target.closest(".mt-pill[data-mtag]");
+        if (!btn) return;
+        e.stopPropagation();
+        const tag = btn.dataset.mtag;
+        if (musicState.tag === tag) return;
+        musicState.tag = tag;
+        hapticTick(4);
+        rebuildCategoryTrack("music");
+      });
+    }
   }
 
   /* ============================================================
@@ -1095,6 +1151,8 @@
     if (cat === "music") {
       ensureMusicUI();
       renderMusicSeg();
+    } else if (musicTagBarEl) {
+      musicTagBarEl.hidden = true;
     }
     if (cat !== "book") {
       // restore empty-state sub text changed by a filtered empty view

@@ -589,3 +589,59 @@
   transition:background .18s,color .18s,border-color .18s}
 .qd-del-btn:hover{background:rgba(255,92,92,.32);color:#ffd0d0;border-color:rgba(255,107,107,.75)}
 .qd-del-btn:disabled{opacity:.5;cursor:default}
+
+/* ============================================================
+   14) MUSIC CUSTOM CATEGORY TAG BAR
+   ============================================================ */
+.music-tag-bar{
+  display:none;
+  position:absolute;
+  top:calc(var(--pad-t,0px) + var(--chrome-pt,12px) + 42px);
+  left:50%;
+  transform:translateX(-50%);
+  z-index:22;
+  align-items:center;
+  gap:6px;
+  max-width:calc(100% - 32px);
+  padding:4px 8px;
+  border-radius:999px;
+  background:rgba(12,12,14,.72);
+  border:1px solid rgba(255,255,255,.10);
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+  overflow-x:auto;
+  scrollbar-width:none;
+  transition:opacity .25s var(--ease)}
+.music-tag-bar::-webkit-scrollbar{display:none}
+#shelf[data-cat="music"] .music-tag-bar:not([hidden]){display:flex}
+#shelf.receded .music-tag-bar,
+body.idle #shelf:not(.receded) .music-tag-bar{opacity:0;pointer-events:none}
+.mt-pill{
+  appearance:none;
+  flex:0 0 auto;
+  height:24px;
+  padding:0 11px;
+  border-radius:999px;
+  border:1px solid transparent;
+  background:transparent;
+  color:rgba(243,243,241,.64);
+  font-family:var(--font-sans);
+  font-size:11px;
+  font-weight:500;
+  letter-spacing:.06em;
+  white-space:nowrap;
+  cursor:pointer;
+  transition:background .18s var(--ease),color .18s var(--ease),border-color .18s var(--ease)}
+.mt-pill:hover{color:#f3f3f1;background:rgba(255,255,255,.06)}
+.mt-pill.active{
+  background:#f2f2f0;
+  color:#0a0a0b;
+  border-color:#f2f2f0;
+  font-weight:600}
+@media (orientation:portrait) and (max-width:600px){
+  .music-tag-bar{top:calc(var(--pad-t,0px) + var(--chrome-pt,12px) + 78px)}
+}
+@media (max-height:460px){
+  .music-tag-bar{top:calc(var(--pad-t,0px) + var(--chrome-pt,12px) + 36px);padding:3px 6px;gap:4px}
+  .mt-pill{height:22px;padding:0 9px;font-size:10.5px}
+}
