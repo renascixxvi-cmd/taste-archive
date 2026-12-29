@@ -697,10 +697,10 @@ body.portrait #portraitHome{
 .ph-tabs::-webkit-scrollbar{display:none}
 .ph-tab{
   flex:1 0 auto;
-  padding:6px 11px;
+  padding:6px 8px;
   border-radius:9px;
   font-family:var(--font-sans);
-  font-size:12px;
+  font-size:11.5px;
   font-weight:500;
   color:rgba(243,243,241,.58);
   white-space:nowrap;
@@ -743,6 +743,12 @@ body.portrait #portraitHome{
   display:flex;
   flex-direction:column;
   gap:24px}
+.ph-sec{
+  position:static;
+  inset:auto;
+  flex:0 0 auto;
+  display:block;
+  width:100%}
 .ph-sec-head{
   display:flex;
   align-items:center;

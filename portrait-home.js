@@ -191,7 +191,7 @@
         // Show most recent 14 items in rail, full list in category tab
         const railItems = list.slice(0, 14);
         sections.push(`
-          <section class="ph-sec">
+          <div class="ph-sec">
             <div class="ph-sec-head">
               <button type="button" class="ph-sec-title-btn" data-ph-jump="${cat}">
                 <span class="ph-sec-title">${info.label}</span>
@@ -204,7 +204,7 @@
             <div class="ph-rail">
               ${railItems.map((it) => cardHtml(it, false)).join("")}
             </div>
-          </section>`);
+          </div>`);
       }
       body.innerHTML = sections.length
         ? sections.join("")
