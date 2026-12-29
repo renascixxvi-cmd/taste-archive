@@ -60,8 +60,14 @@
   let lastOrientationAt = 0;   // last deviceorientation / deviceorientationabsolute event (any source)
   let gravityBase = null;      // neutral holding pose for the devicemotion gravity fallback
   let sensorSource = "none";   // none | orientation | gravity | debug
-  const SENS = 12;             // v6: degrees of tilt for full-scale (was 22)
+  const SENS = 16;             // degrees of tilt for full-scale (with deadzone)
+  const DEADZONE_DEG = 3.5;    // resting tremor/noise deadzone so stationary posters stay centered
   const GRAV_FALLBACK_MS = 800; // orientation silence before gravity fallback takes over
+  function deadzoneNorm(deg) {
+    const abs = Math.abs(deg);
+    if (abs <= DEADZONE_DEG) return 0;
+    return Math.sign(deg) * clamp((abs - DEADZONE_DEG) / (SENS - DEADZONE_DEG), 0, 1);
+  }
 
   /* ---------------- LP crate physics state (music shelf) -------------
      3 stagger groups (nth-child 3n+1 / 3n+2 / 3n) with slightly different stiffness so
@@ -416,17 +422,34 @@
       base = { g: g, b: b };
       prevG = g; prevB = b; prevT = now;
     }
-    applyAxes((g - base.g) / SENS, (b - base.b) / SENS); // v6: /12 full-scale (was /22)
-    lastOrientationAt = now;
-    gravityBase = null;           // orientation is alive again — gravity fallback re-baselines when needed
-    sensorSource = "orientation";
     const dtE = Math.max(0.008, (now - prevT) / 1000);
     const jerk = Math.abs(g - prevG) + Math.abs(b - prevB);
     const rate = jerk / dtE; // deg/s
-    if (rate > 300 && now - lastKick > 110) {
+
+    let dg = g - base.g;
+    if (dg > 180) dg -= 360; else if (dg < -180) dg += 360;
+    let db = b - base.b;
+    if (db > 180) db -= 360; else if (db < -180) db += 360;
+
+    // Gentle neutral re-centering when held steady near neutral (prevents resting drift)
+    if (rate < 2.5 && Math.abs(dg) < 8 && Math.abs(db) < 8) {
+      const k = Math.min(0.08, dtE * (Math.abs(dg) <= DEADZONE_DEG ? 0.6 : 0.15));
+      base.g += dg * k;
+      base.b += db * k;
+      dg = g - base.g;
+      if (dg > 180) dg -= 360; else if (dg < -180) dg += 360;
+      db = b - base.b;
+      if (db > 180) db -= 360; else if (db < -180) db += 360;
+    }
+
+    applyAxes(deadzoneNorm(dg), deadzoneNorm(db));
+    lastOrientationAt = now;
+    gravityBase = null;           // orientation is alive again — gravity fallback re-baselines when needed
+    sensorSource = "orientation";
+    if (rate > 420 && now - lastKick > 140) {
       lastKick = now;
       const dir = Math.sign(g - prevG) || 1;
-      const strength = clamp((rate - 180) / 700, 0.15, 1);
+      const strength = clamp((rate - 280) / 700, 0.15, 1);
       kickSway(dir * strength);
       kickLp(strength, dir);
       kickFilm(strength, dir);
@@ -463,6 +486,8 @@
       lx = Number(rawG.x) - grav.x; ly = Number(rawG.y) - grav.y; lz = Number(rawG.z) - grav.z;
     }
 
+    const mag = Math.sqrt(lx * lx + ly * ly + lz * lz);
+
     // v6 fallback: no deviceorientation for 800ms → derive gamma/beta-like tilt from the gravity vector.
     // Android proper acceleration at rest: flat face-up = (0,0,+9.8); upright facing user = (0,+9.8,0).
     //   beta  = atan2(gy, gz)                  (front/back tilt: 0 flat → 90° upright)
@@ -476,8 +501,15 @@
         // shortest angular delta (gamma stays in -90..90 so plain subtraction is safe; beta wraps at ±180)
         let db = betaG - gravityBase.b;
         if (db > 180) db -= 360; else if (db < -180) db += 360;
-        const dg = gammaG - gravityBase.g;
-        applyAxes(dg / SENS, db / SENS);
+        let dg = gammaG - gravityBase.g;
+        if (mag < 0.35 && Math.abs(dg) < 8 && Math.abs(db) < 8) {
+          gravityBase.g += dg * 0.015;
+          gravityBase.b += db * 0.015;
+          dg = gammaG - gravityBase.g;
+          db = betaG - gravityBase.b;
+          if (db > 180) db -= 360; else if (db < -180) db += 360;
+        }
+        applyAxes(deadzoneNorm(dg), deadzoneNorm(db));
         sensorSource = "gravity";
         inputMode = "sensor";
         lastSensorAt = now;
@@ -485,10 +517,9 @@
       }
     }
 
-    const mag = Math.sqrt(lx * lx + ly * ly + lz * lz);
-    if (mag > 2.4 && now - lastMotionKick > 140) {
+    if (mag > 4.2 && now - lastMotionKick > 160) {
       lastMotionKick = now;
-      const s = clamp((mag - 1.8) / 8, 0.12, 1);
+      const s = clamp((mag - 3.0) / 8, 0.12, 1);
       const dir = Math.sign(lx || ly) || 1;
       kickSway(dir * s);
       kickBounce(s);
