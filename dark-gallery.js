@@ -225,6 +225,7 @@
       <div class="dg-scene" id="dgScene">
         <div class="dg-stage3d" id="dgStage3d">
           <img class="dg-room-img" src="assets/room/nocturnal-room.webp" alt="야간 취향의 방" decoding="async" draggable="false">
+          <div class="dg-screen-carry" id="dgScreenCarry" aria-hidden="true"></div>
           <div class="dg-ambient-lights" aria-hidden="true">
             <span class="dg-amb-beam"></span>
             <span class="dg-amb-lamp"></span>
@@ -376,5 +377,27 @@
     if (state.activeCat) renderCaption(state.activeCat);
   }
 
-  window.TasteDarkGallery = { render, playIntro, clearFocus: () => setFocus(null) };
+  /* Carry last viewed item into the nocturnal room (e.g. film poster onto the cinema screen) */
+  function carryItem(item, cat) {
+    const screenEl = document.getElementById("dgScreenCarry");
+    const targetCat = (item && item.category) || cat || null;
+    if (screenEl) {
+      let filmItem = (item && item.category === "film") ? item : null;
+      if (!filmItem && targetCat === "film" && state.byCat.film.length) filmItem = state.byCat.film[0];
+      const img = filmItem && (filmItem.imageUrl || filmItem.frontImageUrl);
+      if (img) {
+        screenEl.style.backgroundImage = `url("${img.replace(/"/g, '\\"')}")`;
+        screenEl.classList.add("on");
+      }
+    }
+    if (targetCat && zones.length) {
+      const z = zones.find((el) => el.dataset.cat === targetCat);
+      if (z) {
+        z.classList.add("is-intro");
+        setTimeout(() => z.classList.remove("is-intro"), 1200);
+      }
+    }
+  }
+
+  window.TasteDarkGallery = { render, playIntro, carryItem, clearFocus: () => setFocus(null) };
 })();

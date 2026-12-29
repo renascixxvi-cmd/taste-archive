@@ -1843,6 +1843,9 @@ function rubberBand(overshoot) {
 /* ---------------- detail ---------------- */
 function openDetail(item) {
   if (!item) return;
+  if (window.TasteStackMorph && typeof window.TasteStackMorph.rememberItem === "function") {
+    window.TasteStackMorph.rememberItem(item);
+  }
   const cat = CATEGORIES[item.category];
   const md = (item.metadata && typeof item.metadata === "object") ? item.metadata : {};
   $("#dCat").textContent = cat.label;
@@ -2154,10 +2157,19 @@ function wakeChrome() {
   document.addEventListener(ev, wakeChrome, { passive: true }));
 
 /* ---------------- orientation: automatic portrait / landscape (manifest defaults to landscape) ---------------- */
+let _orientInited = false;
+let _lastPortrait = null;
 function checkOrientation() {
   const portrait = window.innerHeight > window.innerWidth;
+  const changed = _orientInited && _lastPortrait !== portrait;
+  const prev = _lastPortrait;
+  _orientInited = true;
+  _lastPortrait = portrait;
   document.body.classList.toggle("portrait", portrait);
   document.body.classList.remove("guide-on", "rotated");
+  if (changed && !roomEl.hidden && window.TasteStackMorph && typeof window.TasteStackMorph.onOrientationChange === "function") {
+    window.TasteStackMorph.onOrientationChange(prev, portrait);
+  }
   syncRoomLayout();
 }
 window.addEventListener("resize", () => { checkOrientation(); syncStageSize(); syncRoomLayout(); if (!shelfEl.hidden) layoutShelf(); });
