@@ -760,7 +760,7 @@ function shelfItemHTML(item, i, cat) {
   if (cat === "music") {
     const vStyle = window.TasteV9 ? window.TasteV9.vinylCssVars(item) : "";
     return `
-    <div class="lp-disc" ${vStyle ? `style="${vStyle}"` : ""} aria-hidden="true"><div class="lp-spin"><div class="lp-grooves"></div><div class="lp-label" ${item.imageUrl ? `style="background-image:url('${item.imageUrl}')"` : ""}></div></div><div class="lp-glint"></div></div>${face}`;
+    <div class="lp-disc" ${vStyle ? `style="${vStyle}"` : ""} aria-hidden="true"><div class="lp-spin"><div class="lp-grooves"></div><div class="lp-label" ${item.imageUrl ? `style="background-image:url('${item.imageUrl}')"` : ""}></div></div><div class="lp-glint"></div></div><div class="lp-spine" aria-hidden="true"><span class="lp-spine-title">${escapeHtml(item.title)}</span></div>${face}`;
   }
   if (cat === "book") {
     const spine = (item.metadata && item.metadata.spine_url) || item.spineUrl || "";
@@ -792,8 +792,13 @@ function shelfItemHTML(item, i, cat) {
     return `${furnitureModelHTML(item.form || "chair")}<div class="shade model-shade"></div>`;
   }
   if (cat === "fashion") return `${garmentHTML(item)}<div class="shade model-shade"></div>`;
+  // film: real Amaray-proportioned DVD keepcase with spine, vertical title, and plastic rim
   return `
-    <div class="spine l" ${item.imageUrl ? `style="background-image:url('${item.imageUrl}')"` : ""}></div><div class="spine r" ${item.imageUrl ? `style="background-image:url('${item.imageUrl}')"` : ""}></div>${face}`;
+    <div class="dvd-spine" ${item.imageUrl ? `style="--dvd-img:url('${escapeHtml(item.imageUrl)}')"` : ""} aria-hidden="true"><span class="dvd-spine-title">${escapeHtml(item.title)}</span></div>
+    <div class="dvd-edge" aria-hidden="true"></div>
+    <div class="dvd-top" aria-hidden="true"></div>
+    <div class="dvd-bottom" aria-hidden="true"></div>
+    ${face}`;
 }
 
 let bookViewMode = "3d";
@@ -1018,6 +1023,7 @@ function buildShelf(cat, amp = 1) {
   if (cat === "film" && window.FilmEnhance) shelfItems = window.FilmEnhance.applyView(shelfItems);
   if (cat === "fashion" && window.TasteV7) shelfItems = window.TasteV7.applyFashionView(shelfItems);
   if (cat === "music" && window.TasteV7) shelfItems = window.TasteV7.applyMusicView(shelfItems);
+  if ((cat === "film" || cat === "music") && window.TonightSet) shelfItems = window.TonightSet.applyFilter(cat, shelfItems);
   $("#emptyState").hidden = shelfItems.length > 0;
   $("#emptyTitle").textContent = CATEGORIES[cat].label;
   lastCaption = -1;
@@ -1052,14 +1058,16 @@ function buildShelf(cat, amp = 1) {
   if (isYears) renderBookYearShelf(shelfItems);
   $("#shelfHint").textContent = cat === "furniture" ? "밀어서 넘기고, 가운데를 눌러 돌려보기"
     : cat === "fashion" ? "밀어서 행거 넘기고, 아래 바로 360° 돌리거나 눌러 꺼내기"
-    : cat === "music" ? "밀어서 크레이트 넘기고, 가운데를 눌러 턴테이블에 올리기"
-    : "밀어서 넘기고, 가운데를 눌러 꺼내기";
+    : cat === "music" ? "밀어서 LP 넘기고, 3장까지 세트에 담아 바로 재생하기"
+    : cat === "film" ? "밀어서 DVD 케이스 넘기고, 오늘 밤 볼 영화를 세트로 담기"
+    : "책등을 스와이프해 앞면을 펼쳐보고, 눌러서 꺼내기";
   document.body.classList.add("hint-on");
   setTimeout(() => document.body.classList.remove("hint-on"), 2400);
   layoutShelf();
   if (entry || cat === "music" || cat === "furniture" || cat === "fashion") startPhysics();
   if (window.FilmEnhance) window.FilmEnhance.onShelfBuilt(cat);
   if (window.TasteV7) window.TasteV7.onShelfBuilt(cat);
+  if (window.TonightSet) window.TonightSet.onShelfBuilt(cat);
 }
 
 function shelfSpacing() {
@@ -1334,10 +1342,14 @@ function layoutShelf() {
     const centerF = Math.exp(-abs * abs * 1.6); // 1 at center -> 0 away
     const rotY = currentCat === "furniture" ? -30 * Math.tanh(off * 1.2)
       : currentCat === "fashion" ? -34 * Math.tanh(off * 1.25)
-      : currentCat === "book" ? -68 * Math.tanh(off * 1.22) + 14 * centerF
+      : currentCat === "book" ? -82 * Math.tanh(off * 1.45)
+      : currentCat === "film" ? -78 * Math.tanh(off * 1.40)
       : -72 * Math.tanh(off * 1.35);
     const scale = (0.78 + 0.22 * Math.exp(-abs * 0.55)) * (1 - 0.015 * press * centerF);
-    const lift = currentCat === "fashion" ? 0 : centerF * stageH * 0.02 * (1 - 0.55 * press); // hangers stay on rail
+    const isInSet = els[i].classList.contains("in-set");
+    const setLift = isInSet ? stageH * 0.036 : 0;
+    const setZ = isInSet ? 26 : 0;
+    const lift = currentCat === "fashion" ? 0 : centerF * stageH * 0.02 * (1 - 0.55 * press) + setLift; // hangers stay on rail
     const shade = 0.68 * (1 - Math.exp(-abs * 0.85));
     // light sweeps across the face as it turns through center
     const sheen = Math.max(0, 1 - abs) * 0.14;
@@ -1352,10 +1364,10 @@ function layoutShelf() {
       const p = Math.max(0, Math.min(1, (nowMs - entry.start - delay) / cfg.dur));
       const ease = 1 - Math.pow(1 - p, 3), q = 1 - ease, a = entry.amp;
       if (entry.cat === "book") {
-        // books glide smoothly out from the bookcase and turn into YES24 3/4 view
+        // books glide smoothly out from the bookcase and turn into 3D spine-swipe
         ey = q * stageH * 0.042 * a;
         ez = -q * 72 * a;
-        ery = (off === 0 ? 22 : Math.sign(off) * 14) * q * a;
+        ery = (off === 0 ? 16 : Math.sign(off) * 14) * q * a;
         erz = (off === 0 ? -1.4 : Math.sign(off) * 2.2) * q * a;
         ex = -Math.sign(off) * q * 16 * a;
         esc = 1 - q * 0.04 * a; eop = 1 - q * 0.85;
@@ -1381,10 +1393,10 @@ function layoutShelf() {
     const ty = currentCat === "fashion" ? "0%" : "-100%"; // garments hang from the rail
     // Fashion uses true WebGL 3D rotation inside each canvas, so keep CSS plane flat in Y
     const cssRotY = currentCat === "fashion" ? 0 : rotY + (currentCat === "book" ? ery : 0);
-    const cssRotX = erx + (currentCat === "book" ? -2.8 * (0.4 + 0.6 * centerF) : 0);
+    const cssRotX = erx;
     const cssRotZ = currentCat === "fashion" ? 0 : lean + erz;
     els[i].style.transform =
-      `translate(-50%,${ty}) translateX(${(x + ex).toFixed(2)}px) translateY(${(-lift + ey).toFixed(2)}px) translateZ(${(-abs * 46 + centerF * 30 + ez).toFixed(1)}px) rotateY(${cssRotY.toFixed(2)}deg) rotateX(${cssRotX.toFixed(2)}deg) rotateZ(${cssRotZ.toFixed(3)}deg) scale(${(scale * esc).toFixed(4)})`;
+      `translate(-50%,${ty}) translateX(${(x + ex).toFixed(2)}px) translateY(${(-lift + ey).toFixed(2)}px) translateZ(${(-abs * 46 + centerF * 30 + setZ + ez).toFixed(1)}px) rotateY(${cssRotY.toFixed(2)}deg) rotateX(${cssRotX.toFixed(2)}deg) rotateZ(${cssRotZ.toFixed(3)}deg) scale(${(scale * esc).toFixed(4)})`;
     els[i].style.setProperty("--shade", shade.toFixed(3));
     // per-object life: LP slides out + spins at center, book opens a
     // whisper showing its page block, furniture turntable-sways,
