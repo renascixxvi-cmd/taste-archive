@@ -3448,3 +3448,8 @@ body:not(.portrait).list-mode .ph-grid{grid-template-columns:repeat(6,minmax(0,1
 /* Portrait is list only: room never shows outside the stacking morph */
 body.portrait:not(.morph-to-portrait) #darkGallery{display:none !important}
 body.portrait #portraitHome{background:#0a0a0b}
+@media (orientation: portrait){
+  #darkGallery{display:none !important}
+  #portraitHome{display:flex !important;flex-direction:column;position:absolute;inset:0;z-index:12;background:#0a0a0b;color:#f3f3f1;overflow:hidden}
+  #modeBtn{display:none !important}
+}
