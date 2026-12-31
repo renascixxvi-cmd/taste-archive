@@ -3445,3 +3445,6 @@ body:not(.portrait).list-mode .ph-grid{grid-template-columns:repeat(6,minmax(0,1
 /* Film: focus pull overshoot then settle, gate weave micro-shift */
 #room[data-cat="film"].zooming .tm-film-frame-img{animation:tmGateWeave 1.46s linear both}
 @keyframes tmGateWeave{0%,54%{transform:translate(0,0)}62%{transform:translate(.6px,-.4px)}70%{transform:translate(-.5px,.3px)}78%{transform:translate(.3px,-.2px)}88%,100%{transform:translate(0,0)}}
+/* Portrait is list only: room never shows outside the stacking morph */
+body.portrait:not(.morph-to-portrait) #darkGallery{display:none !important}
+body.portrait #portraitHome{background:#0a0a0b}
