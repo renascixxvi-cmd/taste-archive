@@ -121,6 +121,14 @@
       btn.hidden = true;
       shelf.appendChild(btn);
       btn.addEventListener("click", () => launchTonightSet());
+      const yt = document.createElement("a");
+      yt.id = "ytMusicSetBtn";
+      yt.className = "tonight-launch-btn yt-music-btn";
+      yt.hidden = true;
+      yt.target = "_blank";
+      yt.rel = "noopener";
+      yt.textContent = "YOUTUBE MUSIC 재생목록 ▶";
+      shelf.appendChild(yt);
     }
 
     const detail = $("#detail");
@@ -174,6 +182,12 @@
     }
 
     const setItems = resolveSetItems(cat);
+    const ytBtn = $("#ytMusicSetBtn");
+    if (ytBtn) {
+      const url = cat === "music" ? ytMusicPlaylistUrl(setItems) : "";
+      ytBtn.hidden = !url;
+      if (url) ytBtn.href = url;
+    }
     if (launch) {
       if (setItems.length > 0) {
         launch.hidden = false;
@@ -215,6 +229,20 @@
     });
   }
 
+  function videoIdOf(it) {
+    const md = (it && it.metadata) || {};
+    const raw = String(md.youtube_music_url || it.url || it.sourceUrl || "");
+    const m = raw.match(/(?:[?&]v=|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+    if (m) return m[1];
+    if (/^[A-Za-z0-9_-]{11}$/.test(String(it.externalId || ""))) return String(it.externalId);
+    return "";
+  }
+  function ytMusicPlaylistUrl(items) {
+    const ids = items.map(videoIdOf).filter(Boolean);
+    if (!ids.length) return "";
+    if (ids.length === 1) return `https://music.youtube.com/watch?v=${ids[0]}`;
+    return `https://music.youtube.com/watch_videos?video_ids=${ids.join(",")}`;
+  }
   function launchTonightSet() {
     const cat = curCat();
     const setItems = resolveSetItems(cat);

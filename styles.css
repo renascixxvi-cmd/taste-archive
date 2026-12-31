@@ -3485,3 +3485,5 @@ body.portrait #portraitHome{background:#0a0a0b}
 }
 #room[data-cat="film"].zooming .tm-film-grain{animation:tmGrainSoft 1.46s ease-out both}
 @keyframes tmGrainSoft{0%,40%{opacity:0}62%{opacity:.16}84%{opacity:.1}100%{opacity:0}}
+
+.yt-music-btn{bottom:calc(76px + env(safe-area-inset-bottom,0px)) !important;text-decoration:none}
