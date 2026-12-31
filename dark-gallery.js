@@ -349,6 +349,12 @@
         if (e.pointerType === "touch") return;
         setFocus(null);
       });
+      // touch: the light gathers on the object under the finger (rest of the room dims) before it opens
+      zone.addEventListener("pointerdown", (e) => {
+        if (e.pointerType !== "touch") return;
+        setFocus(zone);
+      });
+      zone.addEventListener("pointercancel", () => setFocus(null));
       zone.addEventListener("focus", () => setFocus(zone));
       zone.addEventListener("blur", () => {
         if (state.activeCat === zone.dataset.cat) setFocus(null);

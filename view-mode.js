@@ -95,7 +95,12 @@
         { transformOrigin: "0 0", transform: `translate(${left * 0.22}px, ${ty0 * 0.18}px) scale(${s0 + (1 - s0) * 0.84})`, filter: "brightness(.94) blur(.6px)", offset: 0.78, easing: "cubic-bezier(.2,.6,.3,1)" },
         { transformOrigin: "0 0", transform: "translate(0px, 0px) scale(1)", filter: "brightness(1) blur(0px)", offset: 1 }
       ], { duration: 1350, fill: "none" });
-      const end = () => { anim = null; body.classList.remove("walking-in"); if (done) done(); };
+      const end = () => {
+        anim = null; body.classList.remove("walking-in");
+        // once standing in the room, the objects light up one by one so the finger knows what to touch
+        if (window.TasteDarkGallery && window.TasteDarkGallery.playIntro) window.TasteDarkGallery.playIntro();
+        if (done) done();
+      };
       anim.onfinish = end;
       anim.oncancel = () => body.classList.remove("walking-in");
     });
