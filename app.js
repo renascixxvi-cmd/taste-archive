@@ -2265,7 +2265,7 @@ function onFullscreenStateChange() {
 }
 function onFirstGestureForFullscreen(e) {
   if (fsAttempted || isFullscreenDisplayMode()) return;
-  if (e && e.target && e.target.closest && e.target.closest("input,textarea,select")) return;
+  if (e && e.target && e.target.closest && e.target.closest("input,textarea,select,#roomChrome")) return;
   ensureFullscreen();
 }
 document.addEventListener("click", onFirstGestureForFullscreen, { capture: true, passive: true });
