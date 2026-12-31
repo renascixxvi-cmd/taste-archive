@@ -377,7 +377,7 @@ const ENTRY = {
   // dur/stagger in ms; roomMs = full object transition breath before room is put away (taste-v4: 1.15–1.2s)
   // — mirrored by the .tm-* CSS keyframe durations in styles.css (book 1.18s · film 1.2s · music 1.15s ·
   //   fashion 1.18s [veils .68s + hangers .78s] · furniture 1.15s)
-  book:      { dur: 920, stagger: 50, roomMs: 1350 },
+  book:      { dur: 920, stagger: 50, roomMs: 1050 },
   music:     { dur: 800, stagger: 54, roomMs: 1150 },
   film:      { dur: 960, stagger: 44, roomMs: 1460 },
   fashion:   { dur: 920, stagger: 60, roomMs: 1300 },
