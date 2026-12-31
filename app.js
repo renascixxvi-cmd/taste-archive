@@ -875,18 +875,40 @@ function renderBookYearShelf(books) {
       ? `총 ${books.length}권${totalPages ? ` · ${totalPages.toLocaleString()}p` : ""}`
       : "";
   }
+  const head = document.querySelector(".ys-head");
+  if (head && !document.querySelector("#ysGroupToggle")) {
+    const tg = document.createElement("div");
+    tg.id = "ysGroupToggle";
+    tg.innerHTML = `<button type="button" data-g="year">연도별</button><button type="button" data-g="status">상태별</button><button type="button" data-g="cover">표지</button>`;
+    head.appendChild(tg);
+    tg.addEventListener("click", (e) => {
+      const g = e.target.dataset && e.target.dataset.g;
+      if (!g) return;
+      if (g === "cover") { document.body.classList.toggle("ys-cover-mode"); return; }
+      window.__ysGroup = g;
+      renderBookYearShelf(shelfItems.filter((i) => i.category === "book"));
+    });
+  }
   if (!books.length) {
     groupsEl.innerHTML = `<div class="ys-empty">아직 꽂힌 책이 없습니다.<br>인박스에서 도서를 확정하면 연도별로 여기에 쌓입니다.</div>`;
     return;
   }
 
+  const groupMode = window.__ysGroup === "status" ? "status" : "year";
+  const statusLabel = (b) => {
+    const s = String((b.metadata && b.metadata.read_status) || b.status || "").toLowerCase();
+    if (/reading|읽는|진행/.test(s)) return "읽는 중";
+    if (/read|done|finished|완독|experienced/.test(s)) return "완독";
+    return "읽을 책";
+  };
   const byYear = new Map();
   books.forEach((b, idx) => {
-    const yr = getBookShelfYear(b);
+    const yr = groupMode === "status" ? statusLabel(b) : getBookShelfYear(b);
     if (!byYear.has(yr)) byYear.set(yr, []);
     byYear.get(yr).push({ item: b, idx });
   });
   const sortedYears = Array.from(byYear.keys()).sort((a, b) => {
+    if (groupMode === "status") return ["읽는 중","읽을 책","완독"].indexOf(a) - ["읽는 중","읽을 책","완독"].indexOf(b);
     if (a === "기타") return 1;
     if (b === "기타") return -1;
     return Number(b) - Number(a);
