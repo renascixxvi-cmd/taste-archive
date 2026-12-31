@@ -330,8 +330,17 @@
 
     // Subtle mobile landscape gyroscope parallax (neutral around comfortable holding angle)
     window.addEventListener("deviceorientation", (e) => {
-      if (document.body.classList.contains("portrait")) return;
+      if (roomOff()) return;
       if (typeof e.beta !== "number" || typeof e.gamma !== "number") return;
+      if (document.body.classList.contains("portrait")) {
+        // portrait room: tilting the phone is like turning your head a little in the room
+        // (neutral = the usual ~50° reading angle; small range so the room never swims)
+        const gx = Math.max(-1, Math.min(1, e.gamma / 24));
+        const gy = Math.max(-1, Math.min(1, (e.beta - 50) / 26));
+        par.tx = gx * 0.7;
+        par.ty = gy * 0.5;
+        return;
+      }
       const gx = Math.max(-1, Math.min(1, e.beta / 28));
       const gy = Math.max(-1, Math.min(1, ((Math.abs(e.gamma) - 45) / 30)));
       par.tx = gx * 0.75;
