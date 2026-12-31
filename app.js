@@ -1177,11 +1177,17 @@ function shelfSpacing() {
   // book & film (2:3 aspect, height = 0.56 * stageH -> width = 0.373 * stageH)
   return Math.min(stageH * 0.265, stageW * 0.20);
 }
+/* One source of truth for portrait: the same media query the stylesheet uses, so the JS class and
+   the CSS can never disagree (mismatched sources showed the list in room mode on Android fullscreen). */
+const PORTRAIT_MQ = window.matchMedia ? window.matchMedia("(orientation: portrait)") : null;
+function screenPortrait() {
+  return PORTRAIT_MQ ? PORTRAIT_MQ.matches : window.innerHeight > window.innerWidth;
+}
 function syncStageSize() {
   const st = $("#stage");
   const w = st.clientWidth || window.innerWidth;
   const h = st.clientHeight || window.innerHeight;
-  const portrait = h > w;
+  const portrait = screenPortrait();
   document.documentElement.style.setProperty("--stage-h", h + "px");
   document.documentElement.style.setProperty("--stage-w", w + "px");
   // fashion unit: scale garments cleanly in both landscape and portrait
@@ -2211,7 +2217,7 @@ let _orientMorphTimer = null;
    When forced differs from the physical orientation, the stage is CSS-rotated so the
    stacking morph and layout run exactly as in the physical orientation. */
 let _manualPortrait = null; // manual rotation removed 2026-12-31: portrait = list only
-function physicalPortrait() { return window.innerHeight > window.innerWidth; }
+function physicalPortrait() { return screenPortrait(); }
 function effectivePortrait() { return _manualPortrait === null ? physicalPortrait() : _manualPortrait; }
 function checkOrientation() {
   const portrait = effectivePortrait();
@@ -2255,6 +2261,11 @@ function checkOrientation() {
 window.addEventListener("resize", () => { checkOrientation(); syncStageSize(); syncRoomLayout(); if (!shelfEl.hidden) layoutShelf(); });
 window.addEventListener("orientationchange", () => { checkOrientation(); syncStageSize(); syncRoomLayout(); if (!shelfEl.hidden) layoutShelf(); });
 if (window.visualViewport) window.visualViewport.addEventListener("resize", () => { checkOrientation(); syncStageSize(); syncRoomLayout(); });
+if (PORTRAIT_MQ) {
+  const onMq = () => { checkOrientation(); syncStageSize(); syncRoomLayout(); if (!shelfEl.hidden) layoutShelf(); };
+  if (PORTRAIT_MQ.addEventListener) PORTRAIT_MQ.addEventListener("change", onMq);
+  else if (PORTRAIT_MQ.addListener) PORTRAIT_MQ.addListener(onMq);
+}
 
 /* ---------------- fullscreen handling ----------------
    Installed PWA already runs in native fullscreen/standalone via manifest.webmanifest,
