@@ -3758,3 +3758,8 @@ html body.view-shelf #portraitHome{display:flex !important;flex-direction:column
 @media (orientation: portrait){
   .item.book{--thick:calc(var(--stage-h)*.05*var(--tvar,1))}
 }
+/* landscape books: tall volumes (hvar up to 1.18) used to reach under the top bar and lose their top.
+   Slightly smaller base, plus a hard cap that keeps every top edge below the bar. */
+@media (orientation: landscape){
+  .item.book{height:min(calc(var(--stage-h) * .50 * var(--hvar,1)), calc(var(--stage-h) * .79 - 76px - var(--pad-t)))}
+}
