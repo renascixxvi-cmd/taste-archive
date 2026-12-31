@@ -3616,3 +3616,95 @@ body.ys-cover-mode .ys-spine-img,body.ys-cover-mode .ys-spine-title{opacity:0}
 .ys-spine{width:auto;background:transparent;box-shadow:none}
 .ys-spine-img{width:auto;height:100%;object-fit:contain}
 .ys-spine.no-spine{width:calc(var(--sh,188px)*var(--hk)*.16)}
+
+/* ============================================================
+   17) ROOM / SHELF VIEW MODES (view-mode.js · 2027-01-01)
+   Both modes work in portrait and landscape. Portrait room pans the 16:9 room sideways.
+   ============================================================ */
+.dg-pan{position:absolute;inset:0;overflow:hidden}
+/* portrait room mode: show the nocturnal room, hide the list (beats the portrait list-only rules) */
+html body.portrait.room-portrait #darkGallery{display:block !important;position:absolute;inset:0;z-index:12;
+  background:#050506;color:#f3f3f1;overflow:hidden}
+html body.portrait.room-portrait #portraitHome{display:none !important}
+html body.portrait.room-portrait #darkGallery .dg-pan{overflow-x:auto;overflow-y:hidden;
+  -webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;touch-action:pan-x;
+  scrollbar-width:none;-ms-overflow-style:none}
+html body.portrait.room-portrait #darkGallery .dg-pan::-webkit-scrollbar{display:none;width:0;height:0}
+html body.portrait.room-portrait #darkGallery .dg-scene{width:calc(var(--stage-h,100dvh) * 16 / 9);min-width:100%}
+html body.portrait.room-portrait #darkGallery .dg-brand{z-index:20}
+body.walking-in #darkGallery .dg-pan{overflow:hidden}
+body.walking-in #darkGallery .dg-scene{will-change:transform,filter}
+/* landscape shelf mode stays the existing list-mode; portrait shelf is the default portrait list */
+
+/* floating mode button: small, no label, bottom-right where the thumb rests */
+#viewModeBtn{position:absolute;z-index:64;
+  right:calc(14px + var(--pad-r));bottom:calc(16px + var(--pad-b));
+  width:48px;height:48px;padding:0;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  color:rgba(246,240,228,.92);background:rgba(16,13,10,.52);
+  border:1px solid rgba(255,244,224,.18);
+  -webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);
+  box-shadow:0 6px 22px rgba(0,0,0,.34);
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation;cursor:pointer;
+  transition:opacity .45s var(--ease),transform .3s var(--ease),background .25s var(--ease)}
+#viewModeBtn:active{transform:scale(.92);background:rgba(36,29,22,.66)}
+#viewModeBtn:focus-visible{outline:2px solid rgba(246,223,174,.85);outline-offset:3px}
+#viewModeBtn .vm-ico{display:none}
+#viewModeBtn[data-mode="room"] .vm-ico-shelf{display:block}   /* in the room: icon = go to list */
+#viewModeBtn[data-mode="shelf"] .vm-ico-room{display:block}   /* in the list: icon = go to room */
+body.in-element #viewModeBtn,
+body.morph-to-portrait #viewModeBtn,
+body.morph-to-landscape #viewModeBtn,
+body.walking-in #viewModeBtn{opacity:0;pointer-events:none}
+#modeBtn{display:none !important}
+/* keep the last row of the list clear of the button */
+#portraitHome .ph-body{padding-bottom:calc(84px + var(--pad-b)) !important}
+
+/* inside a category: room buttons step away, the back button waits for a touch */
+body.in-element #roomChrome{opacity:0 !important;pointer-events:none !important;transition:opacity .25s var(--ease)}
+#backToRoom,#backToShelf{min-height:40px;padding-left:14px;padding-right:16px;
+  transition:opacity .38s var(--ease),transform .38s var(--ease),background .25s var(--ease),border-color .25s var(--ease)}
+body.in-element:not(.back-awake) #backToRoom,
+body.in-element:not(.back-awake) #backToShelf{opacity:0;transform:translateY(-6px);pointer-events:none}
+
+/* ---- film FILTER: 상태 first, extras folded, quieter chips (2027-01-01) ---- */
+#filmToolbar .ft-chip{border-color:transparent;background:transparent;color:rgba(236,231,221,.72);padding:6px 12px;min-height:34px}
+#filmToolbar .ft-chip:hover{border-color:transparent;background:rgba(255,250,242,.06)}
+#filmToolbar .ft-chip.active{background:rgba(246,223,174,.16);border-color:rgba(246,223,174,.5);color:#f8eed8}
+#filmToolbar .ft-chip .ft-n{opacity:.55;font-size:10px}
+#filmToolbar .ft-status .ft-chip{font-size:13px;padding:7px 14px;min-height:38px}
+#filmToolbar .ft-row .ft-chip{background:transparent;padding:5px 10px;min-height:32px;font-size:11.5px}
+#filmToolbar .ft-sec-label{display:none}
+#filmToolbar .ft-more{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;padding:6px 2px;
+  font-size:12px;letter-spacing:.04em;color:rgba(236,231,221,.78);background:none;border:0;
+  border-top:1px solid rgba(236,231,221,.08);cursor:pointer;text-align:left}
+#filmToolbar .ft-more[hidden]{display:none}
+#filmToolbar .ft-more-sub{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:11px}
+#filmToolbar .ft-more-ico{transition:transform .3s var(--ease);opacity:.7}
+#filmToolbar.facets-open .ft-more-ico{transform:rotate(180deg)}
+#filmToolbar .ft-facets{display:none}
+#filmToolbar.facets-open .ft-facets{display:flex;animation:ftFold .28s var(--ease) both}
+@keyframes ftFold{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+#filmToolbar .ft-label{color:rgba(236,231,221,.42)}
+
+/* ---- + SET removed from every shelf ---- */
+#tonightBar,#toggleSetBtn,#tonightLaunchBtn,#ytMusicSetBtn,#tonightQueue{display:none !important}
+
+/* ---- fewer words on screen: icon-only back buttons, no swipe hint text ---- */
+#backToRoom,#backToShelf{font-size:0;letter-spacing:0;width:44px;min-width:44px;height:44px;min-height:44px;padding:0;
+  border-radius:50%;background:rgba(10,9,8,.42);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+#backToRoom::before,#backToShelf::before{content:"";width:18px;height:18px;
+  background:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12.5 4.5L7 10l5.5 5.5'/%3E%3C/svg%3E") center/contain no-repeat;
+          mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12.5 4.5L7 10l5.5 5.5'/%3E%3C/svg%3E") center/contain no-repeat}
+#shelfHint{display:none !important}
+#filmFilterBtn span:not(.ff-badge){display:none}
+
+/* ---- room look: deeper light falloff, soft film grain, warmer highlights (static = light on phones) ---- */
+#darkGallery .dg-room-img{filter:contrast(1.07) saturate(1.06) brightness(1.03)}
+#darkGallery .dg-vignette{background:
+  radial-gradient(ellipse 88% 80% at 50% 54%,transparent 52%,rgba(3,3,4,.42) 100%),
+  linear-gradient(180deg,rgba(3,3,4,.30) 0%,transparent 16%,transparent 80%,rgba(3,3,4,.36) 100%)}
+#darkGallery .dg-scene::after{content:"";position:absolute;inset:0;z-index:8;pointer-events:none;opacity:.07;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size:160px 160px}

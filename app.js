@@ -172,6 +172,7 @@ window.__tasteRandomPick = function () {
 
 window.__tasteOpenFromPortrait = function (cat, item) {
   if (!cat || navigating) return;
+  if (window.TasteViewMode) window.TasteViewMode.enterElement();
   navToken++;
   currentCat = cat;
   roomEl.hidden = true;
@@ -442,6 +443,7 @@ function hydrateThematicProp(cat) {
 }
 
 function openCategory(cat, objEl) {
+  if (window.TasteViewMode) window.TasteViewMode.enterElement();
   if (navigating) return;
   navigating = true;
   if (window.TasteV9 && typeof window.TasteV9.cancelRoomIntro === "function") window.TasteV9.cancelRoomIntro();
@@ -599,6 +601,10 @@ function backToRoom() {
   }, REDUCED ? 60 : 1050);
   startRoomAtmosphere();
   shelfEl.classList.remove("shelf-in", "entering", "receded");
+  setTimeout(() => {
+    if (token !== navToken) return;
+    if (window.TasteViewMode) window.TasteViewMode.leaveElement(); // room buttons return once the shelf bar is gone
+  }, REDUCED ? 30 : 560);
   setTimeout(() => {
     if (token !== navToken) return;
     shelfEl.hidden = true;
@@ -2215,6 +2221,7 @@ function checkOrientation() {
   _lastPortrait = portrait;
   document.body.classList.toggle("portrait", portrait);
   document.body.classList.remove("guide-on");
+  if (window.TasteViewMode) window.TasteViewMode.apply();
   document.body.classList.toggle("rotated", portrait !== physical && physical);
   document.body.classList.toggle("rotated-ccw", portrait !== physical && !physical);
   if (changed && !roomEl.hidden && window.TasteStackMorph && typeof window.TasteStackMorph.onOrientationChange === "function") {
@@ -2232,7 +2239,12 @@ function checkOrientation() {
       const nowPortrait = effectivePortrait();
       if (nowPortrait === portrait && !roomEl.hidden) {
         syncStageSize(); syncRoomLayout();
-        window.TasteStackMorph.onOrientationChange(prev, nowPortrait);
+        // a chosen room / shelf mode keeps its own look in both orientations (room: walk-in);
+        // no choice yet = original automatic room ↔ list stacking morph
+        const vm = window.TasteViewMode;
+        if (!(vm && vm.onOrientationChange(prev, nowPortrait))) {
+          window.TasteStackMorph.onOrientationChange(prev, nowPortrait);
+        }
       }
     };
     _orientMorphTimer = setTimeout(settle, 90);
@@ -2860,15 +2872,10 @@ loadData();
 
 /* Room / list modes in landscape (portrait is always list) */
 const modeBtn = $("#modeBtn");
+/* replaced by the floating room / shelf button (view-mode.js), which works in both orientations */
 function syncModeBtn() {
   if (!modeBtn) return;
-  modeBtn.hidden = effectivePortrait();
-  modeBtn.classList.toggle("fs-on", document.body.classList.contains("list-mode"));
+  modeBtn.hidden = true;
 }
-if (modeBtn) modeBtn.addEventListener("click", () => {
-  document.body.classList.toggle("list-mode");
-  checkOrientation(); syncStageSize(); syncRoomLayout();
-  syncModeBtn();
-});
 window.addEventListener("resize", syncModeBtn, { passive: true });
 syncModeBtn();

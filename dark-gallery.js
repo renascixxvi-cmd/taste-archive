@@ -25,6 +25,13 @@
     introPlayed: false
   };
 
+  /* room hidden = portrait shelf (list) or landscape list mode; portrait room mode keeps it alive */
+  function roomOff() {
+    const b = document.body.classList;
+    if (b.contains("list-mode")) return true;
+    return b.contains("portrait") && !b.contains("room-portrait");
+  }
+
   let rootEl = null;
   let sceneEl = null;
   let stage3dEl = null;
@@ -52,7 +59,7 @@
   }
 
   function playIntro() {
-    if (!zones.length || document.body.classList.contains("portrait") || REDUCED) return;
+    if (!zones.length || roomOff() || REDUCED) return;
     clearIntro();
     zones.forEach((z, i) => {
       introTimers.push(setTimeout(() => {
@@ -138,8 +145,9 @@
   function resizeDust() {
     if (!dustCanvas || !rootEl) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    const w = Math.max(1, Math.round(rootEl.clientWidth * dpr));
-    const h = Math.max(1, Math.round(rootEl.clientHeight * dpr));
+    const box = sceneEl || rootEl;
+    const w = Math.max(1, Math.round(box.clientWidth * dpr));
+    const h = Math.max(1, Math.round(box.clientHeight * dpr));
     if (dustCanvas.width !== w || dustCanvas.height !== h) {
       dustCanvas.width = w;
       dustCanvas.height = h;
@@ -156,7 +164,7 @@
     function tick(now) {
       par.raf = requestAnimationFrame(tick);
       const room = document.getElementById("room");
-      if (!rootEl || (room && room.hidden) || document.body.classList.contains("portrait")) return;
+      if (!rootEl || (room && room.hidden) || roomOff()) return;
 
       const dt = Math.min(48, now - lastT);
       lastT = now;
@@ -222,6 +230,7 @@
 
     root.innerHTML = `
       <div class="dg-brand" aria-hidden="true">Taste</div>
+      <div class="dg-pan" id="dgPan">
       <div class="dg-scene" id="dgScene">
         <div class="dg-stage3d" id="dgStage3d">
           <img class="dg-room-img" src="assets/room/nocturnal-room.webp" alt="야간 취향의 방" decoding="async" draggable="false">
@@ -291,6 +300,7 @@
           </svg>
         </div>
         <div class="dg-vignette" aria-hidden="true"></div>
+      </div>
       </div>
       <div class="dg-caption" id="dgCaption" aria-live="polite"></div>`;
 
@@ -401,5 +411,5 @@
     }
   }
 
-  window.TasteDarkGallery = { render, playIntro, carryItem, clearFocus: () => setFocus(null) };
+  window.TasteDarkGallery = { render, playIntro, carryItem, resizeDust, clearFocus: () => setFocus(null) };
 })();

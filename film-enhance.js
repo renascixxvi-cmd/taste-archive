@@ -253,6 +253,10 @@
         <span class="ft-sec-label">상태</span>
         <div class="ft-status" id="ftStatus" role="group" aria-label="상태 필터"></div>
       </div>
+      <button type="button" class="ft-more" id="ftMore" aria-expanded="false" aria-controls="ftFacets">
+        <span class="ft-more-label">더보기</span><span class="ft-more-sub" id="ftMoreSub"></span>
+        <svg class="ft-more-ico" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 8l4.5 4.5L14.5 8"/></svg>
+      </button>
       <div class="ft-facets" id="ftFacets"></div>
       <div class="ft-foot">
         <label class="ft-sort-wrap"><span>정렬</span>
@@ -285,6 +289,15 @@
 
     toolbarEl.addEventListener("click", (e) => {
       if (e.target.closest("#ftClose")) { setPanelOpen(false, { focusBtn: true }); return; }
+      if (e.target.closest("#ftMore")) {
+        // 장르·국가·시대·영감 태그 are extras: folded away until asked for
+        const open = !toolbarEl.classList.contains("facets-open");
+        toolbarEl.classList.toggle("facets-open", open);
+        toolbarEl.querySelector("#ftMore").setAttribute("aria-expanded", open ? "true" : "false");
+        toolbarEl.querySelector(".ft-more-label").textContent = open ? "접기" : "더보기";
+        hapticTick(4);
+        return;
+      }
       const chip = e.target.closest(".ft-chip[data-facet]");
       if (chip) {
         const f = chip.dataset.facet;
@@ -345,7 +358,8 @@
     const countryEntries = sortedFacet(countBy(films, (it) => countriesOf(it)), "count");
     const decadeEntries = sortedFacet(countBy(films, (it) => { const d = decadeOf(it); return d ? [d] : []; }), "decade");
     const craftEntries = CRAFT_TAGS
-      .map((t) => [t, films.filter((it) => activeCraft(it).includes(t)).length]);
+      .map((t) => [t, films.filter((it) => activeCraft(it).includes(t)).length])
+      .filter(([t, n]) => n > 0 || state.craft === t); // hide empty tags
     const facets = [
       ["genre", "장르", genreEntries],
       ["country", "국가", countryEntries],
@@ -364,6 +378,17 @@
             </div>
           </div>`).join("");
     }
+    // folded extras: open by themselves when one of them is in use, and name what is picked
+    const extraOn = ["genre", "country", "decade", "craft"].filter((k) => state[k]);
+    if (extraOn.length && !toolbarEl.classList.contains("facets-open")) {
+      toolbarEl.classList.add("facets-open");
+      const mb = toolbarEl.querySelector("#ftMore");
+      if (mb) { mb.setAttribute("aria-expanded", "true"); mb.querySelector(".ft-more-label").textContent = "접기"; }
+    }
+    const moreSub = toolbarEl.querySelector("#ftMoreSub");
+    if (moreSub) moreSub.textContent = extraOn.length ? extraOn.map((k) => (k === "craft" ? "#" : "") + state[k]).join(" · ") : "장르 · 국가 · 시대";
+    const moreBtn = toolbarEl.querySelector("#ftMore");
+    if (moreBtn) moreBtn.hidden = !facets.some(([, , entries]) => entries.length > 0);
     const sumEl = toolbarEl.querySelector("#ftSummary");
     if (sumEl) {
       sumEl.textContent = films.length
