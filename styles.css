@@ -3453,3 +3453,19 @@ body.portrait #portraitHome{background:#0a0a0b}
   #portraitHome{display:flex !important;flex-direction:column;position:absolute;inset:0;z-index:12;background:#0a0a0b;color:#f3f3f1;overflow:hidden}
   #modeBtn{display:none !important}
 }
+/* Fashion entry v2: quiet closet approach — no parting slide, no scale pop.
+   Side garments only dim into darkness; hero garment settles with damped sway. */
+#room[data-cat="fashion"].zooming .tm-garment.g-left{animation:tmGarmentDimL 1.5s ease-out both}
+#room[data-cat="fashion"].zooming .tm-garment.g-right{animation:tmGarmentDimR 1.5s ease-out both}
+@keyframes tmGarmentDimL{0%{opacity:0;transform:rotate(-.8deg)}22%{opacity:.55;transform:rotate(.5deg)}55%{opacity:.34;transform:translateX(-3%) rotate(-.25deg)}100%{opacity:0;transform:translateX(-5%) rotate(0deg)}}
+@keyframes tmGarmentDimR{0%{opacity:0;transform:rotate(.7deg)}22%{opacity:.5;transform:rotate(-.45deg)}55%{opacity:.3;transform:translateX(3%) rotate(.2deg)}100%{opacity:0;transform:translateX(5%) rotate(0deg)}}
+#room[data-cat="fashion"].zooming .tm-garment.g-center{animation:tmGarmentSettle 1.5s cubic-bezier(.22,1,.36,1) both}
+@keyframes tmGarmentSettle{
+  0%{opacity:0;transform:translate3d(0,10px,-30px) scale(.92) rotate(.9deg)}
+  26%{opacity:1;transform:translate3d(0,2px,0) scale(.97) rotate(-.55deg)}
+  52%{opacity:1;transform:translate3d(0,5px,26px) scale(1.0) rotate(.3deg)}
+  78%{opacity:1;transform:translate3d(0,7px,44px) scale(1.03) rotate(-.12deg)}
+  100%{opacity:0;transform:translate3d(0,9px,58px) scale(1.06) rotate(0deg)}
+}
+#room[data-cat="fashion"].zooming .tm-garment-sheen{animation:tmGarmentSheenSoft 1.5s ease-out both}
+@keyframes tmGarmentSheenSoft{0%,40%{opacity:0}68%{opacity:.35}100%{opacity:0}}
