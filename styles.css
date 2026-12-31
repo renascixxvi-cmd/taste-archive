@@ -1,3 +1,5 @@
+
+/* ===== merged from styles.css (2026-12-31, order preserved) ===== */
 :root{
   --ink:#f3f3f1; --muted:#8e8e93; --line:rgba(255,255,255,.13);
   /* Taste typography — Inter (clean modern English grotesque) + Pretendard (Korean UI) */
@@ -1549,3 +1551,1858 @@ body.rotated .inbox-list-head{padding-top:4px}
   #roomSunbeam .sun-shaft{opacity:.36;transform:rotate(var(--sr,153deg))}
   #roomSunbeam .sun-eye{opacity:.72}
 }
+
+/* ===== merged from film-enhance.css (2026-12-31, order preserved) ===== */
+/* ============================================================
+   취향 아카이브 — 영화(film) 전용 UI 개선 (film-enhance.js 동반)
+   모든 규칙은 #shelf[data-cat="film"] · #detail[data-cat="film"] ·
+   .film-* 접두사에만 적용되어 도서·음악·패션·가구 방에는 닿지 않는다.
+   ============================================================ */
+
+/* ---------- film shelf: 분류 toggle button + floating filter panel ---------- */
+.film-filter-btn{display:none;align-items:center;gap:6px;height:34px;padding:0 13px;flex:0 0 auto;
+  border-radius:999px;font-size:12px;letter-spacing:.06em;color:#e9e2d4;
+  border:1px solid var(--line);background:rgba(12,10,9,.42);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  transition:background .22s var(--ease),border-color .22s var(--ease),color .22s var(--ease),box-shadow .22s var(--ease);cursor:pointer}
+#shelf[data-cat="film"] .film-filter-btn{display:inline-flex}
+.film-filter-btn .ff-ico{display:block;width:13px;height:13px;opacity:.78;pointer-events:none}
+.film-filter-btn:hover{border-color:rgba(236,231,221,.36);background:rgba(28,24,19,.62);color:#fff8ea}
+.film-filter-btn:focus-visible{outline:2px solid rgba(246,223,174,.85);outline-offset:2px}
+.film-filter-btn[aria-expanded="true"]{background:rgba(34,28,21,.80);border-color:rgba(246,223,174,.48);color:#fbf3e2}
+.film-filter-btn.has-active{border-color:rgba(246,223,174,.64);color:#f8eed8;
+  box-shadow:0 0 0 1px rgba(246,223,174,.12),0 0 18px rgba(246,223,174,.10)}
+.film-filter-btn>span:not(.ff-badge){font-family:var(--font-serif);font-size:12.5px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;line-height:1}
+.film-filter-btn .ff-badge{font-size:11px;letter-spacing:.02em;color:#f3e2bb;font-variant-numeric:tabular-nums}
+.film-filter-btn .ff-badge[hidden]{display:none}
+
+#filmFilterScrim{position:absolute;inset:0;z-index:26;display:none;
+  background:radial-gradient(120% 110% at 50% 0%,rgba(6,5,4,.32) 0%,rgba(4,4,4,.62) 100%)}
+#shelf.filters-open #filmFilterScrim{display:block;animation:ffScrimIn .26s var(--ease) both}
+@keyframes ffScrimIn{from{opacity:0}to{opacity:1}}
+
+#shelf{--ff-top:64px} /* panel clears the 58px desktop chrome */
+#filmToolbar{position:absolute;left:50%;top:calc(var(--ff-top) + var(--pad-t));transform:translateX(-50%);
+  width:min(680px,calc(100% - 24px));max-height:calc(100% - var(--ff-top) - var(--pad-t) - 14px - var(--pad-b));
+  z-index:29;display:none;flex-direction:column;gap:10px;overflow-y:auto;overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;touch-action:pan-y;padding:13px 16px 12px;pointer-events:auto;
+  border-radius:18px;border:1px solid rgba(236,231,221,.16);
+  background:rgba(13,11,9,.72);
+  -webkit-backdrop-filter:blur(16px) saturate(1.18);backdrop-filter:blur(16px) saturate(1.18);
+  box-shadow:0 26px 64px rgba(0,0,0,.58),inset 0 1px 0 rgba(255,246,230,.08);
+  scrollbar-width:thin;scrollbar-color:rgba(236,231,221,.24) transparent}
+#filmToolbar::-webkit-scrollbar{width:4px}
+#filmToolbar::-webkit-scrollbar-thumb{background:rgba(236,231,221,.22);border-radius:4px}
+#shelf[data-cat="film"].filters-open #filmToolbar{display:flex;animation:ffPanelIn .28s cubic-bezier(.22,1,.36,1) both}
+@keyframes ffPanelIn{from{opacity:0;transform:translate(-50%,-10px) scale(.985)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+
+#filmToolbar .ft-head{display:flex;align-items:center;gap:9px;min-width:0}
+#filmToolbar .ft-title{font-family:var(--font-serif);font-size:14px;font-weight:500;letter-spacing:.18em;text-transform:uppercase;white-space:nowrap;color:#efe7d7}
+#filmToolbar .ft-sum{font-size:11px;letter-spacing:.04em;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+#filmToolbar .ft-close{margin-left:auto;font-size:11.5px;letter-spacing:.04em;color:#f3e5c8;padding:5px 12px;border-radius:999px;
+  border:1px solid rgba(246,223,174,.42);background:rgba(246,223,174,.08);min-height:30px;white-space:nowrap;
+  transition:background .2s var(--ease)}
+#filmToolbar .ft-close:hover{background:rgba(246,223,174,.17)}
+#filmToolbar .ft-close:focus-visible{outline:2px solid rgba(246,223,174,.85);outline-offset:2px}
+#filmToolbar .ft-sec{display:flex;flex-direction:column;gap:5px;min-width:0}
+#filmToolbar .ft-sec-label{font-size:10px;letter-spacing:.12em;color:var(--muted)}
+#filmToolbar .ft-status{display:flex;gap:6px;flex-wrap:wrap;min-width:0}
+#filmToolbar .ft-chip{display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border-radius:999px;
+  font-size:11.5px;letter-spacing:.03em;color:#d6cfc2;border:1px solid rgba(236,231,221,.16);white-space:nowrap;
+  background:rgba(255,250,242,.045);
+  transition:background .2s var(--ease),border-color .2s var(--ease),color .2s var(--ease);cursor:pointer}
+#filmToolbar .ft-chip:hover{border-color:rgba(236,231,221,.36);color:var(--ink);background:rgba(255,250,242,.08)}
+#filmToolbar .ft-chip.active{background:rgba(246,223,174,.18);border-color:rgba(246,223,174,.64);color:#f8eed8}
+#filmToolbar .ft-chip:focus-visible{outline:2px solid rgba(246,223,174,.85);outline-offset:2px}
+#filmToolbar .ft-chip .ft-n{font-size:10px;color:var(--muted);letter-spacing:0}
+#filmToolbar .ft-chip.active .ft-n{color:#e9d9b6}
+#filmToolbar .ft-facets{display:flex;flex-direction:column;gap:7px;min-width:0}
+#filmToolbar .ft-row{display:flex;align-items:center;gap:9px;min-width:0}
+#filmToolbar .ft-label{flex:0 0 auto;width:54px;font-size:10px;letter-spacing:.1em;color:var(--muted);white-space:nowrap}
+#filmToolbar .ft-chips{display:flex;gap:5px;min-width:0;overflow-x:auto;scrollbar-width:none;padding:1px 0;
+  -webkit-overflow-scrolling:touch;flex:1 1 auto}
+#filmToolbar .ft-chips::-webkit-scrollbar{display:none}
+#filmToolbar .ft-row .ft-chip{padding:3px 9px;font-size:10.5px;background:rgba(255,250,242,.035)}
+#filmToolbar .ft-row .ft-chip.active{background:rgba(246,223,174,.18)}
+#filmToolbar .ft-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-top:2px;
+  border-top:1px solid rgba(236,231,221,.10);margin-top:1px}
+#filmToolbar .ft-sort-wrap{display:inline-flex;align-items:center;gap:7px;
+  font-size:10.5px;letter-spacing:.12em;color:var(--muted);white-space:nowrap}
+#filmToolbar #ftSort{font:inherit;font-size:11.5px;letter-spacing:.02em;color:var(--ink);
+  background:rgba(255,250,242,.06);border:1px solid rgba(236,231,221,.18);border-radius:999px;
+  padding:5px 11px;outline:none;cursor:pointer}
+#filmToolbar #ftSort:focus-visible{outline:2px solid rgba(246,223,174,.85);outline-offset:2px}
+#filmToolbar .ft-reset{margin-left:auto;font-size:11px;color:#ecdcb9;padding:5px 12px;border-radius:999px;
+  border:1px solid rgba(246,223,174,.42);background:rgba(246,223,174,.08);white-space:nowrap}
+#filmToolbar .ft-reset:hover{background:rgba(246,223,174,.16)}
+#filmToolbar .ft-reset[hidden]{display:none}
+#filmToolbar .ft-empty{font-size:11.5px;color:#dcccaa;letter-spacing:.02em}
+#filmToolbar .ft-empty[hidden]{display:none}
+#filmToolbar .ft-empty button{margin-left:4px;font-size:11.5px;color:#f3e5c8;
+  border-bottom:1px solid rgba(246,223,174,.5);padding-bottom:1px}
+
+/* ---------- film detail: prev/next arrows, counter, swap animation ---------- */
+.film-nav{position:absolute;top:50%;transform:translateY(-50%);z-index:36;width:46px;height:46px;
+  border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:27px;line-height:1;padding-bottom:4px;color:#efe6d3;
+  border:1px solid rgba(236,231,221,.2);background:rgba(12,10,9,.55);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  transition:background .25s var(--ease),border-color .25s var(--ease),color .25s var(--ease),opacity .25s var(--ease)}
+.film-nav-prev{left:14px}
+.film-nav-next{right:14px}
+.film-nav:hover:not(:disabled){background:rgba(32,27,22,.82);border-color:rgba(246,223,174,.58);color:#fff8e8}
+.film-nav:active:not(:disabled){background:rgba(52,44,35,.9)}
+.film-nav:disabled{opacity:.16;cursor:default}
+.film-nav:focus-visible{outline:2px solid rgba(246,223,174,.85);outline-offset:2px}
+.film-nav-count{position:absolute;left:50%;bottom:1.1%;transform:translateX(-50%);z-index:14;
+  font-size:10.5px;letter-spacing:.22em;color:rgba(236,231,221,.72);pointer-events:none;white-space:nowrap}
+
+/* film detail info column: top-aligned when rich content overflows, centered when short */
+#detail[data-cat="film"] #detailInfo{justify-content:flex-start;touch-action:pan-y}
+#detail[data-cat="film"] #detailInfo::before,
+#detail[data-cat="film"] #detailInfo::after{content:"";flex:1 0 0;min-height:0}
+#detail[data-cat="film"] #detailImg{-webkit-user-drag:none;user-select:none}
+#detail[data-cat="film"] #detailCover{user-select:none;-webkit-user-select:none;touch-action:pan-y}
+
+/* long synopsis: 6-line clamp with an expand toggle */
+#detail[data-cat="film"] #dSynopsis.is-clamped{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;overflow:hidden}
+.film-syn-more{align-self:flex-start;font-size:11px;letter-spacing:.08em;color:#dcca9f;
+  border-bottom:1px solid rgba(246,223,174,.42);padding:0 0 1px;transition:color .2s}
+.film-syn-more:hover{color:#fbf1dc}
+.film-syn-more:focus-visible{outline:2px solid rgba(246,223,174,.85);outline-offset:2px}
+
+/* swap animation when flipping between films inside the detail view */
+@keyframes filmCoverSwap{from{opacity:.18;transform:scale(.965)}}
+@keyframes filmInfoSwap{from{opacity:.12;transform:translateX(16px)}}
+#detail[data-cat="film"].film-swap #detailCover{animation:filmCoverSwap .5s var(--ease-out)}
+#detail[data-cat="film"].film-swap #detailInfo{animation:filmInfoSwap .45s var(--ease-out)}
+
+/* ---------- film detail: inspiration (craft) tags ---------- */
+.film-craft{display:flex;flex-direction:column;gap:6px}
+.film-craft .fc-top{display:flex;align-items:baseline;gap:8px}
+.film-craft .fc-label{font-size:10.5px;letter-spacing:.16em;color:var(--muted)}
+.film-craft .fc-hint{font-size:10px;letter-spacing:.02em;color:var(--muted);opacity:.72}
+.film-craft .fc-chips{display:flex;flex-wrap:wrap;gap:6px}
+.film-craft .fc-chip{font-size:11.5px;letter-spacing:.02em;padding:4px 10px;border-radius:999px;
+  border:1px solid var(--line);color:#c9c1b2;background:rgba(255,250,242,.03);
+  transition:background .2s var(--ease),border-color .2s var(--ease),color .2s var(--ease)}
+.film-craft .fc-chip:hover{color:var(--ink);border-color:rgba(236,231,221,.36)}
+.film-craft .fc-chip.active{background:rgba(246,223,174,.17);border-color:rgba(246,223,174,.62);color:#f8eed8}
+.film-craft .fc-chip:focus-visible{outline:2px solid rgba(246,223,174,.85);outline-offset:2px}
+
+/* ---------- film detail: similar vibe ---------- */
+.film-similar{position:relative;display:flex;flex-direction:column;gap:7px;padding-top:5px;min-width:0}
+.film-similar .fs-head{display:flex;align-items:baseline;gap:8px}
+.film-similar .fs-title{font-size:12px;font-weight:600;letter-spacing:.14em;color:#e6dfd0}
+.film-similar .fs-sub{font-size:9.5px;letter-spacing:.16em;color:var(--muted);text-transform:uppercase}
+.film-similar .fs-row{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 8px;min-width:0;
+  scrollbar-width:thin;scrollbar-color:rgba(236,231,221,.22) transparent}
+.film-similar .fs-card{flex:0 0 auto;width:82px;display:flex;flex-direction:column;gap:4px;text-align:left;
+  border-radius:6px;transition:transform .25s var(--ease-out)}
+.film-similar .fs-card:hover{transform:translateY(-3px)}
+.film-similar .fs-card:focus-visible{outline:2px solid rgba(246,223,174,.85);outline-offset:3px}
+.film-similar .fs-poster{display:block;width:82px;height:118px;border-radius:5px;overflow:hidden;
+  background:linear-gradient(160deg,#231f1a,#12100e);border:1px solid rgba(236,231,221,.1);
+  box-shadow:0 10px 22px rgba(0,0,0,.55)}
+.film-similar .fs-poster img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.film-similar .fs-name{font-size:11px;line-height:1.35;color:#e9e2d4;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.film-similar .fs-why{font-size:9.5px;line-height:1.35;color:var(--muted);
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+/* ---------- mobile (portrait narrow) ---------- */
+@media (max-width:720px){
+  #shelf{--ff-top:66px}
+  #filmToolbar{width:calc(100% - 16px);padding:11px 13px 10px;gap:8px;border-radius:16px}
+  #filmToolbar .ft-label{width:44px;font-size:9.5px;letter-spacing:.04em}
+  #filmToolbar .ft-chip{padding:4px 9px;font-size:11px}
+  #filmToolbar .ft-row .ft-chip{padding:3px 8px;font-size:10.5px}
+  #filmToolbar .ft-sort-wrap span{display:none}
+  #filmToolbar #ftSort{font-size:11px;padding:4px 9px}
+  .film-filter-btn{min-height:34px;padding:0 12px;font-size:12px}
+  .film-nav{width:38px;height:38px;font-size:22px}
+  .film-nav-prev{left:5px}
+  .film-nav-next{right:5px}
+  .film-nav-count{font-size:9.5px;letter-spacing:.16em}
+  .film-similar .fs-card,.film-similar .fs-poster{width:66px}
+  .film-similar .fs-poster{height:95px}
+  .film-craft .fc-chip{font-size:10.5px;padding:3px 8px}
+  /* portrait phone: stack the film detail (poster on top, scrollable info below).
+     body.rotated (the app's landscape-in-portrait view) keeps the side-by-side layout. */
+  body:not(.rotated) #detail[data-cat="film"]{flex-direction:column}
+  body:not(.rotated) #detail[data-cat="film"] #detailCover{flex:0 0 32%;padding:1.5% 3% .5%}
+  body:not(.rotated) #detail[data-cat="film"] #detailInfo{flex:1 1 auto;min-height:0;gap:9px;
+    padding:16px 18px 46px;justify-content:flex-start}
+  body:not(.rotated) #detail[data-cat="film"] #detailInfo::before,
+  body:not(.rotated) #detail[data-cat="film"] #detailInfo::after{display:none}
+  body:not(.rotated) #detail[data-cat="film"] #dTitle{font-size:23px}
+  body:not(.rotated) #detail[data-cat="film"] .film-nav{top:16%}
+  body:not(.rotated) #detail[data-cat="film"] .film-nav-prev{left:10px}
+  body:not(.rotated) #detail[data-cat="film"] .film-nav-next{right:10px}
+  body:not(.rotated) #detail[data-cat="film"] .film-similar .fs-card,
+  body:not(.rotated) #detail[data-cat="film"] .film-similar .fs-poster{width:84px}
+  body:not(.rotated) #detail[data-cat="film"] .film-similar .fs-poster{height:120px}
+  body:not(.rotated) #detail[data-cat="film"] .film-craft .fc-chip{font-size:11.5px;padding:4px 10px}
+}
+
+/* ---------- short landscape (915x412) / touch chrome: panel clears the 40px touch chrome ---------- */
+@media (max-height:520px){
+  #shelf{--ff-top:62px}
+  #filmToolbar{padding:10px 14px 10px;gap:7px;border-radius:15px}
+  #filmToolbar .ft-facets{gap:5px}
+  #filmToolbar .ft-head{padding-bottom:2px}
+  #filmToolbar .ft-chip{padding:3px 10px}
+  #filmToolbar .ft-row .ft-chip{padding:2px 8px}
+  #filmToolbar .ft-foot{padding-top:1px}
+}
+@media (pointer:coarse),(max-width:820px){
+  #shelf{--ff-top:66px}
+  .film-filter-btn{height:34px}
+}
+
+/* ===== merged from v7-enhance.css (2026-12-31, order preserved) ===== */
+/* ============================================================
+   취향 아카이브 — Taste v7 (v7-enhance.css)
+   1) BOOKS 연도별 책장 — 스캔 비율(--ar) · 상단 바 스크림 가독성
+   2) FASHION FILTER + STUDIO 코디 보드 / 마네킹 레이어링
+   3) MUSIC ALL · TRACKS · ALBUMS 세그먼트
+   4) FURNITURE <model-viewer> 3D 뷰어 + 3D/PHOTO 토글
+   ============================================================ */
+
+/* ---------- 1) shelf chrome scrim: keep top bar legible over scrolling content ---------- */
+#shelf .shelf-chrome{background:linear-gradient(180deg,rgba(5,4,4,.78) 0%,rgba(5,4,4,.42) 68%,rgba(5,4,4,0) 100%)}
+#shelf.year-view .shelf-chrome{background:linear-gradient(180deg,rgba(6,5,4,.98) 0%,rgba(6,5,4,.90) 72%,rgba(6,5,4,.62) 100%)}
+body.idle #shelf.year-view .shelf-chrome{opacity:1}
+#shelf.year-view .shelf-chrome::after{content:"";position:absolute;left:0;right:0;top:100%;height:28px;
+  background:linear-gradient(180deg,rgba(6,5,4,.78),rgba(6,5,4,0));pointer-events:none}
+#shelf.year-view .shelf-title,#shelf.year-view #backToRoom,#shelf.year-view .vs-btn{text-shadow:0 1px 8px rgba(0,0,0,.9)}
+#shelf.year-view .ghost{background:rgba(12,10,9,.62);border-color:rgba(236,231,221,.30)}
+#shelf.year-view .view-switch{background:rgba(12,10,9,.62);border-color:rgba(236,231,221,.22)}
+
+/* ---------- 2) FASHION FILTER (복종) — same minimal glass language as FILM ---------- */
+.t7-filter-btn{display:none;align-items:center;gap:6px;height:34px;padding:0 13px;flex:0 0 auto;
+  border-radius:999px;font-size:12px;letter-spacing:.06em;color:#e9e2d4;
+  border:1px solid var(--line);background:rgba(12,10,9,.42);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  transition:background .22s var(--ease),border-color .22s var(--ease),color .22s var(--ease),box-shadow .22s var(--ease);cursor:pointer}
+#shelf[data-cat="fashion"] .t7-filter-btn{display:inline-flex}
+.t7-filter-btn .t7-ico{display:block;width:13px;height:13px;opacity:.78;pointer-events:none}
+.t7-filter-btn>span:not(.t7-badge){font-family:var(--font-serif);font-size:12.5px;font-weight:500;letter-spacing:.14em;
+  text-transform:uppercase;white-space:nowrap;line-height:1}
+.t7-filter-btn:hover{border-color:rgba(236,231,221,.36);background:rgba(28,24,19,.62);color:#fff8ea}
+.t7-filter-btn:focus-visible{outline:2px solid rgba(246,223,174,.85);outline-offset:2px}
+.t7-filter-btn[aria-expanded="true"]{background:rgba(34,28,21,.80);border-color:rgba(246,223,174,.48);color:#fbf3e2}
+.t7-filter-btn.has-active{border-color:rgba(246,223,174,.64);color:#f8eed8;
+  box-shadow:0 0 0 1px rgba(246,223,174,.12),0 0 18px rgba(246,223,174,.10)}
+.t7-filter-btn .t7-badge{font-family:var(--font-serif);font-size:11.5px;letter-spacing:.08em;color:#f3e2bb;font-variant-numeric:tabular-nums}
+.t7-filter-btn .t7-badge[hidden]{display:none}
+.t7-studio-btn{border-color:rgba(246,223,174,.36);color:#f4e9d0}
+
+.t7-scrim{position:absolute;inset:0;z-index:26;display:none;
+  background:radial-gradient(120% 110% at 50% 0%,rgba(6,5,4,.32) 0%,rgba(4,4,4,.62) 100%)}
+#shelf.fashion-filters-open #fashionFilterScrim{display:block;animation:t7ScrimIn .26s var(--ease) both}
+@keyframes t7ScrimIn{from{opacity:0}to{opacity:1}}
+
+#fashionToolbar{position:absolute;left:50%;top:calc(var(--ff-top,64px) + var(--pad-t));transform:translateX(-50%);
+  width:min(620px,calc(100% - 24px));max-height:calc(100% - var(--ff-top,64px) - var(--pad-t) - 14px - var(--pad-b));
+  z-index:29;display:none;flex-direction:column;gap:10px;overflow-y:auto;overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;touch-action:pan-y;padding:13px 16px 12px;pointer-events:auto;
+  border-radius:18px;border:1px solid rgba(236,231,221,.16);background:rgba(13,11,9,.76);
+  -webkit-backdrop-filter:blur(16px) saturate(1.18);backdrop-filter:blur(16px) saturate(1.18);
+  box-shadow:0 26px 64px rgba(0,0,0,.58),inset 0 1px 0 rgba(255,246,230,.08);
+  scrollbar-width:thin;scrollbar-color:rgba(236,231,221,.24) transparent}
+#shelf[data-cat="fashion"].fashion-filters-open #fashionToolbar{display:flex;animation:t7PanelIn .28s cubic-bezier(.22,1,.36,1) both}
+@keyframes t7PanelIn{from{opacity:0;transform:translate(-50%,-10px) scale(.985)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+#fashionToolbar .t7-head{display:flex;align-items:center;gap:9px;min-width:0}
+#fashionToolbar .t7-title{font-family:var(--font-serif);font-size:14px;font-weight:500;letter-spacing:.18em;
+  text-transform:uppercase;white-space:nowrap;color:#efe7d7}
+#fashionToolbar .t7-sum{font-size:11px;letter-spacing:.04em;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+#fashionToolbar .t7-close{margin-left:auto;font-size:11.5px;letter-spacing:.04em;color:#f3e5c8;padding:5px 12px;border-radius:999px;
+  border:1px solid rgba(246,223,174,.42);background:rgba(246,223,174,.08);min-height:30px;white-space:nowrap}
+#fashionToolbar .t7-close:hover{background:rgba(246,223,174,.17)}
+#fashionToolbar .t7-sec{display:flex;flex-direction:column;gap:6px;min-width:0}
+#fashionToolbar .t7-sec-label{font-size:10px;letter-spacing:.12em;color:var(--muted)}
+#fashionToolbar .t7-chips{display:flex;gap:6px;flex-wrap:wrap;min-width:0}
+#fashionToolbar .t7-chip{display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border-radius:999px;
+  font-family:var(--font-serif);font-size:12px;font-weight:500;letter-spacing:.1em;color:#d6cfc2;
+  border:1px solid rgba(236,231,221,.16);white-space:nowrap;background:rgba(255,250,242,.045);
+  transition:background .2s var(--ease),border-color .2s var(--ease),color .2s var(--ease);cursor:pointer}
+#fashionToolbar .t7-chip:hover{border-color:rgba(236,231,221,.36);color:var(--ink);background:rgba(255,250,242,.08)}
+#fashionToolbar .t7-chip.active{background:rgba(246,223,174,.18);border-color:rgba(246,223,174,.64);color:#f8eed8}
+#fashionToolbar .t7-chip:focus-visible{outline:2px solid rgba(246,223,174,.85);outline-offset:2px}
+#fashionToolbar .t7-chip .t7-n{font-family:var(--font-sans);font-size:10px;color:var(--muted);letter-spacing:0}
+#fashionToolbar .t7-chip.active .t7-n{color:#e9d9b6}
+#fashionToolbar .t7-note{font-size:10.5px;letter-spacing:.01em;color:var(--muted);opacity:.78}
+
+/* ---------- 3) MUSIC ALL · TRACKS · ALBUMS segment ---------- */
+.music-seg{display:none;align-items:center;gap:2px;height:34px;padding:3px;flex:0 0 auto;margin-left:2px;
+  border-radius:999px;border:1px solid var(--line);background:rgba(12,10,9,.46);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#shelf[data-cat="music"] .music-seg{display:inline-flex}
+.music-seg .ms-btn{height:26px;padding:0 11px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;
+  font-family:var(--font-serif);font-size:11.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--muted);white-space:nowrap;line-height:1;transition:background .2s var(--ease),color .2s var(--ease)}
+.music-seg .ms-btn:hover{color:var(--ink)}
+.music-seg .ms-btn.active{background:rgba(246,223,174,.18);color:#f8eed8;box-shadow:inset 0 0 0 1px rgba(246,223,174,.42)}
+.music-seg .ms-btn:focus-visible{outline:2px solid rgba(246,223,174,.85);outline-offset:1px}
+
+/* film detail info column scrolls instead of squeezing children when synopsis + note overflow */
+#detail[data-cat="film"] #detailInfo>*{flex:0 0 auto}
+#detail[data-cat="film"] #filmDesc{flex:0 0 auto}
+
+/* ---------- FILM detail: 감상 노트 (md.description) alongside 줄거리 (md.synopsis) ---------- */
+.fd-label{font-size:10px;letter-spacing:.14em;color:#d9c59a;line-height:1.2}
+#filmDesc{display:flex;flex-direction:column;gap:5px;padding:11px 14px 12px;border-radius:12px;
+  background:rgba(246,223,174,.055);border:1px solid rgba(246,223,174,.16);max-width:36em}
+#filmDesc[hidden]{display:none}
+#filmDesc .fd-text{font-family:var(--font-sans);font-size:13.5px;line-height:1.8;letter-spacing:-.002em;color:#eee7d9;
+  white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere}
+
+/* ---------- MUSIC detail: song description block (playlist/status/source hidden) ---------- */
+#musicDesc{display:flex;flex-direction:column;gap:5px;padding:11px 14px 12px;border-radius:12px;
+  background:rgba(255,250,242,.045);border:1px solid rgba(236,231,221,.12);max-width:36em}
+#musicDesc[hidden]{display:none}
+#musicDesc .md-label{font-size:10px;letter-spacing:.14em;color:var(--muted)}
+#musicDesc .md-text{font-family:var(--font-sans);font-size:13.5px;line-height:1.8;letter-spacing:-.002em;color:#eee7d9;
+  white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere}
+
+/* ---------- 4) FURNITURE 3D (.glb model-viewer) ---------- */
+#detailModel.has-mv{aspect-ratio:1/1;cursor:default;touch-action:auto}
+#detailModel model-viewer.mv{width:100%;height:100%;display:block;background:transparent;outline:none;
+  --poster-color:transparent;--progress-bar-color:rgba(246,223,174,.5);--progress-bar-height:2px;
+  --progress-mask:transparent;user-select:none;-webkit-user-select:none}
+#detailModel .mv-loader{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+#detailModel .mv-loader span{width:34px;height:34px;border-radius:50%;
+  border:1.5px solid rgba(246,223,174,.18);border-top-color:rgba(246,223,174,.8);animation:mvSpin 1s linear infinite}
+#detailModel.mv-ready .mv-loader{display:none}
+@keyframes mvSpin{to{transform:rotate(360deg)}}
+.furn-mode-toggle{display:inline-flex;align-items:center;height:34px;padding:3px;gap:2px;border-radius:999px;
+  border:1px solid var(--line);background:rgba(12,10,9,.52);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.furn-mode-toggle button{height:26px;padding:0 12px;border-radius:999px;display:inline-flex;align-items:center;
+  font-family:var(--font-serif);font-size:12px;font-weight:500;letter-spacing:.14em;color:var(--muted)}
+.furn-mode-toggle button:hover{color:var(--ink)}
+.furn-mode-toggle button.active{background:rgba(246,223,174,.20);color:#f8eed8;box-shadow:inset 0 0 0 1px rgba(246,223,174,.45)}
+.furn-mode-toggle button:focus-visible{outline:2px solid rgba(246,223,174,.85);outline-offset:1px}
+.furn-auto-btn{font-family:var(--font-serif);font-size:11.5px;font-weight:500;letter-spacing:.12em;white-space:nowrap}
+.furn-auto-btn.on{border-color:rgba(246,223,174,.52);color:#f8eed8;background:rgba(246,223,174,.10)}
+
+/* ---------- 5) FASHION STUDIO overlay ---------- */
+#studioOverlay{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;
+  padding:24px;background:rgba(6,5,4,.80);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  opacity:0;transition:opacity .28s var(--ease-out)}
+#studioOverlay.open{opacity:1}
+.studio-panel{width:min(1060px,100%);max-height:min(92vh,860px);display:flex;flex-direction:column;gap:12px;
+  padding:16px 20px 18px;border-radius:20px;border:1px solid rgba(236,231,221,.16);
+  background:linear-gradient(170deg,rgba(26,22,18,.96),rgba(13,11,9,.97));
+  box-shadow:0 40px 90px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,246,230,.08);min-height:0;
+  transform:translateY(10px) scale(.985);transition:transform .32s var(--ease-out)}
+#studioOverlay.open .studio-panel{transform:none}
+.studio-head{display:flex;align-items:center;gap:12px;flex:0 0 auto}
+.studio-head-left{display:flex;align-items:baseline;gap:12px;min-width:0}
+.studio-title{font-family:var(--font-serif);font-size:17px;font-weight:500;letter-spacing:.18em;text-transform:uppercase;color:#f1e9da;white-space:nowrap}
+.studio-sub{font-size:11.5px;letter-spacing:.04em;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.studio-close{margin-left:auto;font-size:11.5px;letter-spacing:.04em;color:#f3e5c8;padding:5px 13px;border-radius:999px;
+  border:1px solid rgba(246,223,174,.42);background:rgba(246,223,174,.08);min-height:30px;white-space:nowrap}
+.studio-close:hover{background:rgba(246,223,174,.17)}
+.studio-close:focus-visible{outline:2px solid rgba(246,223,174,.85);outline-offset:2px}
+.studio-body{display:flex;gap:22px;min-height:0;flex:1 1 auto}
+.studio-stage{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:0;flex:1 1 0;min-width:0}
+.studio-figure{position:relative;height:min(64vh,600px);max-width:100%;aspect-ratio:4/5;flex:0 0 auto;border-radius:16px;overflow:hidden;
+  background:
+    radial-gradient(78% 66% at 46% 42%,rgba(246,232,206,.13) 0%,rgba(220,200,170,.05) 42%,transparent 76%),
+    radial-gradient(110% 95% at 50% 50%,#221e1a 0%,#161310 62%,#0f0d0b 100%);
+  box-shadow:0 24px 48px rgba(0,0,0,.62),inset 0 0 0 1px rgba(246,223,174,.11),inset 0 1px 0 rgba(255,246,230,.08)}
+.studio-figure::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;opacity:.34;
+  background-image:radial-gradient(rgba(246,236,218,.12) .5px,transparent .5px);
+  background-size:16px 16px}
+.studio-figure::after{content:"";position:absolute;inset:0;z-index:8;pointer-events:none;
+  background:radial-gradient(115% 100% at 50% 45%,transparent 56%,rgba(5,4,3,.42) 100%)}
+.studio-board-empty{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:8px;padding:24px;text-align:center;pointer-events:none;
+  transition:opacity .28s var(--ease-out)}
+.studio-board-empty[hidden]{display:none}
+.studio-board-empty .sbe-kicker{font-family:var(--font-serif);font-size:12px;letter-spacing:.26em;text-transform:uppercase;color:rgba(246,223,174,.55)}
+.studio-board-empty .sbe-copy{font-size:12px;line-height:1.65;color:rgba(218,210,196,.62);max-width:220px}
+.studio-figure-tag{position:absolute;left:13px;bottom:10px;z-index:9;font-family:var(--font-serif);font-size:10.5px;
+  letter-spacing:.18em;text-transform:uppercase;color:rgba(246,236,218,.62);text-shadow:0 1px 6px rgba(0,0,0,.7);pointer-events:none}
+.studio-layer{position:absolute;object-fit:contain;object-position:center;pointer-events:auto;
+  cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;
+  filter:drop-shadow(0 16px 24px rgba(0,0,0,.62)) drop-shadow(0 3px 6px rgba(0,0,0,.44));
+  transform:translate(calc(var(--mx,0%) + var(--dx,0px)),calc(var(--my,0%) + var(--dy,0px))) rotate(var(--mrot,0deg)) scale(var(--ms,1));
+  transition:opacity .26s var(--ease-out),transform .38s var(--ease-out),left .38s var(--ease-out),top .38s var(--ease-out),width .38s var(--ease-out),height .38s var(--ease-out);
+  will-change:transform}
+.studio-layer:hover{filter:drop-shadow(0 18px 26px rgba(0,0,0,.7)) drop-shadow(0 0 12px rgba(246,223,174,.20))}
+.studio-layer.is-dragging{cursor:grabbing;transition:none!important;z-index:20!important;
+  filter:drop-shadow(0 24px 34px rgba(0,0,0,.78)) drop-shadow(0 0 16px rgba(246,223,174,.28));
+  transform:translate(calc(var(--mx,0%) + var(--dx,0px)),calc(var(--my,0%) + var(--dy,0px))) rotate(0deg) scale(calc(var(--ms,1) * 1.035))}
+/* Editorial flat-lay zones: left/center garment spine + right accessory/footwear column */
+.studio-layer[data-slot="BOTTOM"]{left:10%;top:49%;width:44%;height:44%;z-index:2}
+.studio-layer[data-slot="TOP"]{left:8%;top:8%;width:49%;height:42%;z-index:3}
+.studio-layer[data-slot="OUTER"]{left:6%;top:7%;width:52%;height:44%;z-index:4}
+/* Smart layered pairing when BOTH OUTER and TOP are equipped: both pieces stay clearly visible */
+.studio-figure.has-both-upper .studio-layer[data-slot="OUTER"]{left:4%;top:8%;width:48%;height:41%;z-index:4}
+.studio-figure.has-both-upper .studio-layer[data-slot="TOP"]{left:32%;top:11%;width:38%;height:35%;z-index:3}
+.studio-layer[data-slot="SHOES"]{left:57%;top:69%;width:37%;height:24%;z-index:5}
+.studio-layer[data-slot="ACC"]{left:57%;top:35%;width:37%;height:31%;z-index:5}
+.studio-layer[data-slot="ACC"][data-kind="cap"]{left:64%;top:9%;width:27%;height:20%;z-index:6}
+
+.studio-slots{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;width:100%;max-width:480px}
+.studio-slot-chip{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;cursor:pointer;
+  border:1px solid rgba(236,231,221,.14);background:rgba(255,250,242,.035);
+  transition:background .2s var(--ease),border-color .2s var(--ease)}
+.studio-slot-chip .ss-slot{font-family:var(--font-serif);font-size:10.5px;font-weight:500;letter-spacing:.12em;color:var(--muted)}
+.studio-slot-chip .ss-name{font-size:10px;color:#d9d2c4;max-width:92px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.studio-slot-chip.filled{border-color:rgba(246,223,174,.46);background:rgba(246,223,174,.10)}
+.studio-slot-chip.filled .ss-slot{color:#f1dfb8}
+.studio-slot-chip.filled:hover{border-color:rgba(246,223,174,.7);background:rgba(246,223,174,.16)}
+.studio-slot-chip.clear-btn{border-color:rgba(236,231,221,.20);color:var(--muted)}
+.studio-slot-chip.clear-btn:hover{border-color:rgba(246,223,174,.48);color:#f3e5c8;background:rgba(246,223,174,.08)}
+.studio-slot-chip:focus-visible{outline:2px solid rgba(246,223,174,.85);outline-offset:1px}
+
+.studio-side{flex:0 0 340px;min-width:280px;min-height:0;display:flex;flex-direction:column;gap:8px;overflow-y:auto;
+  overscroll-behavior:contain;padding-right:4px;scrollbar-width:thin;scrollbar-color:rgba(236,231,221,.22) transparent}
+.studio-side>*{flex:0 0 auto}
+.studio-sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;
+  font-size:11px;letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
+.studio-outfits-head{margin-top:4px;padding-top:10px;border-top:1px solid rgba(236,231,221,.10)}
+.studio-picker{display:flex;flex-direction:column;gap:5px;min-height:0}
+.studio-item{display:flex;align-items:center;gap:10px;padding:5px 8px;border-radius:10px;text-align:left;width:100%;
+  border:1px solid rgba(236,231,221,.10);background:rgba(255,250,242,.028);
+  transition:background .2s var(--ease),border-color .2s var(--ease)}
+.studio-item:hover{border-color:rgba(236,231,221,.30);background:rgba(255,250,242,.06)}
+.studio-item.equipped{border-color:rgba(246,223,174,.56);background:rgba(246,223,174,.12)}
+.studio-item:focus-visible{outline:2px solid rgba(246,223,174,.85);outline-offset:1px}
+.studio-item .si-thumb{flex:0 0 auto;width:44px;height:44px;border-radius:7px;display:flex;align-items:center;justify-content:center;
+  background:rgba(255,250,242,.05);overflow:hidden}
+.studio-item .si-thumb img{max-width:100%;max-height:100%;object-fit:contain;display:block;pointer-events:none}
+.studio-item .si-meta{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px}
+.studio-item .si-slot{font-family:var(--font-serif);font-size:10px;font-weight:500;letter-spacing:.12em;color:#cbbf9f}
+.studio-item .si-name{font-size:11.5px;line-height:1.35;color:#e7e0d2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.studio-item .si-state{flex:0 0 auto;font-size:10.5px;letter-spacing:.06em;color:var(--muted);padding:3px 8px;border-radius:999px;
+  border:1px solid rgba(236,231,221,.14);white-space:nowrap}
+.studio-item.equipped .si-state{border-color:rgba(246,223,174,.5);color:#f5e6c4;background:rgba(246,223,174,.12)}
+
+.studio-save{display:flex;gap:6px;margin-top:4px}
+.studio-save input{flex:1 1 auto;min-width:0;height:36px;padding:0 12px;border-radius:999px;font-size:12px;color:var(--ink);
+  background:rgba(255,250,242,.05);border:1px solid rgba(236,231,221,.18);outline:none}
+.studio-save input::placeholder{color:rgba(155,149,138,.85)}
+.studio-save input:focus{border-color:rgba(246,223,174,.55)}
+.studio-save button{flex:0 0 auto;height:36px;padding:0 14px;border-radius:999px;font-size:11.5px;letter-spacing:.06em;
+  color:#f5e7ca;border:1px solid rgba(246,223,174,.46);background:rgba(246,223,174,.12);white-space:nowrap}
+.studio-save button:hover{background:rgba(246,223,174,.22)}
+.studio-save button:focus-visible{outline:2px solid rgba(246,223,174,.85);outline-offset:1px}
+.studio-msg{font-size:11px;line-height:1.45;color:#e6d5b1;letter-spacing:.01em}
+.studio-outfits{display:flex;flex-direction:column;gap:5px}
+.studio-outfit{display:flex;align-items:center;gap:8px;padding:7px 8px 7px 11px;border-radius:10px;cursor:pointer;
+  border:1px solid rgba(236,231,221,.12);background:rgba(255,250,242,.028);
+  transition:background .2s var(--ease),border-color .2s var(--ease)}
+.studio-outfit:hover{border-color:rgba(246,223,174,.46);background:rgba(246,223,174,.08)}
+.studio-outfit:focus-visible{outline:2px solid rgba(246,223,174,.85);outline-offset:1px}
+.studio-outfit .so-main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px}
+.studio-outfit .so-name{font-size:12px;color:#efe8da;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.studio-outfit .so-slots{font-family:var(--font-serif);font-size:10px;letter-spacing:.1em;color:var(--muted);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.studio-outfit .studio-outfit-del{flex:0 0 auto;width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;
+  font-size:15px;line-height:1;color:var(--muted);border:1px solid rgba(236,231,221,.14)}
+.studio-outfit .studio-outfit-del:hover{color:#f8eed8;border-color:rgba(246,223,174,.55);background:rgba(246,223,174,.12)}
+.studio-empty{font-size:11.5px;color:var(--muted);padding:8px 2px;line-height:1.5}
+
+/* ---------- responsive: short landscape 915×412 / 393 rotated / portrait ---------- */
+@media (max-height:520px){
+  #studioOverlay{padding:8px}
+  .studio-panel{padding:8px 12px 10px;gap:6px;border-radius:14px;height:calc(100dvh - 16px);max-height:calc(100dvh - 16px)}
+  .studio-head{gap:8px}
+  .studio-head-left{gap:8px}
+  .studio-title{font-size:13.5px}
+  .studio-sub{font-size:10px}
+  .studio-close{min-height:26px;padding:3px 11px;font-size:10.5px}
+  .studio-body{gap:12px;overflow:hidden}
+  .studio-stage{flex:0 0 auto;width:min(44vw,290px);height:100%;justify-content:flex-start;gap:5px;overflow:hidden}
+  .studio-figure{height:auto;flex:1 1 0;min-height:0;width:auto;max-width:100%;aspect-ratio:4/5;border-radius:12px}
+  .studio-figure-tag{font-size:9px;left:9px;bottom:6px}
+  .studio-slots{flex:0 0 auto;flex-wrap:wrap;justify-content:center;gap:3px;max-width:100%}
+  .studio-slot-chip{flex:0 1 auto;padding:2px 6px}
+  .studio-slot-chip .ss-slot{font-size:9px;letter-spacing:.06em}
+  .studio-slot-chip .ss-name{max-width:44px;font-size:9px}
+  .studio-side{flex:1 1 0;min-width:0;overflow-y:auto;padding-right:2px}
+  .studio-picker{display:flex;flex-direction:column;gap:4px}
+  .studio-item{padding:4px 7px;gap:8px}
+  .studio-item .si-thumb{width:34px;height:34px}
+  .studio-item .si-name{font-size:11px}
+  .studio-save input,.studio-save button{height:30px;font-size:11px}
+}
+@media (max-width:720px){
+  .studio-panel{padding:12px 12px 14px;max-height:calc(100dvh - 20px)}
+  #studioOverlay{padding:10px}
+  body:not(.rotated) .studio-body{flex-direction:column;overflow-y:auto}
+  body:not(.rotated) .studio-stage{flex:0 0 auto;width:100%;height:auto;overflow:visible}
+  body:not(.rotated) .studio-figure{height:min(42vh,340px);flex:0 0 auto}
+  body:not(.rotated) .studio-slots{flex-wrap:wrap;justify-content:center}
+  body:not(.rotated) .studio-side{overflow:visible;flex:0 0 auto;min-width:0;width:100%}
+  .t7-filter-btn{padding:0 11px;min-height:34px}
+  .music-seg .ms-btn{padding:0 8px;font-size:10.5px;letter-spacing:.08em}
+  #fashionToolbar{width:calc(100% - 16px);padding:11px 13px 10px;gap:8px;border-radius:16px}
+}
+@media (max-width:480px){
+  .music-seg{height:32px;padding:2px}
+  .music-seg .ms-btn{height:26px;padding:0 7px;font-size:10px;letter-spacing:.05em}
+}
+
+/* ============================================================
+   Taste v8 — 긴급 가시성 수정
+   1) 선반·상세 크롬: 유휴(body.idle)여도 opacity 1 유지
+   2) 패션 행거: 어두운 선반에서 검정 가죽·패딩 실루엣이 묻히지 않는 은은한 갤러리 백라이트
+   3) 가구 선반: 실제 의자 누끼 컷아웃(Chair No. 2 · S-Chair · 45 Chair · B4) 표시
+   ============================================================ */
+
+/* ---------- 1) shelf & detail chrome stay fully legible on idle ---------- */
+body.idle #shelf:not(.receded) .shelf-chrome,
+body.idle #shelf:not(.receded) .shelf-foot,
+body.idle #detail .detail-chrome{opacity:1}
+
+/* ---------- 2) warm gallery backlight + contour halo behind each garment ----------
+   The shelf is near-black (#100e0c → #040404); black leather and down garments used to
+   dissolve into it. A soft radial wash sits BEHIND the piece and a faint warm halo hugs
+   its alpha cutout, so black silhouettes read crisply without lighting up the room. */
+#shelf[data-cat="fashion"] .item.fashion .garment-wrap::before,
+#detail[data-cat="fashion"] #detailModel .garment-wrap::before{
+  content:"";position:absolute;left:50%;top:50%;width:176%;height:124%;
+  transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;
+  background:radial-gradient(closest-side,
+    rgba(255,240,214,.22) 0%,
+    rgba(250,228,188,.14) 32%,
+    rgba(246,223,174,.065) 56%,
+    rgba(246,223,174,0) 78%);
+  filter:blur(8px)}
+#shelf[data-cat="fashion"] .item.fashion .garment-wrap::after,
+#detail[data-cat="fashion"] #detailModel .garment-wrap::after{
+  content:"";position:absolute;left:50%;bottom:-6%;width:62%;height:9%;
+  transform:translateX(-50%);border-radius:50%;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(255,238,208,.12),rgba(255,238,208,0) 76%);
+  filter:blur(6px)}
+#shelf[data-cat="fashion"] .item.fashion .garment-3d-canvas,
+#detail[data-cat="fashion"] #detailModel .garment-3d-canvas{
+  filter:drop-shadow(0 0 24px rgba(255,236,206,.24)) drop-shadow(10px 18px 16px rgba(0,0,0,.58))}
+#shelf[data-cat="fashion"] .item.fashion .garment-fallback,
+#detail[data-cat="fashion"] #detailModel .garment-fallback{
+  filter:drop-shadow(0 0 24px rgba(255,236,206,.24)) drop-shadow(10px 18px 16px rgba(0,0,0,.52))}
+
+/* ---------- 3) furniture shelf: real chair cutouts (not the procedural stand-in) ---------- */
+.item.furniture .furn-cutout{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  filter:brightness(calc(1 - var(--shade,0)*.82))}
+.item.furniture .furn-cutout img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none;
+  filter:drop-shadow(0 22px 24px rgba(0,0,0,.62)) drop-shadow(0 0 22px rgba(255,236,206,.10))}
+.item.furniture .furn-cutout img.is-broken{display:none}
+#shelf[data-cat="furniture"] .item.furniture .furn-cutout::before{
+  content:"";position:absolute;left:50%;top:50%;width:130%;height:118%;
+  transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;z-index:0;
+  background:radial-gradient(closest-side,rgba(255,240,214,.14) 0%,rgba(246,223,174,.06) 46%,rgba(246,223,174,0) 76%);
+  filter:blur(10px)}
+
+/* ============================================================
+   Taste v8 — 모바일 가로/세로 최적화 & 의자 선반 입체감
+   A) 영화 상세 컴팩트 가로(915×412 · 690×380 · 회전 412×915):
+      좌우 2단 강제(포스터 36% / 스크롤 정보 64%) + 하단 안전 바 `‹ 5 / 30 ›`
+   B) 상세 정보 칼럼이 상단 크롬(← SHELF · 삭제) 밑으로 들어가지 않게 top 여백
+   C) 모바일 분류 타이틀·상단 버튼·칩·세그먼트 컴팩트 타이포
+   D) 가구 선반: 실제 의자 누끼에 턴테이블 틸트 + 바닥 그림자
+   ============================================================ */
+
+/* ---------- A) film prev/next/counter layer (desktop: same positions as before) ---------- */
+.film-navbar{position:absolute;inset:0;z-index:36;pointer-events:none}
+.film-navbar>*{pointer-events:auto}
+
+/* compact landscape stage (class toggled by syncStageSize — covers 915×412, ~690×380 and the rotated 412×915 view) */
+body.compact-landscape #detail[data-cat="film"],
+body.rotated #detail[data-cat="film"]{flex-direction:row}
+body.compact-landscape #detail[data-cat="film"] #detailCover{
+  flex:0 0 36%;min-width:0;min-height:0;padding:56px 8px 50px 14px;align-items:center;justify-content:center}
+body.compact-landscape #detail[data-cat="film"] #detailImg{
+  max-width:100%;max-height:calc(var(--stage-h,100dvh) - 110px);width:auto;height:auto;object-fit:contain}
+body.compact-landscape #detail[data-cat="film"] #detailInfo{
+  flex:1 1 64%;min-width:0;min-height:0;justify-content:flex-start;overflow-y:auto;
+  gap:7px;padding:64px 22px 12px 16px;margin-bottom:46px}  /* scroll area ends above the ‹ 5 / 30 › bar */
+body.compact-landscape #detail[data-cat="film"] #dTitle{font-size:23px;line-height:1.28}
+body.compact-landscape #detail[data-cat="film"] .detail-creator{font-size:13px}
+body.compact-landscape #detail[data-cat="film"] #dMeta{font-size:11.5px;gap:5px 16px}
+body.compact-landscape #detail[data-cat="film"] .detail-synopsis{font-size:12.5px;line-height:1.66;max-width:none}
+body.compact-landscape #detail[data-cat="film"] #dSynopsis.is-clamped{-webkit-line-clamp:4}
+body.compact-landscape #detail[data-cat="film"] #filmDesc{padding:9px 12px 10px}
+body.compact-landscape #detail[data-cat="film"] #filmDesc .fd-text{font-size:12.5px;line-height:1.68}
+body.compact-landscape #detail[data-cat="film"] .detail-cast,
+body.compact-landscape #detail[data-cat="film"] .detail-why{font-size:12.5px;line-height:1.6}
+body.compact-landscape #detail[data-cat="film"] .film-craft .fc-chip{font-size:10.5px;padding:3px 8px}
+body.compact-landscape #detail[data-cat="film"] .film-similar .fs-card,
+body.compact-landscape #detail[data-cat="film"] .film-similar .fs-poster{width:70px}
+body.compact-landscape #detail[data-cat="film"] .film-similar .fs-poster{height:100px}
+
+/* ‹ 5 / 30 › in one bottom-centre safe bar — can never collide with ← SHELF / 삭제 */
+body.compact-landscape .film-navbar,
+body.rotated .film-navbar{
+  inset:auto;left:50%;bottom:max(10px, env(safe-area-inset-bottom, 0px));transform:translateX(-50%);
+  display:flex;align-items:center;gap:6px;padding:3px 5px;border-radius:999px;
+  background:rgba(10,9,8,.60);border:1px solid rgba(236,231,221,.16);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+body.compact-landscape .film-navbar .film-nav,
+body.rotated .film-navbar .film-nav{position:static;top:auto;left:auto;right:auto;transform:none;
+  width:30px;height:30px;font-size:19px;padding-bottom:2px;border-color:transparent;background:transparent;
+  -webkit-backdrop-filter:none;backdrop-filter:none}
+body.compact-landscape .film-navbar .film-nav:disabled,
+body.rotated .film-navbar .film-nav:disabled{opacity:.22}
+body.compact-landscape .film-navbar .film-nav-count,
+body.rotated .film-navbar .film-nav-count{position:static;bottom:auto;left:auto;transform:none;font-size:10px;letter-spacing:.14em;color:rgba(236,231,221,.86)}
+body.compact-landscape .film-navbar[hidden],
+body.rotated .film-navbar[hidden]{display:none!important}
+
+/* ---------- B) detail info clears the top chrome (← SHELF · 삭제) ---------- */
+body.compact-landscape #detailInfo{padding-top:64px;justify-content:flex-start}
+body.compact-landscape #detail[data-cat="fashion"] #detailInfo,
+body.compact-landscape #detail[data-cat="furniture"] #detailInfo,
+body.compact-landscape #detail[data-cat="music"] #detailInfo{padding-bottom:52px}
+body.rotated #detailInfo{padding-top:64px}
+@media (max-width:960px),(max-height:560px){
+  #detailInfo{padding-top:64px;justify-content:flex-start}
+}
+
+/* ---------- C) mobile: compact category typography & top-bar controls ---------- */
+@media (max-width:960px),(max-height:560px){
+  .shelf-title{font-size:13px;letter-spacing:.14em}
+  .detail-cat{font-size:11.5px;letter-spacing:.14em}
+  .shelf-count{font-size:11px}
+  .ghost{font-size:11.5px;padding:6px 12px;min-height:34px}
+  .t7-filter-btn,.film-filter-btn{height:30px;min-height:30px;padding:0 10px;gap:5px}
+  .t7-filter-btn>span:not(.t7-badge),.film-filter-btn>span:not(.ff-badge){font-size:11px;letter-spacing:.14em}
+  .t7-filter-btn .t7-ico,.film-filter-btn .ff-ico{width:11px;height:11px}
+  .t7-filter-btn .t7-badge,.film-filter-btn .ff-badge{font-size:10px}
+  .music-seg{height:30px;padding:2px;gap:1px}
+  .music-seg .ms-btn{height:24px;padding:0 8px;font-size:10.5px;letter-spacing:.08em}
+  .furn-mode-toggle{height:30px;padding:2px}
+  .furn-mode-toggle button{height:24px;padding:0 9px;font-size:10.5px}
+  .furn-auto-btn{font-size:10.5px;letter-spacing:.1em;padding:0 10px;min-height:30px}
+  .vs-btn{min-height:28px;padding:4px 9px;font-size:10.5px}
+  #rackTurnBar{font-size:10.5px;letter-spacing:.1em;padding:5px 11px;min-height:34px}
+  #rackFlipBtn{font-size:11px;letter-spacing:.06em;padding:6px 12px;min-height:34px}
+  #centerCaption{font-size:13.5px}
+  #shelfHint{font-size:10.5px}
+  #filmToolbar .ft-chip,#fashionToolbar .t7-chip{font-size:10.5px;padding:3px 9px}
+  #detailFlip,#detailToggle{font-size:11.5px;padding:6px 12px;min-height:34px}
+}
+
+/* very narrow portrait phones (393×852): one compact row still clears the top-right 가로로 보기 glass button */
+@media (max-width:480px){
+  body.guide-on .chrome{padding-right:calc(var(--chrome-px) + var(--glass-btn) + 4px + var(--pad-r))}
+  .chrome{gap:5px}
+  .shelf-title{font-size:12px;letter-spacing:.13em}
+  .shelf-count{font-size:10.5px}
+  .ghost{font-size:10.5px;padding:5px 9px;min-height:32px}
+  .t7-filter-btn,.film-filter-btn{height:28px;min-height:28px;padding:0 8px;gap:4px}
+  .t7-filter-btn>span:not(.t7-badge),.film-filter-btn>span:not(.ff-badge){font-size:10px;letter-spacing:.12em}
+  .t7-filter-btn .t7-ico,.film-filter-btn .ff-ico{width:10px;height:10px}
+  .music-seg{height:28px;padding:2px;gap:0}
+  .music-seg .ms-btn{height:22px;padding:0 6px;font-size:9.5px;letter-spacing:.04em}
+  #centerCaption{font-size:12.5px}
+  #rackTurnBar{font-size:10px;padding:5px 9px}
+  #rackFlipBtn{font-size:10.5px;padding:5px 10px}
+}
+
+/* ---------- D) furniture shelf: the real chair cutouts turn like a showroom turntable ---------- */
+#shelf[data-cat="furniture"] .item.furniture .furn-cutout{
+  transform-style:preserve-3d;
+  transform:rotateY(calc(var(--model-rot,0deg) * .55)) rotateX(calc(var(--tilt-x,0deg) * .35)) translateZ(calc(var(--gyro-z,0px) * .4))}
+#shelf[data-cat="furniture"] .item.furniture .furn-cutout::after{
+  content:"";position:absolute;left:50%;bottom:4%;width:60%;height:8%;transform:translateX(-50%);
+  border-radius:50%;pointer-events:none;z-index:-1;
+  background:radial-gradient(closest-side,rgba(0,0,0,.62),rgba(0,0,0,0) 78%);filter:blur(2px)}
+
+/* ===== merged from v9-living.css (2026-12-31, order preserved) ===== */
+/* ============================================================
+   Taste v9 — Living Room, Continuous Motion, Empty Bookshelf & Colored Vinyl
+   Design direction:
+   - Zero category text labels in the room; discoverability via light & motion
+   - Sequential intro light pulse + pointer proximity light + circadian room lighting
+   - Tactile physical bookshelf bay (visible empty shelf space + 3D spine pull-out)
+   - Audiophile colored vinyl (Plastic-inspired translucent/tinted discs)
+   ============================================================ */
+
+/* ---------- 1) Living Room: Circadian Time-of-Day Atmosphere ---------- */
+#room[data-tod="morning"] #roomStage{filter:brightness(1.05) saturate(1.04) sepia(.05)}
+#room[data-tod="morning"] #roomSunbeam .sun-eye{opacity:.92}
+#room[data-tod="morning"] #roomSunbeam .sun-shaft{opacity:.52}
+
+#room[data-tod="sunset"] #roomStage{filter:brightness(.94) saturate(1.12) sepia(.12) hue-rotate(-5deg)}
+#room[data-tod="sunset"] #roomSunbeam .sun-eye{
+  background:radial-gradient(ellipse 60% 55% at 82% 36%,rgba(255,196,132,.36) 0%,rgba(244,164,96,.16) 44%,rgba(244,164,96,0) 74%);
+  opacity:.95}
+#room[data-tod="sunset"] #roomSunbeam .sun-shaft{
+  background:linear-gradient(90deg,rgba(255,204,142,.38) 0%,rgba(244,174,108,.18) 32%,rgba(232,150,86,.06) 64%,rgba(232,150,86,0) 94%);
+  opacity:.48}
+
+#room[data-tod="night"] #roomStage{filter:brightness(.66) contrast(1.08) saturate(.88) hue-rotate(-4deg)}
+#room[data-tod="night"] #roomSunbeam{opacity:.14}
+#room[data-tod="night"] #roomNightWash{opacity:1}
+#room[data-tod="night"] .obj[data-cat="furniture"] .bay-pool{opacity:.82}
+#room[data-tod="night"] .obj[data-cat="furniture"] .bay-spot{opacity:.24}
+
+#roomNightWash{position:absolute;inset:0;pointer-events:none;z-index:2;opacity:0;
+  transition:opacity 1.2s var(--ease-out);
+  background:
+    radial-gradient(circle 34% at 81% 52%,rgba(255,206,134,.28) 0%,rgba(244,182,102,.11) 42%,transparent 74%),
+    radial-gradient(ellipse 52% 44% at 32% 62%,rgba(236,192,128,.08) 0%,transparent 70%),
+    radial-gradient(120% 100% at 50% 45%,rgba(12,15,24,.18) 0%,rgba(6,8,14,.52) 100%)}
+#room.zooming #roomNightWash{opacity:0}
+
+/* ---------- 2) Living Room: Pointer Proximity Light + Object Micro-Motion ---------- */
+#roomCursorLight{position:absolute;inset:0;pointer-events:none;z-index:2;mix-blend-mode:screen;
+  opacity:var(--cur-on,0);transition:opacity .55s var(--ease-out);
+  background:radial-gradient(circle 280px at var(--cur-x,50%) var(--cur-y,50%),
+    rgba(255,240,210,.14) 0%,rgba(246,222,178,.05) 42%,rgba(246,222,178,0) 74%)}
+#room.zooming #roomCursorLight,#room.elevating #roomCursorLight{opacity:0}
+
+/* Rest of room gently dims when approaching or hovering an object, focusing warm light on it */
+#roomSvg{transition:filter .55s var(--ease-out)}
+#room.has-prox-focus:not(.zooming):not(.elevating) #roomFocusDim{
+  opacity:.52;
+  background:radial-gradient(ellipse 26% 56% at var(--px-fx,50%) var(--px-fy,50%),transparent 22%,rgba(8,8,9,.56) 92%);
+  transition:opacity .48s var(--ease-out)}
+
+/* Objects brighten directly as pointer approaches (--prox: 0..1) — zero floor rings */
+.obj{--prox:0}
+.obj .bay-spot{opacity:calc(.04 + var(--prox,0) * .34);transition:opacity .45s var(--ease-out)}
+.obj .film-lens,.obj #lampGlowCircle{opacity:calc(.18 + var(--prox,0) * .58);transition:opacity .45s var(--ease-out)}
+.obj-micro{opacity:0;pointer-events:none;transition:opacity .45s var(--ease-out),transform .6s var(--ease-out)}
+
+/* Explicit hover / focus / hot / intro-glow */
+.obj:hover .bay-spot,.obj:focus-visible .bay-spot,.obj.hot .bay-spot,.obj.intro-glow .bay-spot{opacity:.52}
+.obj:hover .film-lens,.obj:focus-visible .film-lens,.obj.hot .film-lens,.obj.intro-glow .film-lens,
+.obj:hover #lampGlowCircle,.obj:focus-visible #lampGlowCircle,.obj.hot #lampGlowCircle,.obj.intro-glow #lampGlowCircle{opacity:.88}
+
+/* Per-object native micro-motion on hover / proximity / intro */
+/* BOOKS: a volume slides gently forward off the shelf */
+.obj[data-cat="book"] .micro-book{
+  opacity:calc(var(--prox,0) * .85);
+  transform:translate3d(calc(var(--prox,0) * 3px),calc(var(--prox,0) * -5px),0)}
+.obj[data-cat="book"]:hover .micro-book,
+.obj[data-cat="book"]:focus-visible .micro-book,
+.obj[data-cat="book"].hot .micro-book,
+.obj[data-cat="book"].intro-glow .micro-book{
+  opacity:.95;transform:translate3d(4px,-7px,0)}
+
+/* FILM: projector beam wakes toward the screen */
+.obj[data-cat="film"] .micro-film-beam{opacity:calc(var(--prox,0) * .32)}
+.obj[data-cat="film"]:hover .micro-film-beam,
+.obj[data-cat="film"]:focus-visible .micro-film-beam,
+.obj[data-cat="film"].hot .micro-film-beam,
+.obj[data-cat="film"].intro-glow .micro-film-beam{opacity:.44}
+
+/* MUSIC: turntable LP begins to spin */
+.obj[data-cat="music"] .micro-music-spin{
+  opacity:calc(var(--prox,0) * .78);transform-origin:795px 511px}
+.obj[data-cat="music"]:hover .micro-music-spin,
+.obj[data-cat="music"]:focus-visible .micro-music-spin,
+.obj[data-cat="music"].hot .micro-music-spin,
+.obj[data-cat="music"].intro-glow .micro-music-spin{
+  opacity:.95;animation:roomLpSpin 2.6s linear infinite}
+@keyframes roomLpSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+
+/* FASHION: hung garments catch a subtle breath/sway */
+.obj[data-cat="fashion"] .micro-fashion-sway{
+  opacity:calc(var(--prox,0) * .75);transform-origin:1104px 336px}
+.obj[data-cat="fashion"]:hover .micro-fashion-sway,
+.obj[data-cat="fashion"]:focus-visible .micro-fashion-sway,
+.obj[data-cat="fashion"].hot .micro-fashion-sway,
+.obj[data-cat="fashion"].intro-glow .micro-fashion-sway{
+  opacity:.92;animation:roomRackSway 2.4s ease-in-out infinite}
+@keyframes roomRackSway{
+  0%,100%{transform:rotate(0deg)}
+  30%{transform:rotate(1.4deg)}
+  70%{transform:rotate(-1.1deg)}}
+
+/* FURNITURE: brass floor lamp warms the armchair */
+.obj[data-cat="furniture"] .micro-lamp-wash{opacity:calc(var(--prox,0) * .45)}
+.obj[data-cat="furniture"]:hover .micro-lamp-wash,
+.obj[data-cat="furniture"]:focus-visible .micro-lamp-wash,
+.obj[data-cat="furniture"].hot .micro-lamp-wash,
+.obj[data-cat="furniture"].intro-glow .micro-lamp-wash{opacity:.72}
+
+/* ---------- 4) Living Room: Anniversary Light & Random Pick Button ---------- */
+.obj[data-anniversary="1"] .bay-spot{
+  animation:annivSpotBreath 4.6s ease-in-out infinite}
+@keyframes annivSpotBreath{
+  0%,100%{opacity:.14}
+  50%{opacity:.46}
+}
+#roomChrome{gap:8px}
+#randomPickBtn{font-size:13px}
+#randomPickBtn svg{transition:transform .45s var(--ease-out)}
+#randomPickBtn:hover svg{transform:rotate(90deg) scale(1.06)}
+
+/* ---------- 5) Enhanced 5-Category Entry Prop Polish ---------- */
+/* Real cover/spine overrides on book & LP transition props when populated */
+.tmb-spine.has-real{background-size:100% 100%!important;background-position:center!important}
+.tmb-cover.has-real{background-size:cover!important;background-position:center!important}
+.tmb-cover.has-real .tmb-foil,.tmb-cover.has-real .tmb-rule{opacity:0}
+.tm-lp-sleeve.has-real{background-size:cover!important;background-position:center!important}
+.tm-lp-disc.has-vinyl-tint{
+  background:radial-gradient(circle,
+    transparent 0 32.5%,
+    var(--tm-vinyl-hi,rgba(255,244,224,.12)) 33% 40%,
+    var(--tm-vinyl-base,#171411) 40.5% 97%,
+    #080706 100%)!important}
+
+/* ---------- 6) BOOKS: Physical Empty Shelf Architecture + 3D Spine Pull-Out ---------- */
+.ys-row-wrap{position:relative;padding-top:10px}
+.ys-row{
+  position:relative;
+  display:flex;align-items:flex-end;gap:3px;
+  min-height:226px;width:100%;
+  overflow-x:auto;overflow-y:visible;
+  padding:24px 20px 0 18px;
+  perspective:950px;transform-style:preserve-3d;
+  border-radius:10px 10px 3px 3px;
+  border:1px solid rgba(236,231,221,.08);
+  border-bottom:none;
+  background:
+    /* subtle architectural vertical bay dividers across the empty shelf */
+    repeating-linear-gradient(90deg,
+      transparent 0,transparent 258px,
+      rgba(255,246,230,.035) 258px,rgba(255,246,230,.035) 259px,
+      rgba(0,0,0,.28) 259px,rgba(0,0,0,.28) 261px),
+    /* recessed gallery shelf depth shadow */
+    linear-gradient(180deg,rgba(0,0,0,.56) 0%,rgba(20,17,14,.32) 22%,rgba(28,24,19,.24) 76%,rgba(0,0,0,.44) 100%);
+  box-shadow:inset 0 18px 34px rgba(0,0,0,.62),inset 0 -10px 18px rgba(0,0,0,.45);
+  scrollbar-width:thin}
+/* Physical solid shelf ledge underneath the books */
+.ys-shelf-plank{
+  position:relative;height:12px;width:100%;
+  border-radius:2px 2px 5px 5px;
+  background:linear-gradient(180deg,#3a3229 0%,#26201a 46%,#17130f 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255,244,224,.22),
+    inset 0 -1px 0 rgba(0,0,0,.75),
+    0 12px 24px rgba(0,0,0,.72)}
+/* Subtle metal bookend resting right after the last book */
+.ys-bookend{
+  flex:0 0 auto;width:7px;height:112px;margin-left:1px;
+  border-radius:2px 2px 0 0;
+  background:linear-gradient(90deg,#3d3730 0%,#27221d 55%,#181512 100%);
+  box-shadow:inset 1px 0 0 rgba(255,244,224,.18),4px 6px 14px rgba(0,0,0,.55);
+  pointer-events:none;opacity:.78}
+.ys-empty-space{
+  flex:1 1 auto;min-width:60px;height:100%;display:flex;align-items:flex-end;justify-content:flex-end;
+  padding:0 6px 14px 24px;pointer-events:none}
+.ys-empty-hint{
+  font-family:var(--font-serif);font-size:11px;letter-spacing:.14em;
+  color:rgba(214,205,190,.24);white-space:nowrap}
+
+/* Tactile 3D pull-out hover on individual book spines */
+.ys-spine{
+  transform:translate3d(0,0,0);
+  transition:transform .42s var(--ease-out),box-shadow .42s var(--ease-out),filter .36s var(--ease-out)}
+.ys-row:has(.ys-spine:hover) .ys-spine:not(:hover){
+  filter:brightness(.86)}
+.ys-spine:hover,.ys-spine:focus-visible{
+  transform:translate3d(0,-10px,28px) rotateX(-3.5deg) scale(1.035);
+  z-index:8;outline:none;
+  box-shadow:
+    0 0 0 1px rgba(255,255,255,.42),
+    0 22px 34px rgba(0,0,0,.84)}
+
+/* ---------- 7) MUSIC: Plastic-Style Colored Vinyl + Top-Opening Slide-Out ---------- */
+.lp-disc{
+  background:var(--vinyl-base,#0c0b0a);
+  transition:transform .62s var(--ease-out),box-shadow .5s var(--ease-out);
+  transform:translateY(calc(var(--disc-out,0)*-28%)) translateX(var(--lp-slide,0px)) rotate(var(--lp-disc-rot,0deg))}
+.lp-grooves,.tt-grooves{
+  background:
+    radial-gradient(circle,
+      transparent 0 33.2%,
+      var(--vinyl-sheen,rgba(255,250,242,.08)) 33.4% 40.5%,
+      rgba(0,0,0,.44) 40.8% 41.4%,
+      transparent 41.6% 55.0%,
+      rgba(0,0,0,.48) 55.2% 56.1%,
+      transparent 56.3% 71.2%,
+      rgba(0,0,0,.46) 71.4% 72.3%,
+      transparent 72.5% 86.2%,
+      rgba(0,0,0,.42) 86.4% 87.1%,
+      transparent 87.3% 97.1%,
+      var(--vinyl-rim,rgba(255,248,236,.16)) 97.6% 98.8%,
+      rgba(0,0,0,.62) 99.4% 100%),
+    repeating-radial-gradient(circle,
+      var(--vinyl-hi,#1a1816) 0 1px,
+      var(--vinyl-base,#0b0a09) 1px 2.1px,
+      var(--vinyl-mid,#221f1c) 2.1px 2.8px,
+      var(--vinyl-base,#0d0c0b) 2.8px 3.9px)}
+.tt-disc{background:var(--vinyl-base,#0c0b0a)}
+
+/* ---------- 8) MUSIC Detail: YouTube Music Direct Play Link ---------- */
+.ytm-play-btn{
+  align-self:flex-start;
+  display:inline-flex;align-items:center;gap:8px;
+  margin-top:2px;margin-bottom:2px;
+  padding:7px 14px 7px 11px;border-radius:999px;
+  font-size:12px;font-weight:500;letter-spacing:.01em;
+  color:#f4f4f2;text-decoration:none;
+  border:1px solid rgba(255,255,255,.16);
+  background:rgba(255,255,255,.06);
+  box-shadow:0 8px 20px rgba(0,0,0,.38);
+  transition:background .22s var(--ease),border-color .22s var(--ease),transform .22s var(--ease-out)}
+.ytm-play-btn[hidden]{display:none}
+.ytm-play-btn:hover{
+  background:rgba(255,255,255,.13);
+  border-color:rgba(255,255,255,.34);transform:translateY(-1px)}
+.ytm-play-btn:active{transform:translateY(0) scale(.98)}
+.ytm-play-btn .ytm-ico{display:inline-flex;color:#ff4e4e}
+.ytm-play-btn .ytm-ext{font-size:11px;opacity:.62}
+
+/* ============================================================
+   9) OBSIDIAN MINIMAL MONOCHROME SYSTEM (Zero Gold / Modern Sans)
+   Clean black surfaces, hairline white borders, crisp high-contrast
+   active pills, modern Inter + Pretendard typography throughout.
+   ============================================================ */
+#shelf,#bookYearShelf{background:radial-gradient(88% 72% at 50% 42%,#111113 0%,#09090a 58%,#050506 100%)}
+#detail.open{background:rgba(7,7,8,.97)}
+
+/* Modern geometric English typography rhythm (replaces dated wide-tracked serif) */
+.shelf-title,.detail-cat,.empty-title,.inbox-title,.studio-title,
+#fashionToolbar .t7-title,#filmToolbar .ft-title{
+  font-family:var(--font-sans);font-weight:500;letter-spacing:.12em;color:#f2f2f0}
+.t7-filter-btn>span:not(.t7-badge),.film-filter-btn>span:not(.ff-badge),
+.music-seg .ms-btn,.furn-mode-toggle button,.furn-auto-btn,
+.studio-slot-chip .ss-slot,.studio-item .si-slot,.studio-outfit .so-slots,
+.studio-figure-tag,.studio-board-empty .sbe-kicker{
+  font-family:var(--font-sans);font-weight:500;letter-spacing:.09em}
+.sp-title{font-family:var(--font-sans);font-weight:600;letter-spacing:-.01em}
+
+/* Pure monochrome minimal buttons — zero gold/amber borders or fills */
+.ghost,.glass-icon,.t7-filter-btn,.t7-studio-btn,.film-filter-btn,
+.studio-close,#fashionToolbar .t7-close,#filmToolbar .ft-close,
+#filmToolbar .ft-reset,.furn-auto-btn{
+  color:#e8e8e6;
+  border-color:rgba(255,255,255,.14);
+  background:rgba(16,16,18,.68);
+  box-shadow:none}
+.ghost:hover,.glass-icon:hover,.t7-filter-btn:hover,.t7-studio-btn:hover,
+.film-filter-btn:hover,.studio-close:hover,#fashionToolbar .t7-close:hover,
+#filmToolbar .ft-close:hover,#filmToolbar .ft-reset:hover,.furn-auto-btn:hover{
+  color:#ffffff;
+  border-color:rgba(255,255,255,.32);
+  background:rgba(255,255,255,.10)}
+
+/* Active / expanded / filled states: crisp white & obsidian minimal contrast */
+.t7-filter-btn[aria-expanded="true"],.film-filter-btn[aria-expanded="true"],
+.t7-filter-btn.has-active,.film-filter-btn.has-active,.furn-auto-btn.on{
+  color:#ffffff;
+  border-color:rgba(255,255,255,.42);
+  background:rgba(255,255,255,.14);
+  box-shadow:none}
+.t7-filter-btn .t7-badge,.film-filter-btn .ff-badge{color:#ffffff;font-family:var(--font-sans);font-weight:600}
+
+.view-switch,.music-seg,.furn-mode-toggle{
+  background:rgba(14,14,16,.78);border-color:rgba(255,255,255,.13)}
+.vs-btn.active,.music-seg .ms-btn.active,.furn-mode-toggle button.active,
+#fashionToolbar .t7-chip.active,#filmToolbar .ft-chip.active,
+#filmToolbar .ft-row .ft-chip.active,.film-craft .fc-chip.active{
+  background:#f2f2f0;color:#0a0a0b;border-color:#f2f2f0;box-shadow:none}
+
+/* Panels & toolbars: pure obsidian surfaces */
+#fashionToolbar,#filmToolbar,.inbox-panel,.studio-panel,.spine-popover{
+  border-color:rgba(255,255,255,.11);
+  background:linear-gradient(180deg,rgba(20,20,22,.96),rgba(11,11,13,.98));
+  box-shadow:0 32px 80px rgba(0,0,0,.78),inset 0 1px 0 rgba(255,255,255,.06)}
+.studio-figure{
+  background:
+    radial-gradient(76% 64% at 48% 42%,rgba(255,255,255,.075) 0%,rgba(255,255,255,.025) 44%,transparent 76%),
+    radial-gradient(110% 95% at 50% 50%,#18181b 0%,#101012 64%,#0a0a0b 100%);
+  box-shadow:0 24px 48px rgba(0,0,0,.66),inset 0 0 0 1px rgba(255,255,255,.09)}
+.studio-board-empty .sbe-kicker{color:rgba(255,255,255,.46)}
+.studio-board-empty .sbe-copy{color:rgba(255,255,255,.48)}
+.studio-figure-tag{color:rgba(255,255,255,.48)}
+.studio-layer:hover{filter:drop-shadow(0 18px 26px rgba(0,0,0,.72)) drop-shadow(0 0 12px rgba(255,255,255,.14))}
+.studio-layer.is-dragging{filter:drop-shadow(0 24px 34px rgba(0,0,0,.82)) drop-shadow(0 0 16px rgba(255,255,255,.22))}
+
+.studio-slot-chip{border-color:rgba(255,255,255,.12);background:rgba(255,255,255,.03)}
+.studio-slot-chip .ss-name{color:#d8d8d6}
+.studio-slot-chip.filled{border-color:rgba(255,255,255,.32);background:rgba(255,255,255,.10)}
+.studio-slot-chip.filled .ss-slot{color:#ffffff}
+.studio-slot-chip.filled:hover{border-color:rgba(255,255,255,.52);background:rgba(255,255,255,.16)}
+.studio-slot-chip.clear-btn:hover{border-color:rgba(255,255,255,.42);color:#ffffff;background:rgba(255,255,255,.09)}
+
+.studio-item{border-color:rgba(255,255,255,.09);background:rgba(255,255,255,.025)}
+.studio-item:hover{border-color:rgba(255,255,255,.24);background:rgba(255,255,255,.06)}
+.studio-item.equipped{border-color:rgba(255,255,255,.38);background:rgba(255,255,255,.08)}
+.studio-item .si-slot{color:#9a9a9f}
+.studio-item .si-name{color:#ececea}
+.studio-item .si-state{border-color:rgba(255,255,255,.14);color:#9a9a9f}
+.studio-item.equipped .si-state{border-color:#f2f2f0;background:#f2f2f0;color:#0a0a0b;font-weight:600}
+
+.studio-save input{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.15);color:#f3f3f1}
+.studio-save input:focus{border-color:rgba(255,255,255,.44)}
+.studio-save button{background:#f2f2f0;color:#0a0a0b;border-color:#f2f2f0;font-weight:600}
+.studio-save button:hover{background:#ffffff;border-color:#ffffff}
+.studio-msg{color:#d4d4d2}
+.studio-outfit{border-color:rgba(255,255,255,.10);background:rgba(255,255,255,.025)}
+.studio-outfit:hover{border-color:rgba(255,255,255,.34);background:rgba(255,255,255,.07)}
+.studio-outfit .studio-outfit-del:hover{color:#ffffff;border-color:rgba(255,255,255,.45);background:rgba(255,255,255,.10)}
+
+/* Music & Film detail subtle cards: pure monochrome */
+.music-desc-box,#filmDesc{
+  background:rgba(255,255,255,.035);border-color:rgba(255,255,255,.11)}
+.film-nav:hover:not(:disabled){background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.36);color:#ffffff}
+.film-syn-more,#filmToolbar .ft-empty button{color:#e6e6e4;border-bottom-color:rgba(255,255,255,.38)}
+.furn-mv-spinner{border-color:rgba(255,255,255,.16);border-top-color:#ffffff}
+
+/* Clean monochrome focus rings everywhere */
+.ghost:focus-visible,.glass-icon:focus-visible,.t7-filter-btn:focus-visible,
+.film-filter-btn:focus-visible,.studio-close:focus-visible,.studio-slot-chip:focus-visible,
+.studio-item:focus-visible,.studio-save button:focus-visible,.studio-outfit:focus-visible,
+.music-seg .ms-btn:focus-visible,.furn-mode-toggle button:focus-visible,
+#fashionToolbar .t7-chip:focus-visible,#filmToolbar .ft-chip:focus-visible,
+.film-nav:focus-visible,.film-craft .fc-chip:focus-visible,.film-similar .fs-card:focus-visible{
+  outline-color:rgba(255,255,255,.72)}
+
+/* ============================================================
+   10) MATERIALITY DESIGN SYSTEM (Superpower-inspired)
+   - Music: extracted album-cover color gradient aura
+   - Film: cinematic color-temperature gradient behind poster
+   - Fashion: knit / leather / denim / wool surface weave textures
+   - Furniture: walnut wood grain / bouclé fabric showroom backdrop
+   ============================================================ */
+#shelfAura{
+  position:absolute;inset:0;pointer-events:none;z-index:0;opacity:0;
+  transition:opacity .7s var(--ease-out),background .9s var(--ease-out);
+  background:
+    radial-gradient(52% 58% at 50% 48%,var(--aura-a,rgba(255,255,255,0)) 0%,var(--aura-b,rgba(0,0,0,0)) 54%,transparent 82%),
+    radial-gradient(70% 60% at 62% 54%,var(--aura-c,rgba(0,0,0,0)) 0%,transparent 75%)}
+#shelf[data-cat="music"] #shelfAura,
+#shelf[data-cat="film"] #shelfAura{opacity:.82}
+#shelf.receded #shelfAura{opacity:.22}
+
+#detailMaterial{
+  position:absolute;inset:0;pointer-events:none;z-index:0;opacity:0;
+  transition:opacity .9s var(--ease-out)}
+#detail.open #detailMaterial{opacity:1}
+
+/* Music & Film detail: rich ambient color gradient behind turntable / poster */
+#detail[data-cat="music"] #detailMaterial,
+#detail[data-cat="film"] #detailMaterial{
+  background:
+    radial-gradient(46% 62% at 31% 50%,var(--aura-a,rgba(255,255,255,.06)) 0%,var(--aura-b,rgba(0,0,0,0)) 58%,transparent 84%),
+    radial-gradient(56% 68% at 44% 48%,var(--aura-c,rgba(255,255,255,.03)) 0%,transparent 76%)}
+
+/* Fashion detail & shelf material weave textures (knit, leather, denim, wool) */
+#detail[data-cat="fashion"][data-mat="knit"] #detailMaterial{
+  background:
+    radial-gradient(58% 66% at 32% 50%,rgba(232,226,214,.09) 0%,transparent 70%),
+    repeating-linear-gradient(60deg,rgba(255,255,255,.022) 0 2px,transparent 2px 6px),
+    repeating-linear-gradient(-60deg,rgba(255,255,255,.018) 0 2px,transparent 2px 6px)}
+#detail[data-cat="fashion"][data-mat="leather"] #detailMaterial{
+  background:
+    radial-gradient(54% 64% at 32% 48%,rgba(210,185,155,.08) 0%,transparent 68%),
+    radial-gradient(rgba(255,255,255,.028) 1px,transparent 1px);
+  background-size:auto,10px 10px}
+#detail[data-cat="fashion"][data-mat="denim"] #detailMaterial{
+  background:
+    radial-gradient(58% 66% at 32% 50%,rgba(92,130,186,.14) 0%,transparent 70%),
+    repeating-linear-gradient(-45deg,rgba(140,175,230,.025) 0 2px,transparent 2px 5px)}
+#detail[data-cat="fashion"][data-mat="wool"] #detailMaterial{
+  background:
+    radial-gradient(58% 66% at 32% 50%,rgba(212,216,222,.08) 0%,transparent 70%),
+    repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0 1px,transparent 1px 4px),
+    repeating-linear-gradient(90deg,rgba(255,255,255,.015) 0 1px,transparent 1px 4px)}
+
+/* Furniture detail: walnut wood grain vs bouclé/fabric showroom texture */
+#detail[data-cat="furniture"][data-mat="wood"] #detailMaterial{
+  background:
+    radial-gradient(54% 64% at 32% 50%,rgba(168,118,72,.13) 0%,transparent 70%),
+    repeating-linear-gradient(88deg,rgba(196,148,98,.024) 0 3px,transparent 3px 11px,rgba(0,0,0,.18) 11px 14px)}
+#detail[data-cat="furniture"][data-mat="fabric"] #detailMaterial,
+#detail[data-cat="furniture"] #detailMaterial{
+  background:
+    radial-gradient(56% 66% at 32% 50%,rgba(232,224,210,.09) 0%,transparent 70%),
+    radial-gradient(rgba(255,255,255,.024) 1px,transparent 1px);
+  background-size:auto,12px 12px}
+
+@media (max-height:460px){
+  .ys-row{min-height:164px;padding:16px 14px 0}
+  .ys-bookend{height:80px}
+  .ys-shelf-plank{height:9px}
+  .ytm-play-btn{padding:5px 12px 5px 9px;font-size:11px;gap:6px}
+}
+
+/* ============================================================
+   11) NATIVE PORTRAIT MODE SUPPORT (Auto-Rotate Friendly)
+   Makes every screen (Room, 3D Shelf, Shelf of Years, Detail,
+   Turntable, Studio, Inbox) crisp and comfortable in portrait.
+   ============================================================ */
+@media (orientation:portrait){
+  /* Top shelf bar: allow clean wrapping on narrow 390px screens without clipping */
+  .shelf-chrome{flex-wrap:wrap;row-gap:6px;padding-bottom:6px}
+  .shelf-chrome .shelf-count{margin-left:auto}
+  .shelf-chrome .view-switch,
+  .shelf-chrome .music-seg{order:5}
+
+  /* 3D Shelf items sized proportionally to portrait width so nothing clips sideways */
+  #shelfFloor{top:73%}
+  .item{top:72%;height:min(calc(var(--stage-h) * .44 * var(--hvar,1)), calc(var(--stage-w) * .96))}
+  .item.music{height:min(calc(var(--stage-h) * .40 * var(--hvar,1)), calc(var(--stage-w) * .66))}
+  .item.furniture{height:min(calc(var(--stage-h) * .42), calc(var(--stage-w) * .78))}
+
+  /* Books Shelf of Years */
+  #bookYearShelf{padding:76px 14px 44px}
+  .ys-head{flex-wrap:wrap;gap:6px}
+  .ys-spine{--hk:.82}
+
+  /* Detail screen: vertical stack (Cover / 3D / Turntable on top, scrollable info below) */
+  #detail{flex-direction:column}
+  #detailCover{flex:0 0 42%;width:100%;min-height:0;padding:54px 18px 8px}
+  #detail[data-cat="music"] #detailCover{flex:0 0 41%}
+  #detail[data-cat="music"] #detailDisc{display:none}
+  #detail[data-cat="music"] #turntable{width:min(68vw,270px);height:auto;aspect-ratio:1/1}
+  #detail[data-cat="music"] #detailMaterial,
+  #detail[data-cat="film"] #detailMaterial{
+    background:
+      radial-gradient(66% 42% at 50% 24%,var(--aura-a,rgba(255,255,255,.06)) 0%,var(--aura-b,rgba(0,0,0,0)) 58%,transparent 86%),
+      radial-gradient(72% 48% at 50% 28%,var(--aura-c,rgba(255,255,255,.03)) 0%,transparent 76%)}
+  #detailInfo{flex:1 1 auto;min-height:0;justify-content:flex-start;gap:9px;padding:10px 20px 30px}
+  #dTitle{font-size:clamp(20px,6vw,28px)}
+  .detail-actions{bottom:8px}
+
+  /* Fashion rail & controls stay comfortably separated in portrait */
+  #shelf[data-cat="fashion"] #fashionShelfCtrl{top:calc(50% + var(--fashion-unit) * .39)}
+  #shelf[data-cat="fashion"] .shelf-foot{top:calc(50% + var(--fashion-unit) * .46)}
+}
+
+@media (prefers-reduced-motion:reduce){
+  .obj[data-anniversary="1"] .bay-spot{animation:none;opacity:.32}
+  .obj[data-cat="music"]:hover .micro-music-spin,
+  .obj[data-cat="fashion"]:hover .micro-fashion-sway{animation:none}
+}
+
+/* ============================================================
+   12) DVD CASE SHELF (FILM), LP SLEEVE SPINE (MUSIC),
+       9PM MOOD FILTER & TONIGHT SET (UP TO 3)
+   ============================================================ */
+/* Amaray 135x190mm DVD case proportions & plastic rim/spine */
+.item.film{aspect-ratio:135/190;--dvd-thick:clamp(12px,calc(var(--stage-h,600px)*.032),20px)}
+.item.film .face{border-radius:3px 4px 4px 3px;
+  box-shadow:
+    calc(var(--lift,0)*0px) calc(14px + var(--lift,0)*22px) calc(28px + var(--lift,0)*30px) rgba(0,0,0,calc(.5 + var(--lift,0)*.28)),
+    inset 0 0 0 1px rgba(255,255,255,.12),
+    inset 0 1px 0 rgba(255,255,255,.22)}
+.item.film .dvd-spine{
+  position:absolute;top:0;bottom:0;left:0;width:var(--dvd-thick);
+  transform-origin:left center;transform:rotateY(-90deg);
+  background:#151619;background-image:var(--dvd-img,none);background-size:340% 100%;background-position:left center;
+  box-shadow:inset 0 0 0 999px rgba(10,11,14,.58),inset 1px 0 0 rgba(255,255,255,.14),inset -1px 0 0 rgba(0,0,0,.6);
+  display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:2px 0 0 2px}
+.item.film .dvd-spine-title,
+.item.music .lp-spine-title{
+  writing-mode:vertical-rl;text-orientation:mixed;
+  font-family:var(--font-sans);font-size:8.5px;font-weight:500;letter-spacing:.08em;
+  color:rgba(240,240,238,.86);text-shadow:0 1px 3px rgba(0,0,0,.9);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-height:84%;padding:4px 0}
+.item.film .dvd-edge{
+  position:absolute;top:1px;bottom:1px;right:0;width:calc(var(--dvd-thick) * .72);
+  transform-origin:right center;transform:rotateY(90deg);
+  background:linear-gradient(90deg,#1d1e22,#0d0e10);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.item.film .dvd-top,.item.film .dvd-bottom{
+  position:absolute;left:1px;right:1px;height:calc(var(--dvd-thick) * .78);
+  background:linear-gradient(180deg,rgba(26,28,32,.95),rgba(12,13,15,.98));
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.item.film .dvd-top{top:0;transform-origin:center top;transform:rotateX(90deg)}
+.item.film .dvd-bottom{bottom:0;transform-origin:center bottom;transform:rotateX(-90deg)}
+
+/* LP Sleeve Spine */
+.item.music{--lp-thick:clamp(7px,calc(var(--stage-h,600px)*.018),11px)}
+.item.music .lp-spine{
+  position:absolute;top:0;bottom:0;left:0;width:var(--lp-thick);
+  transform-origin:left center;transform:rotateY(-90deg);
+  background:#171614;box-shadow:inset 0 0 0 1px rgba(255,255,255,.10);
+  display:flex;align-items:center;justify-content:center;overflow:hidden}
+.item.music .lp-spine-title{font-size:7px;letter-spacing:.06em;color:rgba(236,232,224,.78)}
+
+/* Pulled-out state for Tonight Set items (DVD / LP) */
+.item.in-set .face{
+  box-shadow:
+    0 0 0 1.5px rgba(255,255,255,.68),
+    0 24px 48px rgba(0,0,0,.85)}
+
+/* Top chrome 9PM & +SET pills */
+.tonight-bar{display:inline-flex;align-items:center;gap:6px;margin-left:8px}
+.tonight-bar[hidden]{display:none}
+.tonight-pill{
+  appearance:none;border:1px solid rgba(255,255,255,.16);
+  background:rgba(16,16,18,.72);color:#e6e6e4;
+  border-radius:999px;padding:6px 12px;font-family:var(--font-sans);
+  font-size:11px;font-weight:500;letter-spacing:.10em;cursor:pointer;
+  transition:background .2s var(--ease),color .2s var(--ease),border-color .2s var(--ease)}
+.tonight-pill:hover{border-color:rgba(255,255,255,.36);color:#ffffff;background:rgba(255,255,255,.10)}
+.tonight-pill.active{background:#f2f2f0;color:#0a0a0b;border-color:#f2f2f0;font-weight:600}
+
+/* Launch button above bottom caption when set has 1..3 items */
+.tonight-launch-btn{
+  position:absolute;left:50%;bottom:calc(46px + var(--pad-b,0px));transform:translateX(-50%);
+  z-index:28;appearance:none;border:1px solid rgba(255,255,255,.28);
+  background:#f2f2f0;color:#0a0a0b;border-radius:999px;
+  padding:8px 18px;font-family:var(--font-sans);font-size:11.5px;font-weight:600;
+  letter-spacing:.10em;cursor:pointer;white-space:nowrap;
+  box-shadow:0 14px 36px rgba(0,0,0,.65);
+  transition:transform .2s var(--ease-out),background .2s var(--ease)}
+.tonight-launch-btn[hidden]{display:none}
+.tonight-launch-btn:hover{background:#ffffff;transform:translateX(-50%) translateY(-2px)}
+.tonight-launch-btn:active{transform:translateX(-50%) scale(.97)}
+
+/* Detail screening / spin queue bar */
+.tonight-queue{
+  position:absolute;left:50%;bottom:calc(16px + var(--pad-b,0px));transform:translateX(-50%);
+  z-index:32;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 32px);
+  padding:6px 10px;border-radius:999px;
+  border:1px solid rgba(255,255,255,.14);background:rgba(12,12,14,.86);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);overflow-x:auto;scrollbar-width:none}
+.tonight-queue[hidden]{display:none}
+.tq-label{font-family:var(--font-sans);font-size:10px;font-weight:600;letter-spacing:.12em;
+  color:rgba(255,255,255,.52);white-space:nowrap;padding-left:4px}
+.tq-pills{display:flex;align-items:center;gap:5px}
+.tq-pill{appearance:none;display:inline-flex;align-items:center;gap:5px;
+  border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:#d8d8d6;
+  border-radius:999px;padding:4px 10px;font-family:var(--font-sans);font-size:11px;cursor:pointer;
+  max-width:160px;white-space:nowrap;transition:background .18s,color .18s,border-color .18s}
+.tq-pill .tq-name{overflow:hidden;text-overflow:ellipsis}
+.tq-pill .tq-num{opacity:.55;font-weight:600}
+.tq-pill.active{background:#f2f2f0;color:#0a0a0b;border-color:#f2f2f0;font-weight:600}
+.tq-pill.active .tq-num{opacity:.8}
+
+@media (max-height:460px){
+  .tonight-launch-btn{bottom:calc(38px + var(--pad-b,0px));padding:6px 14px;font-size:10.5px}
+}
+
+/* ============================================================
+   13) LONG-PRESS TO DELETE (Mobile & Desktop, All Categories)
+   ============================================================ */
+#shelf .item,#ysGroups .ys-spine{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.item.holding-delete .face,.item.holding-delete .furn-cutout,.item.holding-delete .garment-wrap{
+  filter:brightness(.78) contrast(1.06);transition:filter .35s var(--ease)}
+.item.holding-delete::after{
+  content:"";position:absolute;left:50%;top:-14px;width:28px;height:3px;border-radius:999px;
+  translate:-50% 0;background:#ff6b6b;box-shadow:0 0 12px rgba(255,107,107,.55);
+  animation:holdProgress .9s linear forwards;pointer-events:none;z-index:20}
+.ys-spine.holding-delete{filter:brightness(.72);outline:1.5px solid rgba(255,107,107,.75)}
+@keyframes holdProgress{from{width:6px;opacity:.4}to{width:46px;opacity:1}}
+
+.qd-modal{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;
+  padding:20px;background:rgba(6,6,8,.76);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.qd-modal[hidden]{display:none}
+.qd-card{width:min(340px,100%);border-radius:16px;padding:20px 20px 18px;text-align:center;
+  border:1px solid rgba(255,255,255,.14);
+  background:linear-gradient(180deg,rgba(24,24,28,.98),rgba(13,13,16,.99));
+  box-shadow:0 28px 70px rgba(0,0,0,.8)}
+.qd-kicker{margin:0 0 6px;font-size:10.5px;font-weight:600;letter-spacing:.14em;color:#8e8e94;text-transform:uppercase}
+.qd-title{margin:0 0 8px;font-size:16px;font-weight:600;color:#f4f4f2;line-height:1.35}
+.qd-sub{margin:0 0 18px;font-size:12.5px;color:#a6a6ac}
+.qd-actions{display:flex;gap:10px;justify-content:center}
+.qd-actions .ghost,.qd-del-btn{flex:1;padding:10px 14px;border-radius:999px;font-size:13px;font-weight:600;cursor:pointer}
+.qd-del-btn{appearance:none;border:1px solid rgba(255,107,107,.45);background:rgba(255,92,92,.18);color:#ff9e9e;
+  transition:background .18s,color .18s,border-color .18s}
+.qd-del-btn:hover{background:rgba(255,92,92,.32);color:#ffd0d0;border-color:rgba(255,107,107,.75)}
+.qd-del-btn:disabled{opacity:.5;cursor:default}
+
+/* ============================================================
+   14) MUSIC CUSTOM CATEGORY TAG BAR
+   ============================================================ */
+.music-tag-bar{
+  display:none;
+  position:absolute;
+  top:calc(var(--pad-t,0px) + var(--chrome-pt,12px) + 42px);
+  left:50%;
+  transform:translateX(-50%);
+  z-index:22;
+  align-items:center;
+  gap:6px;
+  max-width:calc(100% - 32px);
+  padding:4px 8px;
+  border-radius:999px;
+  background:rgba(12,12,14,.72);
+  border:1px solid rgba(255,255,255,.10);
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+  overflow-x:auto;
+  scrollbar-width:none;
+  transition:opacity .25s var(--ease)}
+.music-tag-bar::-webkit-scrollbar{display:none}
+#shelf[data-cat="music"] .music-tag-bar:not([hidden]){display:flex}
+#shelf.receded .music-tag-bar,
+body.idle #shelf:not(.receded) .music-tag-bar{opacity:0;pointer-events:none}
+.mt-pill{
+  appearance:none;
+  flex:0 0 auto;
+  height:24px;
+  padding:0 11px;
+  border-radius:999px;
+  border:1px solid transparent;
+  background:transparent;
+  color:rgba(243,243,241,.64);
+  font-family:var(--font-sans);
+  font-size:11px;
+  font-weight:500;
+  letter-spacing:.06em;
+  white-space:nowrap;
+  cursor:pointer;
+  transition:background .18s var(--ease),color .18s var(--ease),border-color .18s var(--ease)}
+.mt-pill:hover{color:#f3f3f1;background:rgba(255,255,255,.06)}
+.mt-pill.active{
+  background:#f2f2f0;
+  color:#0a0a0b;
+  border-color:#f2f2f0;
+  font-weight:600}
+@media (orientation:portrait) and (max-width:600px){
+  .music-tag-bar{top:calc(var(--pad-t,0px) + var(--chrome-pt,12px) + 78px)}
+}
+@media (max-height:460px){
+  .music-tag-bar{top:calc(var(--pad-t,0px) + var(--chrome-pt,12px) + 36px);padding:3px 6px;gap:4px}
+  .mt-pill{height:22px;padding:0 9px;font-size:10.5px}
+}
+
+/* ============================================================
+   15) MOBILE PORTRAIT MINIMAL FEED HOME (#portraitHome)
+   Landscape & desktop keep the sunlit Room; portrait shows clean rails.
+   ============================================================ */
+#portraitHome{display:none}
+body.portrait #roomViewport,
+body.portrait #roomDock,
+body.portrait #roomTrans{display:none !important}
+body.portrait #portraitHome{
+  display:flex;
+  flex-direction:column;
+  position:absolute;
+  inset:0;
+  z-index:12;
+  background:#0a0a0b;
+  color:#f3f3f1;
+  overflow:hidden}
+.ph-top{
+  flex:0 0 auto;
+  padding:calc(var(--pad-t,0px) + 12px) 16px 10px;
+  background:rgba(10,10,11,.92);
+  border-bottom:1px solid rgba(255,255,255,.07);
+  backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
+  z-index:2}
+.ph-brand-row{
+  display:flex;
+  align-items:center;
+  height:34px;
+  margin-bottom:10px;
+  padding-right:84px}
+.ph-brand{
+  margin:0;
+  font-family:var(--font-sans);
+  font-size:20px;
+  font-weight:600;
+  letter-spacing:-.03em;
+  color:#f3f3f1}
+.ph-tabs{
+  display:flex;
+  align-items:center;
+  gap:2px;
+  padding:3px;
+  border-radius:12px;
+  background:rgba(255,255,255,.055);
+  border:1px solid rgba(255,255,255,.08);
+  overflow-x:auto;
+  scrollbar-width:none}
+.ph-tabs::-webkit-scrollbar{display:none}
+.ph-tab{
+  flex:1 0 auto;
+  padding:6px 8px;
+  border-radius:9px;
+  font-family:var(--font-sans);
+  font-size:11.5px;
+  font-weight:500;
+  color:rgba(243,243,241,.58);
+  white-space:nowrap;
+  transition:background .18s var(--ease),color .18s var(--ease)}
+.ph-tab.active{
+  background:#f2f2f0;
+  color:#0a0a0b;
+  font-weight:600}
+.ph-mtags{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  margin-top:9px;
+  overflow-x:auto;
+  scrollbar-width:none}
+.ph-mtags[hidden]{display:none}
+.ph-mtags::-webkit-scrollbar{display:none}
+.ph-mtag{
+  flex:0 0 auto;
+  height:24px;
+  padding:0 11px;
+  border-radius:999px;
+  border:1px solid rgba(255,255,255,.11);
+  background:rgba(255,255,255,.04);
+  color:rgba(243,243,241,.72);
+  font-size:11px;
+  font-weight:500;
+  white-space:nowrap;
+  transition:background .18s,color .18s,border-color .18s}
+.ph-mtag.active{
+  background:#f2f2f0;
+  color:#0a0a0b;
+  border-color:#f2f2f0;
+  font-weight:600}
+.ph-body{
+  flex:1 1 auto;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+  padding:16px 16px calc(28px + var(--pad-b,0px));
+  display:flex;
+  flex-direction:column;
+  gap:24px}
+.ph-sec{
+  position:static;
+  inset:auto;
+  flex:0 0 auto;
+  display:block;
+  width:100%}
+.ph-sec-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin-bottom:10px}
+.ph-sec-title-btn{
+  display:inline-flex;
+  align-items:baseline;
+  gap:7px}
+.ph-sec-title{
+  font-size:15.5px;
+  font-weight:600;
+  letter-spacing:-.02em;
+  color:#f3f3f1}
+.ph-sec-count{
+  font-size:12px;
+  font-weight:500;
+  color:#8e8e93}
+.ph-sec-more{
+  font-size:12px;
+  color:#8e8e93;
+  padding:2px 4px}
+.ph-rail{
+  display:flex;
+  gap:10px;
+  overflow-x:auto;
+  scrollbar-width:none;
+  padding-bottom:2px}
+.ph-rail::-webkit-scrollbar{display:none}
+.ph-card{
+  display:flex;
+  flex-direction:column;
+  text-align:left;
+  padding:0;
+  transition:transform .18s var(--ease-out)}
+.ph-card:active{transform:scale(.97)}
+.ph-card-rail{flex:0 0 106px;width:106px}
+.ph-card-grid{width:100%;min-width:0}
+.ph-media{
+  position:relative;
+  width:100%;
+  border-radius:10px;
+  overflow:hidden;
+  background:linear-gradient(160deg,#18181c,#101013);
+  border:1px solid rgba(255,255,255,.09);
+  display:flex;
+  align-items:center;
+  justify-content:center}
+.ph-r-23{aspect-ratio:2/3}
+.ph-r-34{aspect-ratio:3/4}
+.ph-r-11{aspect-ratio:1/1}
+.ph-media img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  display:block}
+.ph-media.ph-contain{
+  background:radial-gradient(circle at 50% 42%,rgba(255,255,255,.06),rgba(14,14,17,.96) 76%)}
+.ph-media.ph-contain img{
+  object-fit:contain;
+  padding:8px}
+.ph-badge{
+  position:absolute;
+  top:6px;
+  left:6px;
+  padding:2px 7px;
+  border-radius:999px;
+  background:rgba(10,10,11,.72);
+  border:1px solid rgba(255,255,255,.16);
+  color:#f2f2f0;
+  font-size:9.5px;
+  font-weight:500;
+  letter-spacing:.03em;
+  backdrop-filter:blur(6px)}
+.ph-fallback{
+  padding:10px;
+  font-size:11px;
+  color:#8e8e93;
+  text-align:center;
+  line-height:1.35}
+.ph-meta{padding:6px 2px 0;min-width:0}
+.ph-title{
+  font-size:11.5px;
+  font-weight:500;
+  color:#eaeae8;
+  line-height:1.3;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis}
+.ph-sub{
+  font-size:10.5px;
+  color:#8e8e93;
+  margin-top:1px;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis}
+.ph-grid-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin-bottom:-10px}
+.ph-grid-count{
+  font-size:12px;
+  color:#8e8e93}
+.ph-shelf-pill{
+  padding:5px 12px;
+  border-radius:999px;
+  border:1px solid rgba(255,255,255,.15);
+  background:rgba(255,255,255,.05);
+  color:#f2f2f0;
+  font-size:11.5px;
+  font-weight:500}
+.ph-grid{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:12px 10px}
+.ph-empty{
+  padding:56px 0;
+  text-align:center;
+  font-size:12.5px;
+  color:#8e8e93}
+
+/* ============================================================
+   16) LANDSCAPE NOCTURNAL SANCTUARY ROOM (#darkGallery)
+   Photorealistic dark room with 5 living objects + spotlight dimming + dolly zoom.
+   ============================================================ */
+body:not(.portrait) #roomViewport,
+body:not(.portrait) #roomDock{display:none !important}
+#darkGallery{display:none}
+body:not(.portrait) #darkGallery{
+  display:block;
+  position:absolute;
+  inset:0;
+  z-index:12;
+  background:#070708;
+  color:#f3f3f1;
+  overflow:hidden}
+.dg-scene{
+  position:relative;
+  width:100%;
+  height:100%;
+  transform-origin:var(--fx,50%) var(--fy,50%);
+  transition:transform .9s var(--ease),filter .78s var(--ease),opacity .68s var(--ease);
+  will-change:transform,filter,opacity}
+.dg-stage3d{
+  position:absolute;
+  inset:0;
+  transform:perspective(1400px) scale(1.036);
+  transform-style:preserve-3d;
+  will-change:transform}
+#room.zooming .dg-scene{
+  transform:scale(1.56);
+  filter:blur(7px) brightness(.6);
+  opacity:0;
+  pointer-events:none}
+.dg-room-img{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  object-position:center 64%;
+  display:block;
+  filter:contrast(1.03) saturate(1.03) brightness(1.05);
+  user-select:none;
+  pointer-events:none}
+/* Living ambient lighting: subtle 35mm projector shimmer, arched lamp warmth & floor reflection */
+.dg-ambient-lights{
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  z-index:2;
+  mix-blend-mode:screen}
+.dg-amb-beam{
+  position:absolute;
+  left:24%;top:31%;width:24%;height:30%;
+  background:radial-gradient(ellipse 64% 48% at 38% 58%,rgba(255,241,210,.16) 0%,rgba(255,232,192,.05) 55%,transparent 80%);
+  filter:blur(12px);
+  animation:dgAmbBeam 4.8s ease-in-out infinite}
+.dg-amb-lamp{
+  position:absolute;
+  left:76%;top:36%;width:24%;height:42%;
+  background:radial-gradient(ellipse 56% 62% at 58% 36%,rgba(255,214,152,.18) 0%,rgba(255,190,118,.06) 54%,transparent 80%);
+  filter:blur(14px);
+  animation:dgAmbLamp 6.2s ease-in-out infinite}
+.dg-amb-floor{
+  position:absolute;
+  left:12%;right:12%;bottom:0;height:24%;
+  background:radial-gradient(ellipse 72% 88% at 46% 100%,rgba(255,222,174,.09) 0%,transparent 75%);
+  animation:dgAmbLamp 7.5s ease-in-out reverse infinite}
+.dg-amb-rack{
+  position:absolute;
+  left:58%;top:30%;width:22%;height:46%;
+  background:radial-gradient(ellipse 58% 62% at 50% 42%,rgba(255,226,178,.20) 0%,rgba(255,214,152,.07) 55%,transparent 82%);
+  filter:blur(14px);
+  animation:dgAmbLamp 6.8s ease-in-out infinite}
+.dg-amb-chair{
+  position:absolute;
+  left:76%;top:52%;width:24%;height:40%;
+  background:radial-gradient(ellipse 60% 64% at 54% 46%,rgba(255,222,168,.17) 0%,rgba(255,205,140,.06) 56%,transparent 82%);
+  filter:blur(14px);
+  animation:dgAmbLamp 7.4s ease-in-out reverse infinite}
+@keyframes dgAmbBeam{
+  0%,100%{opacity:.78}
+  32%{opacity:.96}
+  58%{opacity:.72}
+  81%{opacity:1}
+}
+@keyframes dgAmbLamp{
+  0%,100%{opacity:.82}
+  50%{opacity:1}
+}
+.dg-dust{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  pointer-events:none;
+  z-index:3;
+  mix-blend-mode:screen}
+.dg-vignette{
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  z-index:7;
+  background:radial-gradient(ellipse 92% 86% at 50% 50%,transparent 58%,rgba(4,4,6,.34) 100%)}
+.dg-cursor-glow{
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  z-index:4;
+  opacity:0;
+  transition:opacity .45s ease;
+  background:radial-gradient(circle 220px at var(--mx,50%) var(--my,50%),rgba(255,232,190,.085),transparent 70%)}
+#darkGallery:hover .dg-cursor-glow{opacity:1}
+.dg-dim{
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  z-index:4;
+  opacity:0;
+  transition:opacity .55s var(--ease);
+  background:radial-gradient(ellipse var(--rw,24%) var(--rh,38%) at var(--fx,50%) var(--fy,50%),
+    rgba(0,0,0,0) 0%,
+    rgba(0,0,0,.12) 44%,
+    rgba(4,4,6,.62) 86%,
+    rgba(4,4,6,.74) 100%)}
+.dg-scene.has-focus .dg-dim{opacity:1}
+.dg-svg{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  z-index:6}
+.dg-zone{cursor:pointer;outline:none}
+.dg-hit{fill:transparent}
+.dg-glow{
+  opacity:0;
+  pointer-events:none;
+  transition:opacity .55s var(--ease);
+  mix-blend-mode:screen}
+.dg-zone.is-focused .dg-glow{opacity:1}
+.dg-zone.is-intro .dg-glow{opacity:.82}
+.dg-zone[data-cat="film"].is-focused .dg-beam-glow{
+  animation:dgProjFlicker .42s ease-out 1,dgProjBreath 3.6s ease-in-out .42s infinite}
+@keyframes dgProjFlicker{
+  0%{opacity:.15}
+  24%{opacity:.95}
+  42%{opacity:.42}
+  68%{opacity:1}
+  84%{opacity:.72}
+  100%{opacity:.92}
+}
+@keyframes dgProjBreath{
+  0%,100%{opacity:.88}
+  50%{opacity:1}
+}
+.dg-zone[data-cat="furniture"].is-focused .dg-lamp-glow{
+  animation:dgLampPulse 3.4s ease-in-out infinite}
+@keyframes dgLampPulse{
+  0%,100%{opacity:.88}
+  50%{opacity:1}
+}
+
+/* Minimal Taste wordmark top-left (matches portrait home) */
+.dg-brand{
+  position:absolute;
+  top:calc(var(--pad-t,0px) + var(--chrome-pt,12px) + 3px);
+  left:calc(var(--pad-l,0px) + var(--chrome-px,18px) + 4px);
+  z-index:20;
+  font-family:var(--font-sans);
+  font-size:20px;
+  font-weight:600;
+  letter-spacing:-.03em;
+  color:rgba(243,243,241,.95);
+  text-shadow:0 2px 12px rgba(0,0,0,.65);
+  pointer-events:none;
+  user-select:none}
+
+/* Quiet bottom museum index caption on hover */
+.dg-caption{
+  position:absolute;
+  left:50%;
+  bottom:calc(14px + var(--pad-b,0px));
+  transform:translateX(-50%) translateY(6px);
+  z-index:20;
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  max-width:86vw;
+  padding:5px 14px;
+  border-radius:999px;
+  background:rgba(14,14,17,.76);
+  border:1px solid rgba(255,255,255,.10);
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+  font-family:var(--font-sans);
+  font-size:11px;
+  color:rgba(243,243,241,.78);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  pointer-events:none;
+  opacity:0;
+  transition:opacity .36s var(--ease),transform .4s var(--ease-out)}
+.dg-caption.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.dg-cap-cat{font-weight:600;letter-spacing:.12em;color:#f3f3f1}
+.dg-cap-num{color:#8e8e93;font-variant-numeric:tabular-nums}
+.dg-cap-sep{color:rgba(255,255,255,.22)}
+.dg-cap-titles{color:rgba(243,243,241,.62);overflow:hidden;text-overflow:ellipsis}
+
+@media (max-height:460px){
+  .dg-brand{font-size:15px}
+  .dg-caption{bottom:8px;font-size:10px;padding:3px 10px}
+}
+@media (prefers-reduced-motion:reduce){
+  .dg-zone[data-cat="film"].is-focused .dg-beam-glow,
+  .dg-zone[data-cat="furniture"].is-focused .dg-lamp-glow{animation:none}
+}
+
+/* ============================================================
+   17) STACKING ORIENTATION MORPH (Landscape Room ↔ Portrait List)
+   Continuous 1.15s transition: dim room → curved Bezier flight → stack/unstack.
+   ============================================================ */
+/* Subtle projection of last viewed film poster onto the room's cinema screen */
+.dg-screen-carry{
+  position:absolute;
+  left:27.8%;top:31.5%;width:17.2%;height:26.4%;
+  z-index:1;
+  background-size:cover;
+  background-position:center;
+  opacity:0;
+  mix-blend-mode:multiply;
+  filter:sepia(.35) contrast(1.08) brightness(.92) blur(.4px);
+  transform:perspective(680px) rotateY(15deg) skewY(2.2deg);
+  transform-origin:left center;
+  border-radius:1px;
+  pointer-events:none;
+  transition:opacity 1.1s var(--ease)}
+.dg-screen-carry.on{opacity:.52}
+
+/* Fixed flight stage above both room and portrait home */
+.morph-stage{
+  position:fixed;
+  inset:0;
+  z-index:26;
+  pointer-events:none;
+  overflow:hidden}
+.morph-flyer{
+  position:fixed;
+  border-radius:10px;
+  overflow:hidden;
+  background:#141418;
+  border:1px solid rgba(255,255,255,.12);
+  box-shadow:0 18px 42px rgba(0,0,0,.72);
+  will-change:transform,opacity;
+  transform-origin:center center}
+.morph-flyer img{
+  width:100%;height:100%;object-fit:cover;display:block}
+.morph-flyer.morph-contain{
+  background:radial-gradient(circle at 50% 42%,rgba(255,255,255,.06),rgba(14,14,17,.94) 76%)}
+.morph-flyer.morph-contain img{
+  object-fit:contain;padding:8px}
+/* Fashion flyers keep clean garment silhouette without heavy box feel */
+.morph-flyer.morph-cat-fashion{
+  background:transparent;
+  border-color:transparent;
+  box-shadow:none}
+
+/* During Landscape → Portrait morph: keep room underneath dimming into black while cards land */
+body.morph-to-portrait #darkGallery{
+  display:block !important;
+  z-index:11;
+  pointer-events:none}
+body.morph-to-portrait #portraitHome{
+  display:flex !important;
+  z-index:12;
+  background:transparent;
+  transition:background .55s var(--ease)}
+body.morph-to-portrait.morph-reveal-meta #portraitHome{
+  background:#0a0a0b}
+body.morph-to-portrait .ph-tabs,
+body.morph-to-portrait .ph-mtags,
+body.morph-to-portrait .ph-sec-head,
+body.morph-to-portrait .ph-grid-head,
+body.morph-to-portrait .ph-meta{
+  opacity:0;
+  transform:translateY(6px);
+  transition:opacity .38s var(--ease),transform .42s var(--ease-out)}
+body.morph-to-portrait.morph-reveal-meta .ph-tabs,
+body.morph-to-portrait.morph-reveal-meta .ph-mtags,
+body.morph-to-portrait.morph-reveal-meta .ph-sec-head,
+body.morph-to-portrait.morph-reveal-meta .ph-grid-head,
+body.morph-to-portrait.morph-reveal-meta .ph-meta{
+  opacity:1;
+  transform:translateY(0)}
+.ph-card.morph-hidden{opacity:0 !important}
+
+/* Room dimming to obsidian black (0.0~0.3s on exit, waking 0.58~1.15s on return) */
+#darkGallery .dg-scene{
+  transition:transform .9s var(--ease),filter .45s var(--ease),opacity .45s var(--ease)}
+body.morph-room-dim #darkGallery .dg-room-img{
+  filter:brightness(.14) contrast(1.08) saturate(.6);
+  transition:filter .35s var(--ease)}
+body:not(.morph-room-dim) #darkGallery .dg-room-img{
+  transition:filter .62s var(--ease)}
+body.morph-room-dim #darkGallery .dg-ambient-lights,
+body.morph-room-dim #darkGallery .dg-dust{
+  opacity:0;
+  transition:opacity .3s var(--ease)}
+body:not(.morph-room-dim) #darkGallery .dg-ambient-lights,
+body:not(.morph-room-dim) #darkGallery .dg-dust{
+  transition:opacity .65s var(--ease)}
+
+/* During Portrait → Landscape morph: room sits dark underneath while items fly back */
+body.morph-to-landscape #darkGallery{
+  display:block !important;
+  z-index:12}
+body.morph-to-landscape #portraitHome{
+  display:none !important}
