@@ -3737,3 +3737,5 @@ html body.view-shelf #portraitHome{display:flex !important;flex-direction:column
   html body.view-room #darkGallery .dg-scene{width:calc(var(--stage-h,100dvh) * 16 / 9);min-width:100%}
   html body.view-room.walking-in #darkGallery .dg-pan{overflow:hidden}
 }
+/* full screen is automatic (installed app: manifest fullscreen · browser: first tap), so no button */
+#fullscreenBtn{display:none !important}
