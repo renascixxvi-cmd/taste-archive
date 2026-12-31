@@ -3469,3 +3469,19 @@ body.portrait #portraitHome{background:#0a0a0b}
 }
 #room[data-cat="fashion"].zooming .tm-garment-sheen{animation:tmGarmentSheenSoft 1.5s ease-out both}
 @keyframes tmGarmentSheenSoft{0%,40%{opacity:0}68%{opacity:.35}100%{opacity:0}}
+/* Film entry v2: quiet projector — soft ignition, gentle focus pull, no clapper/gate jitter */
+#room[data-cat="film"].zooming .tm-clapper{display:none}
+#room[data-cat="film"].zooming .tm-film-frame-img{animation:none}
+#room[data-cat="film"].zooming .tm-film-glow{animation:tmFilmGlowSoft 1.46s ease-out both}
+@keyframes tmFilmGlowSoft{0%,14%{opacity:0}34%{opacity:.55}62%{opacity:.72}86%{opacity:.5}100%{opacity:0}}
+#room[data-cat="film"].zooming .tm-filament{animation:tmFilamentSoft 1.46s ease-out both}
+@keyframes tmFilamentSoft{0%,14%{opacity:0;scale:.4}36%{opacity:.9;scale:.96}64%{opacity:.95;scale:1}86%{opacity:.5;scale:1.04}100%{opacity:0;scale:1.08}}
+#room[data-cat="film"].zooming .tm-film-frame{animation:tmFilmFrameSoft 1.46s cubic-bezier(.22,1,.36,1) both}
+@keyframes tmFilmFrameSoft{
+  0%,44%{opacity:0;transform:scale(.86);filter:blur(7px) brightness(.78)}
+  66%{opacity:.95;transform:scale(.96);filter:blur(2.5px) brightness(.98)}
+  84%{opacity:1;transform:scale(1.0);filter:blur(0) brightness(1.01)}
+  100%{opacity:0;transform:scale(1.05);filter:blur(0)}
+}
+#room[data-cat="film"].zooming .tm-film-grain{animation:tmGrainSoft 1.46s ease-out both}
+@keyframes tmGrainSoft{0%,40%{opacity:0}62%{opacity:.16}84%{opacity:.1}100%{opacity:0}}
