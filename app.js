@@ -2827,6 +2827,7 @@ function syncModeBtn() {
 }
 if (modeBtn) modeBtn.addEventListener("click", () => {
   document.body.classList.toggle("list-mode");
+  checkOrientation(); syncStageSize(); syncRoomLayout();
   syncModeBtn();
 });
 window.addEventListener("resize", syncModeBtn, { passive: true });
