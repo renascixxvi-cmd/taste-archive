@@ -3578,3 +3578,7 @@ body.portrait #portraitHome{background:#0a0a0b}
 #ysGroupToggle button{border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.06);color:#eee;border-radius:999px;padding:6px 12px;font-size:12px;cursor:pointer}
 body.ys-cover-mode .ys-spine{--ar:.68 !important;background-image:var(--cover-img);background-size:cover;background-position:center}
 body.ys-cover-mode .ys-spine-img,body.ys-cover-mode .ys-spine-title{opacity:0}
+/* Books: spine and front both readable — thicker spine, vertical title always legible */
+.item.book{--thick:calc(var(--stage-h)*.082*var(--tvar,1))}
+.item.book .bk-spine-title{writing-mode:vertical-rl;font-size:clamp(9px,1.6vh,13px);letter-spacing:.08em;color:rgba(246,238,224,.92);text-shadow:0 1px 3px rgba(0,0,0,.7);padding:10px 0;white-space:nowrap;overflow:hidden}
+.item.book .bk-spine{background-size:cover}
