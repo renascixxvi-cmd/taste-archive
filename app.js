@@ -2222,26 +2222,39 @@ function fullscreenElementNow() {
   return document.fullscreenElement || document.webkitFullscreenElement || null;
 }
 let fsAttempted = false;
+function isFullscreenDisplayMode() {
+  return !!(window.matchMedia && window.matchMedia("(display-mode: fullscreen)").matches);
+}
 function ensureFullscreen() {
-  if (!fullscreenSupported || fsAttempted || isInstalledPwa() || fullscreenElementNow()) return;
+  // Standalone PWA still shows system bars, so only skip when already true fullscreen.
+  if (!fullscreenSupported || fsAttempted || isFullscreenDisplayMode() || fullscreenElementNow()) return;
   fsAttempted = true;
+  const fail = () => { fsAttempted = false; };
   try {
     if (fsTarget.requestFullscreen) {
-      const p = fsTarget.requestFullscreen({ navigationUI: "hide" });
+      let p;
+      try { p = fsTarget.requestFullscreen({ navigationUI: "hide" }); }
+      catch (e) { p = fsTarget.requestFullscreen(); }
       if (p && typeof p.then === "function") {
-        p.then(onFullscreenStateChange, () => {});
+        p.then(onFullscreenStateChange, () => {
+          // Some Android browsers reject the options form; retry plain once.
+          try {
+            const q = fsTarget.requestFullscreen();
+            if (q && typeof q.then === "function") q.then(onFullscreenStateChange, fail);
+          } catch (e) { fail(); }
+        });
       }
     } else if (fsTarget.webkitRequestFullscreen) {
       fsTarget.webkitRequestFullscreen();
     }
-  } catch (e) { /* browser blocks fullscreen: silently ignore */ }
+  } catch (e) { fail(); }
 }
 function onFullscreenStateChange() {
   syncStageSize(); checkOrientation(); syncRoomLayout();
   if (!shelfEl.hidden) layoutShelf();
 }
 function onFirstGestureForFullscreen(e) {
-  if (fsAttempted || isInstalledPwa()) return;
+  if (fsAttempted || isFullscreenDisplayMode()) return;
   if (e && e.target && e.target.closest && e.target.closest("input,textarea,select")) return;
   ensureFullscreen();
 }
