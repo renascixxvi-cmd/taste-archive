@@ -3601,3 +3601,5 @@ body.ys-cover-mode .ys-spine-img,body.ys-cover-mode .ys-spine-title{opacity:0}
 .ys-spine-img{object-fit:contain !important}
 .ys-row-wrap{align-items:flex-start;width:fit-content;max-width:100%}
 .ys-shelf-plank{width:100%}
+.spine-popover{width:min(190px,52vw)}
+@media (orientation:portrait){.spine-popover{width:min(170px,46vw)}}
