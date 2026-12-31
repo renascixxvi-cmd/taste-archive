@@ -381,7 +381,7 @@ const ENTRY = {
   music:     { dur: 800, stagger: 54, roomMs: 1150 },
   film:      { dur: 960, stagger: 44, roomMs: 1460 },
   fashion:   { dur: 920, stagger: 60, roomMs: 1500 },
-  furniture: { dur: 960, stagger: 60, roomMs: 1420 }
+  furniture: { dur: 920, stagger: 60, roomMs: 1700 }
 };
 
 let lastRoomFocus = { ox: 50, oy: 50, tx: "0px", ty: "0px", cat: "" };
