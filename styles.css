@@ -3525,3 +3525,19 @@ body.portrait #portraitHome{background:#0a0a0b}
   animation:tmSeamGlow 1.6s ease-out both;
 }
 @keyframes tmSeamGlow{0%{opacity:0}26%{opacity:1}62%{opacity:.85}100%{opacity:0}}
+/* Book entry v2: page-curl roll like a real notebook page.
+   The leaf carries a moving cylindrical roll highlight + trailing shadow. */
+#room[data-cat="book"].zooming .tmb-leaf{
+  background:linear-gradient(90deg,#cbb894 0%,#eee4d1 12%,#f8f2e4 46%,#e9dcc2 78%,#d8c8a8 100%);
+}
+#room[data-cat="book"].zooming .tmb-leaf::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(90deg,rgba(70,50,26,.42) 0%,rgba(70,50,26,.08) 18%,rgba(255,252,244,.34) 42%,rgba(255,252,244,.05) 58%,rgba(70,50,26,.28) 100%);
+  animation:tmCurlRoll 1.6s cubic-bezier(.3,.05,.3,1) both;
+}
+@keyframes tmCurlRoll{
+  0%,50%{opacity:0;background-position:120% 0}
+  62%{opacity:1}
+  86%{opacity:.8}
+  100%{opacity:.35}
+}
