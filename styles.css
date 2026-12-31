@@ -3556,3 +3556,20 @@ body.portrait #portraitHome{background:#0a0a0b}
 @keyframes tmShadowDrift2{0%,20%{opacity:0;transform:translate3d(-18px,10px,0)}48%{opacity:.58;transform:translate3d(-4px,3px,0)}80%{opacity:.44;transform:translate3d(14px,-4px,0)}100%{opacity:0;transform:translate3d(22px,-7px,0)}}
 #room[data-cat="furniture"].zooming .tm-chair-sheen{animation:tmChairSheen2 1.7s ease-out both}
 @keyframes tmChairSheen2{0%,34%{opacity:0;transform:translateX(-24%)}64%{opacity:.5;transform:translateX(8%)}100%{opacity:0;transform:translateX(24%)}}
+/* Furniture entry v3: tree rings become furniture — rings widen, grain straightens into form */
+#room[data-cat="furniture"].zooming .tm-chair-card{display:none !important}
+#room[data-cat="furniture"].zooming .tm-lamp-wash{
+  background:
+    repeating-radial-gradient(circle at 50% 52%, rgba(214,178,124,.55) 0 2px, rgba(120,84,48,.28) 2px 7px, rgba(60,40,22,.12) 7px 13px, transparent 13px 20px);
+  -webkit-mask-image:radial-gradient(ellipse 42% 58% at 50% 52%,#000 0%,rgba(0,0,0,.7) 55%,transparent 82%);
+  mask-image:radial-gradient(ellipse 42% 58% at 50% 52%,#000 0%,rgba(0,0,0,.7) 55%,transparent 82%);
+  mix-blend-mode:screen;
+  animation:tmRingsBecome 1.7s cubic-bezier(.16,1,.3,1) both;
+}
+@keyframes tmRingsBecome{
+  0%{opacity:0;transform:scale(.32) rotate(-4deg)}
+  28%{opacity:.95;transform:scale(.62) rotate(-1.5deg)}
+  58%{opacity:1;transform:scale(.94) rotate(0deg)}
+  82%{opacity:.9;transform:scale(1.18) scaleY(1.12)}
+  100%{opacity:0;transform:scale(1.42) scaleY(1.3)}
+}
