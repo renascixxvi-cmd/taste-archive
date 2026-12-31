@@ -3612,3 +3612,7 @@ body.ys-cover-mode .ys-spine-img,body.ys-cover-mode .ys-spine-title{opacity:0}
   linear-gradient(180deg,#171310 0%,#100d0a 55%,#0b0908 100%)}
 .ys-spine{--hk:1.62}
 @media (max-height:500px){.ys-spine{--hk:1.22}}
+/* Spines at image width — no thickness box, no black sides */
+.ys-spine{width:auto;background:transparent;box-shadow:none}
+.ys-spine-img{width:auto;height:100%;object-fit:contain}
+.ys-spine.no-spine{width:calc(var(--sh,188px)*var(--hk)*.16)}
