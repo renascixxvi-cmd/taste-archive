@@ -1057,6 +1057,21 @@ function setBookViewMode(mode) {
     const sp = e.target.closest(".ys-spine");
     if (sp && sp !== activeSpine) showPopover(sp);
   });
+  // Scrub: sweeping a finger across the shelf shows the book under the finger
+  let scrubbing = false;
+  const scrubTo = (x, y) => {
+    const el = document.elementFromPoint(x, y);
+    const sp = el && el.closest ? el.closest(".ys-spine") : null;
+    if (sp && sp !== activeSpine) showPopover(sp);
+    if (sp) positionPopover(sp);
+  };
+  ys.addEventListener("pointerdown", (e) => {
+    if (e.target.closest(".ys-spine")) { scrubbing = true; scrubTo(e.clientX, e.clientY); }
+  });
+  ys.addEventListener("pointermove", (e) => {
+    if (scrubbing || e.pointerType === "mouse") scrubTo(e.clientX, e.clientY);
+  });
+  ["pointerup","pointercancel"].forEach((t) => ys.addEventListener(t, () => { scrubbing = false; }));
   ys.addEventListener("pointerout", (e) => {
     const sp = e.target.closest(".ys-spine");
     if (sp && (!e.relatedTarget || !sp.contains(e.relatedTarget))) {

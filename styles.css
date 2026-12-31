@@ -3603,3 +3603,5 @@ body.ys-cover-mode .ys-spine-img,body.ys-cover-mode .ys-spine-title{opacity:0}
 .ys-shelf-plank{width:100%}
 .spine-popover{width:min(190px,52vw)}
 @media (orientation:portrait){.spine-popover{width:min(170px,46vw)}}
+
+.ys-row{touch-action:pan-y}
