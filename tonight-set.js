@@ -54,6 +54,7 @@
   }
 
   function applyFilter(cat, list) {
+    return list; // 9PM removed 2026-12-31
     if (cat !== "film" && cat !== "music") return list;
     if (!state[cat].ninePm) return list;
     const scored = list.map((it) => ({ it, s: moodScore(it) }));
@@ -76,19 +77,12 @@
       bar.className = "tonight-bar";
       bar.hidden = true;
       bar.innerHTML = `
-        <button type="button" class="tonight-pill" id="ninePmBtn" aria-pressed="false" title="밤 9시 무드에 맞는 작품만 선반에 올리기">9PM</button>
         <button type="button" class="tonight-pill" id="toggleSetBtn" aria-pressed="false" title="오늘 밤 세트에 담기 (최대 3개)">+ SET</button>
       `;
       const countEl = $("#shelfCount");
       if (countEl && countEl.parentNode === chrome) chrome.insertBefore(bar, countEl);
       else chrome.appendChild(bar);
 
-      $("#ninePmBtn").addEventListener("click", () => {
-        const cat = curCat();
-        if (cat !== "film" && cat !== "music") return;
-        state[cat].ninePm = !state[cat].ninePm;
-        if (typeof buildShelf === "function") buildShelf(cat, 0.55);
-      });
 
       $("#toggleSetBtn").addEventListener("click", () => {
         const cat = curCat();
@@ -158,11 +152,6 @@
       return;
     }
 
-    const nineBtn = $("#ninePmBtn");
-    if (nineBtn) {
-      nineBtn.classList.toggle("active", state[cat].ninePm);
-      nineBtn.setAttribute("aria-pressed", String(state[cat].ninePm));
-    }
 
     const items = curItems();
     const ids = new Set(state[cat].ids);
