@@ -2874,7 +2874,8 @@ body.idle #shelf:not(.receded) .music-tag-bar{opacity:0;pointer-events:none}
 body.portrait #roomViewport,
 body.portrait #roomDock,
 body.portrait #roomTrans{display:none !important}
-body.portrait #portraitHome{
+body.portrait #portraitHome,
+body:not(.portrait).list-mode #portraitHome{
   display:flex;
   flex-direction:column;
   position:absolute;
@@ -3409,3 +3410,14 @@ body.morph-to-landscape #darkGallery{
   z-index:12}
 body.morph-to-landscape #portraitHome{
   display:none !important}
+
+/* Landscape list mode: room <-> list are the two landscape postures */
+body:not(.portrait).list-mode #darkGallery,
+body:not(.portrait).list-mode #roomViewport,
+body:not(.portrait).list-mode #roomDock{display:none !important}
+body:not(.portrait).list-mode .ph-top{padding-left:28px;padding-right:28px}
+body:not(.portrait).list-mode .ph-tabs{max-width:720px}
+body:not(.portrait).list-mode .ph-body{padding-left:28px;padding-right:28px}
+body:not(.portrait).list-mode .ph-card-rail{flex-basis:132px;width:132px}
+body:not(.portrait).list-mode .ph-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:16px 14px}
+#modeBtn.fs-on{opacity:1;background:rgba(28,22,16,.46);border-color:rgba(255,244,224,.34)}

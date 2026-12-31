@@ -2816,3 +2816,17 @@ syncRoomLayout();
 checkOrientation();
 wakeChrome();
 loadData();
+
+/* Room / list modes in landscape (portrait is always list) */
+const modeBtn = $("#modeBtn");
+function syncModeBtn() {
+  if (!modeBtn) return;
+  modeBtn.hidden = effectivePortrait();
+  modeBtn.classList.toggle("fs-on", document.body.classList.contains("list-mode"));
+}
+if (modeBtn) modeBtn.addEventListener("click", () => {
+  document.body.classList.toggle("list-mode");
+  syncModeBtn();
+});
+window.addEventListener("resize", syncModeBtn, { passive: true });
+syncModeBtn();
