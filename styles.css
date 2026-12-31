@@ -3720,3 +3720,20 @@ body.view-room #fullscreenBtn:active{opacity:1}
 /* quiet list: no visible scrollbar */
 #portraitHome .ph-body{scrollbar-width:none}
 #portraitHome .ph-body::-webkit-scrollbar{display:none;width:0}
+
+/* ---- mode wins over orientation (fixes room → list flips while the phone is rotating) ----
+   The room / list choice is a body class that rotation never touches; portrait panning follows
+   the real screen orientation, so a resize race can no longer show the list in room mode. */
+html body.view-room:not(.morph-to-portrait):not(.morph-to-landscape) #darkGallery{display:block !important;
+  position:absolute;inset:0;z-index:12;background:#050506;color:#f3f3f1;overflow:hidden}
+html body.view-room:not(.morph-to-portrait):not(.morph-to-landscape) #portraitHome{display:none !important}
+html body.view-shelf #darkGallery{display:none !important}
+html body.view-shelf #portraitHome{display:flex !important;flex-direction:column;position:absolute;inset:0;z-index:12;
+  background:#0a0a0b;color:#f3f3f1;overflow:hidden}
+@media (orientation: portrait){
+  html body.view-room #darkGallery .dg-pan{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;
+    overscroll-behavior-x:contain;touch-action:pan-x;scrollbar-width:none;-ms-overflow-style:none}
+  html body.view-room #darkGallery .dg-pan::-webkit-scrollbar{display:none;width:0;height:0}
+  html body.view-room #darkGallery .dg-scene{width:calc(var(--stage-h,100dvh) * 16 / 9);min-width:100%}
+  html body.view-room.walking-in #darkGallery .dg-pan{overflow:hidden}
+}

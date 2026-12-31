@@ -4,8 +4,7 @@
              entering it plays a "walk into the room and stop in front of one wall" camera move,
              so the room never just appears cropped.
    - shelf : the image list (#portraitHome), in portrait and landscape.
-   Until the person taps the mode button, the app keeps its original automatic behaviour
-   (landscape = room, portrait = shelf, with the stacking morph when rotating).
+   Rotating the phone never changes the mode (default: room); only the button does.
    Also: inside a category (shelf / detail) the room buttons hide, and the back button stays
    out of sight until the person touches the screen, then fades away again. */
 (function () {
@@ -28,7 +27,8 @@
 
   const $ = (id) => document.getElementById(id);
   const isPortrait = () => body.classList.contains("portrait");
-  const effective = () => stored || (isPortrait() ? "shelf" : "room");
+  // rotation never changes the mode: room unless the person picked the shelf
+  const effective = () => stored || "room";
 
   /* ---------------- mode classes ---------------- */
   function apply() {
@@ -37,6 +37,7 @@
     body.classList.toggle("list-mode", !p && m === "shelf");
     body.classList.toggle("room-portrait", p && m === "room");
     body.classList.toggle("view-room", m === "room");
+    body.classList.toggle("view-shelf", m === "shelf");
     syncBtn();
     if (m === "room" && window.TasteDarkGallery && window.TasteDarkGallery.resizeDust) {
       requestAnimationFrame(() => window.TasteDarkGallery.resizeDust());
@@ -208,13 +209,12 @@
   /* ---------------- rotation (called by app.js once the size has settled) ----------------
      returns true when this module handled it (a mode was chosen), false = keep the old morph */
   function onOrientationChange(wasPortrait, nowPortrait) {
-    if (!stored) { apply(); return false; }
     apply();
-    if (stored === "room") {
+    if (effective() === "room") {
       if (nowPortrait) walkIn();
       else dollyIn();
     }
-    return true;
+    return true; // the mode stays; only its layout follows the screen
   }
 
   /* ---------------- inside a category: hide room buttons, back button on touch ---------------- */
@@ -260,7 +260,7 @@
     if (btn) btn.addEventListener("click", (e) => { e.stopPropagation(); toggle(); });
     wrapOpeners();
     apply();
-    if (stored === "room" && isPortrait()) walkIn();
+    if (effective() === "room" && isPortrait()) walkIn();
   }
 
   window.TasteViewMode = { apply, toggle, onOrientationChange, enterElement, leaveElement, effective, hasChoice: () => !!stored };

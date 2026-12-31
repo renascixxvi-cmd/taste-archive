@@ -1191,6 +1191,7 @@ function syncStageSize() {
   document.documentElement.style.setProperty("--fashion-unit", unit + "px");
   document.body.classList.toggle("portrait", portrait);
   document.body.classList.toggle("compact-landscape", w > h && h <= 560);
+  if (window.TasteViewMode) window.TasteViewMode.apply(); // keep mode classes in step with .portrait
 }
 
 /* ---------------- responsive room layout: in-scene pills vs. bottom dock ----------------
