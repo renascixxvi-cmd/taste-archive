@@ -405,12 +405,13 @@ function hydrateThematicProp(cat) {
   } else if (cat === "music") {
     const sleeveEl = $(".tm-lp-sleeve");
     const discEl = $(".tm-lp-disc");
-    const coverUrl = first && first.imageUrl || "";
+    // symbol, not a record from the archive: plain linen sleeve + black vinyl
+    const coverUrl = "";
     if (sleeveEl) {
       sleeveEl.classList.toggle("has-real", !!coverUrl);
       sleeveEl.style.backgroundImage = coverUrl ? `url("${coverUrl}")` : "";
     }
-    if (discEl && first && window.TasteV9) {
+    if (false && discEl && first && window.TasteV9) {
       const vp = window.TasteV9.vinylStyleFor(first);
       discEl.classList.add("has-vinyl-tint");
       discEl.style.setProperty("--tm-vinyl-base", vp.base);
@@ -420,7 +421,8 @@ function hydrateThematicProp(cat) {
     }
   } else if (cat === "film") {
     const frameImg = $(".tm-film-frame-img");
-    const posterUrl = first && first.imageUrl || "";
+    // symbol, not a poster from the archive: the projector's light landing on a blank screen
+    const posterUrl = "";
     if (frameImg) {
       frameImg.classList.toggle("has-real", !!posterUrl);
       frameImg.style.backgroundImage = posterUrl ? `url("${posterUrl}")` : "";

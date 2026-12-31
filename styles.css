@@ -3741,3 +3741,16 @@ html body.view-shelf #portraitHome{display:flex !important;flex-direction:column
 #fullscreenBtn{display:none !important}
 /* first screen starts with the image itself: no "Taste" wordmark (the app icon carries the name) */
 .dg-brand,.ph-brand{display:none !important}
+
+/* ---- FILM entry symbol: projector light on a blank 2.39:1 screen (no poster from the archive) ---- */
+.tm-film-frame-img:not(.has-real){
+  width:clamp(220px,min(var(--stage-w,1000px) * .52,var(--stage-h,600px) * 1.05),560px);aspect-ratio:2.39/1;border-radius:2px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='.5'/%3E%3C/svg%3E") 0 0/180px 180px,
+    radial-gradient(ellipse 70% 78% at 50% 48%,rgba(255,249,236,.96) 0%,rgba(242,232,212,.82) 42%,rgba(150,138,118,.42) 82%,rgba(60,54,46,.2) 100%);
+  background-blend-mode:soft-light,normal;
+  box-shadow:0 0 0 1px rgba(255,250,240,.18),0 0 90px rgba(255,236,200,.30),0 0 220px rgba(255,226,180,.14);
+  animation:tmProjFlicker 1.46s steps(1,end) both}
+@keyframes tmProjFlicker{0%{opacity:.0}8%{opacity:.55}11%{opacity:.25}16%{opacity:.8}21%{opacity:.62}30%,100%{opacity:1}}
+/* MUSIC entry symbol: a plain black record (no album colours from the archive) */
+.tm-lp-disc:not(.has-vinyl-tint){background:#0b0b0a}
