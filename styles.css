@@ -3633,7 +3633,8 @@ html body.portrait.room-portrait #darkGallery .dg-pan::-webkit-scrollbar{display
 html body.portrait.room-portrait #darkGallery .dg-scene{width:calc(var(--stage-h,100dvh) * 16 / 9);min-width:100%}
 html body.portrait.room-portrait #darkGallery .dg-brand{z-index:20}
 body.walking-in #darkGallery .dg-pan{overflow:hidden}
-body.walking-in #darkGallery .dg-scene{will-change:transform,filter}
+body.walking-in #darkGallery .dg-scene{will-change:transform}
+#darkGallery .dg-walk-shade{position:absolute;inset:0;z-index:15;background:#050506;opacity:0;pointer-events:none;will-change:opacity}
 /* landscape shelf mode stays the existing list-mode; portrait shelf is the default portrait list */
 
 /* floating mode button: small, no label, bottom-right where the thumb rests */

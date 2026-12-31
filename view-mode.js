@@ -52,9 +52,32 @@
     btn.title = m === "room" ? "목록으로 보기" : "방으로 보기";
   }
 
-  /* ---------------- camera moves ---------------- */
+  /* ---------------- camera moves ----------------
+     Only transform (scene) and opacity (a black shade layer) are animated, so the GPU composites
+     every frame: no filter / blur on the 1500px-wide room, no layout during the move. */
+  let shadeAnim = null;
   function stopAnim() {
     if (anim) { try { anim.cancel(); } catch (e) {} anim = null; }
+    if (shadeAnim) { try { shadeAnim.cancel(); } catch (e) {} shadeAnim = null; }
+  }
+  function shadeEl() {
+    const g = $("darkGallery");
+    if (!g) return null;
+    let s = g.querySelector(".dg-walk-shade");
+    if (!s) {
+      s = document.createElement("div");
+      s.className = "dg-walk-shade";
+      s.setAttribute("aria-hidden", "true");
+      const pan = $("dgPan");
+      if (pan && pan.nextSibling) g.insertBefore(s, pan.nextSibling); else g.appendChild(s);
+    }
+    return s;
+  }
+  function shade(frames, opts) {
+    const s = shadeEl();
+    if (!s || !s.animate) return null;
+    shadeAnim = s.animate(frames, opts);
+    return shadeAnim;
   }
 
   /* Portrait room: scroll the panorama so the chosen wall sits in the middle. */
@@ -80,8 +103,7 @@
       const left = aimAtWall(lastCat);
       if (REDUCED || !scene.animate || !W || !H || W <= vw * 1.05) {
         if (!REDUCED && scene.animate) {
-          anim = scene.animate([{ opacity: 0, filter: "brightness(.5)" }, { opacity: 1, filter: "brightness(1)" }],
-            { duration: 420, easing: "ease-out" });
+          anim = scene.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, easing: "cubic-bezier(.22,.61,.25,1)" });
           anim.onfinish = () => { anim = null; if (done) done(); };
         } else if (done) done();
         return;
@@ -90,12 +112,21 @@
       const ty0 = (H * (1 - s0)) / 2;
       const from = `translate(${left}px, ${ty0}px) scale(${s0})`;
       body.classList.add("walking-in");
+      const mid = `translate(${(left * 0.2).toFixed(1)}px, ${(ty0 * 0.16).toFixed(1)}px) scale(${(s0 + (1 - s0) * 0.86).toFixed(4)})`;
+      // 0–14%: stand at the doorway and take in the whole room · 14–80%: walk forward (slow start,
+      // steady stride) · 80–100%: last half-step that settles without overshoot
       anim = scene.animate([
-        { transformOrigin: "0 0", transform: from, filter: "brightness(.42) blur(0px)", offset: 0 },
-        { transformOrigin: "0 0", transform: from, filter: "brightness(.78) blur(0px)", offset: 0.16, easing: "cubic-bezier(.42,0,.18,1)" },
-        { transformOrigin: "0 0", transform: `translate(${left * 0.22}px, ${ty0 * 0.18}px) scale(${s0 + (1 - s0) * 0.84})`, filter: "brightness(.94) blur(.6px)", offset: 0.78, easing: "cubic-bezier(.2,.6,.3,1)" },
-        { transformOrigin: "0 0", transform: "translate(0px, 0px) scale(1)", filter: "brightness(1) blur(0px)", offset: 1 }
-      ], { duration: 1350, fill: "none" });
+        { transformOrigin: "0 0", transform: from, offset: 0 },
+        { transformOrigin: "0 0", transform: from, offset: 0.14, easing: "cubic-bezier(.45,0,.2,1)" },
+        { transformOrigin: "0 0", transform: mid, offset: 0.8, easing: "cubic-bezier(.16,.6,.3,1)" },
+        { transformOrigin: "0 0", transform: "translate(0px, 0px) scale(1)", offset: 1 }
+      ], { duration: 1400, fill: "none" });
+      // the room is dim from the doorway and brightens as you get close
+      shade([
+        { opacity: 0.62, offset: 0 },
+        { opacity: 0.38, offset: 0.14 },
+        { opacity: 0, offset: 0.86 }
+      ], { duration: 1400, easing: "cubic-bezier(.4,0,.2,1)", fill: "none" });
       const end = () => {
         anim = null; body.classList.remove("walking-in");
         // once standing in the room, the objects light up one by one so the finger knows what to touch
@@ -114,18 +145,24 @@
     if (REDUCED || !pan || !scene || !scene.animate) { done(); return; }
     const vw = pan.clientWidth, W = scene.offsetWidth, H = scene.offsetHeight;
     const left = pan.scrollLeft;
-    let to;
+    let to, origin;
     if (isPortrait() && W > vw * 1.05) {
       const s0 = vw / W;
-      to = { transformOrigin: "0 0", transform: `translate(${left}px, ${(H * (1 - s0)) / 2}px) scale(${s0})`, filter: "brightness(.3)", opacity: 0.0 };
+      origin = "0 0";
+      to = `translate(${left}px, ${((H * (1 - s0)) / 2).toFixed(1)}px) scale(${s0.toFixed(4)})`;
     } else {
-      to = { transformOrigin: "50% 50%", transform: "scale(.9)", filter: "brightness(.3)", opacity: 0 };
+      origin = "50% 55%";
+      to = "scale(.92)";
     }
     anim = scene.animate([
-      { transformOrigin: to.transformOrigin, transform: "translate(0px, 0px) scale(1)", filter: "brightness(1)", opacity: 1 },
-      to
-    ], { duration: 620, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" });
-    anim.onfinish = () => { const a = anim; anim = null; done(); requestAnimationFrame(() => { try { a.cancel(); } catch (e) {} }); };
+      { transformOrigin: origin, transform: "translate(0px, 0px) scale(1)", opacity: 1 },
+      { transformOrigin: origin, transform: to, opacity: 0, offset: 1 }
+    ], { duration: 640, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" });
+    shade([{ opacity: 0 }, { opacity: 0.7 }], { duration: 640, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" });
+    anim.onfinish = () => {
+      const a = anim, sa = shadeAnim; anim = null; shadeAnim = null; done();
+      requestAnimationFrame(() => { try { a.cancel(); } catch (e) {} try { sa && sa.cancel(); } catch (e) {} });
+    };
   }
 
   /* Landscape: list → room is a short dolly forward into the room. */
@@ -134,9 +171,10 @@
     const scene = $("dgScene");
     if (REDUCED || !scene || !scene.animate) { if (done) done(); return; }
     anim = scene.animate([
-      { transformOrigin: "50% 55%", transform: "scale(.9)", filter: "brightness(.35)", opacity: 0 },
-      { transformOrigin: "50% 55%", transform: "scale(1)", filter: "brightness(1)", opacity: 1 }
-    ], { duration: 820, easing: "cubic-bezier(.22,.61,.25,1)" });
+      { transformOrigin: "50% 55%", transform: "scale(.92)", opacity: 0 },
+      { transformOrigin: "50% 55%", transform: "scale(1)", opacity: 1 }
+    ], { duration: 860, easing: "cubic-bezier(.22,.61,.25,1)" });
+    shade([{ opacity: 0.6 }, { opacity: 0 }], { duration: 860, easing: "cubic-bezier(.4,0,.2,1)" });
     anim.onfinish = () => { anim = null; if (done) done(); };
   }
 
