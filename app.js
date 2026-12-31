@@ -1444,7 +1444,9 @@ function layoutShelf() {
     const centerF = Math.exp(-abs * abs * 1.6); // 1 at center -> 0 away
     const rotY = currentCat === "furniture" ? -30 * Math.tanh(off * 1.2)
       : currentCat === "fashion" ? -34 * Math.tanh(off * 1.25)
-      : currentCat === "book" ? -82 * Math.tanh(off * 1.45)
+      // books on both sides turn their spine to you, like volumes standing on a shelf
+      // (before: the right-hand books showed their cream page block, which read as a stack of paper)
+      : currentCat === "book" ? 80 * Math.tanh(Math.abs(off) * 1.45)
       : currentCat === "film" ? -78 * Math.tanh(off * 1.40)
       : -72 * Math.tanh(off * 1.35);
     const scale = (0.78 + 0.22 * Math.exp(-abs * 0.55)) * (1 - 0.015 * press * centerF);

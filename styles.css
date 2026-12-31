@@ -3754,3 +3754,7 @@ html body.view-shelf #portraitHome{display:flex !important;flex-direction:column
 @keyframes tmProjFlicker{0%{opacity:.0}8%{opacity:.55}11%{opacity:.25}16%{opacity:.8}21%{opacity:.62}30%,100%{opacity:1}}
 /* MUSIC entry symbol: a plain black record (no album colours from the archive) */
 .tm-lp-disc:not(.has-vinyl-tint){background:#0b0b0a}
+/* portrait books: spine thickness follows the smaller portrait book, not the tall screen */
+@media (orientation: portrait){
+  .item.book{--thick:calc(var(--stage-h)*.05*var(--tvar,1))}
+}
