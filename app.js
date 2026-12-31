@@ -380,7 +380,7 @@ const ENTRY = {
   book:      { dur: 920, stagger: 50, roomMs: 1600 },
   music:     { dur: 800, stagger: 54, roomMs: 1150 },
   film:      { dur: 960, stagger: 44, roomMs: 1460 },
-  fashion:   { dur: 920, stagger: 60, roomMs: 1300 },
+  fashion:   { dur: 920, stagger: 60, roomMs: 1500 },
   furniture: { dur: 960, stagger: 60, roomMs: 1420 }
 };
 
