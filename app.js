@@ -2160,18 +2160,27 @@ function wakeChrome() {
 let _orientInited = false;
 let _lastPortrait = null;
 let _orientMorphTimer = null;
+/* Manual rotation: null = follow device auto-rotate; true/false = forced portrait/landscape.
+   When forced differs from the physical orientation, the stage is CSS-rotated so the
+   stacking morph and layout run exactly as in the physical orientation. */
+let _manualPortrait = null;
+function physicalPortrait() { return window.innerHeight > window.innerWidth; }
+function effectivePortrait() { return _manualPortrait === null ? physicalPortrait() : _manualPortrait; }
 function checkOrientation() {
-  const portrait = window.innerHeight > window.innerWidth;
+  const portrait = effectivePortrait();
+  const physical = physicalPortrait();
   const changed = _orientInited && _lastPortrait !== portrait;
   const prev = _lastPortrait;
   _orientInited = true;
   _lastPortrait = portrait;
   document.body.classList.toggle("portrait", portrait);
-  document.body.classList.remove("guide-on", "rotated");
+  document.body.classList.remove("guide-on");
+  document.body.classList.toggle("rotated", portrait !== physical && physical);
+  document.body.classList.toggle("rotated-ccw", portrait !== physical && !physical);
   if (changed && !roomEl.hidden && window.TasteStackMorph && typeof window.TasteStackMorph.onOrientationChange === "function") {
     clearTimeout(_orientMorphTimer);
     _orientMorphTimer = setTimeout(() => {
-      const nowPortrait = window.innerHeight > window.innerWidth;
+      const nowPortrait = effectivePortrait();
       if (nowPortrait === portrait && !roomEl.hidden) {
         window.TasteStackMorph.onOrientationChange(prev, nowPortrait);
       }
@@ -2187,7 +2196,7 @@ window.addEventListener("orientationchange", () => { checkOrientation(); syncSta
    so never call requestFullscreen() repeatedly on taps (which causes flickering on Android/Samsung Internet).
    In regular browser tabs, attempt fullscreen once on the first click gesture only. */
 const fullscreenBtn = $("#fullscreenBtn");
-if (fullscreenBtn) fullscreenBtn.hidden = true;
+if (fullscreenBtn) fullscreenBtn.hidden = !fullscreenSupported && !isInstalledPwa();
 const fsTarget = document.documentElement;
 const fullscreenSupported = !!(fsTarget.requestFullscreen || fsTarget.webkitRequestFullscreen);
 function isInstalledPwa() {
@@ -2227,6 +2236,44 @@ function onFirstGestureForFullscreen(e) {
 document.addEventListener("click", onFirstGestureForFullscreen, { capture: true, passive: true });
 document.addEventListener("fullscreenchange", onFullscreenStateChange);
 document.addEventListener("webkitfullscreenchange", onFullscreenStateChange);
+function syncFullscreenBtn() {
+  if (fullscreenBtn) fullscreenBtn.classList.toggle("fs-on", !!fullscreenElementNow() || isInstalledPwa());
+}
+document.addEventListener("fullscreenchange", syncFullscreenBtn);
+document.addEventListener("webkitfullscreenchange", syncFullscreenBtn);
+syncFullscreenBtn();
+if (fullscreenBtn) fullscreenBtn.addEventListener("click", () => {
+  if (fullscreenElementNow()) {
+    (document.exitFullscreen || document.webkitExitFullscreen || function(){}).call(document);
+  } else {
+    fsAttempted = false;
+    ensureFullscreen();
+  }
+});
+/* Manual rotate button: auto -> forced opposite -> auto.
+   In fullscreen, first try the native orientation lock; CSS rotation is the fallback
+   (and the only route in a plain browser tab). */
+const rotateBtn = $("#rotateBtn");
+function applyManualOrientation() {
+  checkOrientation(); syncStageSize(); syncRoomLayout();
+  if (!shelfEl.hidden) layoutShelf();
+}
+if (rotateBtn) rotateBtn.addEventListener("click", async () => {
+  if (_manualPortrait === null) {
+    _manualPortrait = !physicalPortrait();
+    try {
+      if (fullscreenElementNow() && screen.orientation && screen.orientation.lock) {
+        await screen.orientation.lock(_manualPortrait ? "portrait" : "landscape");
+        _manualPortrait = null; // native lock took over; auto-rotate events drive layout
+      }
+    } catch (e) { /* keep CSS rotation fallback */ }
+  } else {
+    _manualPortrait = null;
+    try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) {}
+  }
+  rotateBtn.classList.toggle("fs-on", _manualPortrait !== null);
+  applyManualOrientation();
+});
 
 /* ---------------- wiring ---------------- */
 document.querySelectorAll(".obj").forEach((el) => {

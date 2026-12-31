@@ -30,6 +30,10 @@ input,select{font-family:inherit}
 #stage{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;overflow:hidden;background-color:#0a0a0b}
 body.rotated #stage{inset:auto;top:50%;left:50%;width:100dvh;height:100dvw;
   transform:translate(-50%,-50%) rotate(90deg)}
+body.rotated-ccw #stage{inset:auto;top:50%;left:50%;width:100dvh;height:100dvw;
+  transform:translate(-50%,-50%) rotate(-90deg)}
+#stage{transition:transform .62s var(--ease),width .62s var(--ease),height .62s var(--ease)}
+@media (prefers-reduced-motion:reduce){#stage{transition:none}}
 
 section{position:absolute;inset:0}
 [hidden]{display:none!important}
