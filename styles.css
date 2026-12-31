@@ -3588,3 +3588,13 @@ body.ys-cover-mode .ys-spine-img,body.ys-cover-mode .ys-spine-title{opacity:0}
 .ys-empty-hint{display:none}
 .ys-bookend{height:150px}
 @media (max-height:500px){.ys-spine{--hk:1.02}}
+/* Year shelf v2 (considered): shelf is only as wide as the books.
+   No empty bay, no box — a plank under the books, darkness around. */
+.ys-row{display:inline-flex;width:auto;max-width:100%;min-height:0;padding:6px 10px 0;border:none;background:none;box-shadow:none;overflow:visible}
+.ys-row-wrap{display:flex;flex-direction:column;align-items:flex-start}
+.ys-shelf-plank{width:auto;align-self:stretch;max-width:100%}
+.ys-empty-space{display:none}
+.ys-spine{--hk:1.42}
+.ys-spine-img{object-fit:cover}
+@media (max-height:500px){.ys-spine{--hk:1.08}}
+#bookYearShelf{padding-top:104px}
