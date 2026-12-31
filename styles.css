@@ -3487,3 +3487,19 @@ body.portrait #portraitHome{background:#0a0a0b}
 @keyframes tmGrainSoft{0%,40%{opacity:0}62%{opacity:.16}84%{opacity:.1}100%{opacity:0}}
 
 .yt-music-btn{bottom:calc(76px + env(safe-area-inset-bottom,0px)) !important;text-decoration:none}
+/* Fashion entry v3: no garment elements — wardrobe light only.
+   Two dark veils part slowly, warm light widens from the center seam. */
+#room[data-cat="fashion"].zooming .tm-garment,
+#room[data-cat="fashion"].zooming .tm-fashion-rail{display:none !important}
+#room[data-cat="fashion"].zooming .tm-atelier{
+  background:
+    linear-gradient(90deg, rgba(0,0,0,.92) 0%, rgba(0,0,0,.55) 38%, rgba(255,226,178,.20) 50%, rgba(0,0,0,.55) 62%, rgba(0,0,0,.92) 100%);
+  mix-blend-mode:normal;
+  animation:tmWardrobeLight 1.5s cubic-bezier(.22,1,.36,1) both;
+}
+@keyframes tmWardrobeLight{
+  0%{opacity:0;transform:scaleX(.18)}
+  30%{opacity:1;transform:scaleX(.42)}
+  68%{opacity:1;transform:scaleX(.86)}
+  100%{opacity:0;transform:scaleX(1.25)}
+}
