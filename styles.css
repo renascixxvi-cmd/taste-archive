@@ -3598,3 +3598,6 @@ body.ys-cover-mode .ys-spine-img,body.ys-cover-mode .ys-spine-title{opacity:0}
 .ys-spine-img{object-fit:cover}
 @media (max-height:500px){.ys-spine{--hk:1.08}}
 #bookYearShelf{padding-top:104px}
+.ys-spine-img{object-fit:contain !important}
+.ys-row-wrap{align-items:flex-start;width:fit-content;max-width:100%}
+.ys-shelf-plank{width:100%}
