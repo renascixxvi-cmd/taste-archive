@@ -36,6 +36,7 @@
     const m = effective();
     body.classList.toggle("list-mode", !p && m === "shelf");
     body.classList.toggle("room-portrait", p && m === "room");
+    body.classList.toggle("view-room", m === "room");
     syncBtn();
     if (m === "room" && window.TasteDarkGallery && window.TasteDarkGallery.resizeDust) {
       requestAnimationFrame(() => window.TasteDarkGallery.resizeDust());
