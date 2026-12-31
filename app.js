@@ -2196,9 +2196,9 @@ window.addEventListener("orientationchange", () => { checkOrientation(); syncSta
    so never call requestFullscreen() repeatedly on taps (which causes flickering on Android/Samsung Internet).
    In regular browser tabs, attempt fullscreen once on the first click gesture only. */
 const fullscreenBtn = $("#fullscreenBtn");
-if (fullscreenBtn) fullscreenBtn.hidden = !fullscreenSupported && !isInstalledPwa();
 const fsTarget = document.documentElement;
 const fullscreenSupported = !!(fsTarget.requestFullscreen || fsTarget.webkitRequestFullscreen);
+if (fullscreenBtn) fullscreenBtn.hidden = !fullscreenSupported && !isInstalledPwa();
 function isInstalledPwa() {
   return !!(
     (window.matchMedia && (window.matchMedia("(display-mode: fullscreen)").matches ||
