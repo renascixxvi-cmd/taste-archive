@@ -2163,7 +2163,7 @@ let _orientMorphTimer = null;
 /* Manual rotation: null = follow device auto-rotate; true/false = forced portrait/landscape.
    When forced differs from the physical orientation, the stage is CSS-rotated so the
    stacking morph and layout run exactly as in the physical orientation. */
-let _manualPortrait = null;
+let _manualPortrait = null; // manual rotation removed 2026-12-31: portrait = list only
 function physicalPortrait() { return window.innerHeight > window.innerWidth; }
 function effectivePortrait() { return _manualPortrait === null ? physicalPortrait() : _manualPortrait; }
 function checkOrientation() {
@@ -2275,31 +2275,8 @@ if (fullscreenBtn) fullscreenBtn.addEventListener("click", () => {
     ensureFullscreen();
   }
 });
-/* Manual rotate button: auto -> forced opposite -> auto.
-   In fullscreen, first try the native orientation lock; CSS rotation is the fallback
-   (and the only route in a plain browser tab). */
 const rotateBtn = $("#rotateBtn");
-function applyManualOrientation() {
-  checkOrientation(); syncStageSize(); syncRoomLayout();
-  if (!shelfEl.hidden) layoutShelf();
-}
-if (rotateBtn) rotateBtn.addEventListener("click", async () => {
-  if (_manualPortrait === null) {
-    _manualPortrait = !physicalPortrait();
-    try {
-      if (fullscreenElementNow() && screen.orientation && screen.orientation.lock) {
-        await screen.orientation.lock(_manualPortrait ? "portrait" : "landscape");
-        _manualPortrait = null; // native lock took over; auto-rotate events drive layout
-      }
-    } catch (e) { /* keep CSS rotation fallback */ }
-  } else {
-    _manualPortrait = null;
-    try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) {}
-  }
-  rotateBtn.classList.toggle("fs-on", _manualPortrait !== null);
-  applyManualOrientation();
-});
-
+if (rotateBtn) rotateBtn.hidden = true;
 /* ---------------- wiring ---------------- */
 document.querySelectorAll(".obj").forEach((el) => {
   el.addEventListener("click", () => openCategory(el.dataset.cat, el));
