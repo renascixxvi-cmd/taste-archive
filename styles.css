@@ -11,7 +11,7 @@
   --pad-t:env(safe-area-inset-top,0px); --pad-r:env(safe-area-inset-right,0px);
   --pad-b:env(safe-area-inset-bottom,0px); --pad-l:env(safe-area-inset-left,0px);
   /* chrome rhythm + round glass icon size (touch media tightens the padding) */
-  --chrome-px:18px; --chrome-pt:12px; --glass-btn:34px;
+  --chrome-px:18px; --chrome-pt:12px; --glass-btn:40px;
 }
 /* body.rotated turns the stage 90deg clockwise: local top = screen right, local right = screen bottom,
    local bottom = screen left, local left = screen top — remap the device insets to match. */
