@@ -3763,3 +3763,7 @@ html body.view-shelf #portraitHome{display:flex !important;flex-direction:column
 @media (orientation: landscape){
   .item.book{height:min(calc(var(--stage-h) * .50 * var(--hvar,1)), calc(var(--stage-h) * .79 - 76px - var(--pad-t)))}
 }
+/* portrait books on short screens (browser bars, ~640px tall): keep every top edge under the bar */
+@media (orientation: portrait){
+  .item.book{height:min(calc(var(--stage-h) * .44 * var(--hvar,1)), calc(var(--stage-w) * .96), calc(var(--stage-h) * .72 - 96px - var(--pad-t)))}
+}
