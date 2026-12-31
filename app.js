@@ -1103,8 +1103,11 @@ function buildShelf(cat, amp = 1) {
       const md = item.metadata || {};
       const hMm = Number(md.height_mm) || 0;
       const tMm = Number(md.thickness_mm) || 0;
-      const hvar = hMm ? Math.max(0.86, Math.min(1.12, hMm / 212)) : (0.94 + ((i * 37) % 7) / 100);
-      const tvar = tMm ? Math.max(0.65, Math.min(1.65, tMm / 24)) : (0.86 + ((i * 53) % 33) / 100);
+      const pages = Number(md.pages) || 0;
+      const hvar = hMm ? Math.max(0.78, Math.min(1.18, hMm / 212)) : (0.90 + ((i * 37) % 13) / 100);
+      const tvar = tMm ? Math.max(0.55, Math.min(1.9, tMm / 22))
+        : pages ? Math.max(0.55, Math.min(1.9, pages / 320))
+        : (0.78 + ((i * 53) % 45) / 100);
       styleVars = `--hvar:${hvar.toFixed(2)};--tvar:${tvar.toFixed(2)}`;
     }
     return `
