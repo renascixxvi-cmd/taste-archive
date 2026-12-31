@@ -230,6 +230,8 @@
             <span class="dg-amb-beam"></span>
             <span class="dg-amb-lamp"></span>
             <span class="dg-amb-floor"></span>
+            <span class="dg-amb-rack"></span>
+            <span class="dg-amb-chair"></span>
           </div>
           <canvas class="dg-dust" id="dgDust" aria-hidden="true"></canvas>
           <div class="dg-cursor-glow" aria-hidden="true"></div>

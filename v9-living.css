@@ -910,9 +910,9 @@ body:not(.portrait) #darkGallery{
   width:100%;
   height:100%;
   object-fit:cover;
-  object-position:center center;
+  object-position:center 64%;
   display:block;
-  filter:contrast(1.04) saturate(1.03);
+  filter:contrast(1.03) saturate(1.03) brightness(1.05);
   user-select:none;
   pointer-events:none}
 /* Living ambient lighting: subtle 35mm projector shimmer, arched lamp warmth & floor reflection */
@@ -939,6 +939,18 @@ body:not(.portrait) #darkGallery{
   left:12%;right:12%;bottom:0;height:24%;
   background:radial-gradient(ellipse 72% 88% at 46% 100%,rgba(255,222,174,.09) 0%,transparent 75%);
   animation:dgAmbLamp 7.5s ease-in-out reverse infinite}
+.dg-amb-rack{
+  position:absolute;
+  left:58%;top:30%;width:22%;height:46%;
+  background:radial-gradient(ellipse 58% 62% at 50% 42%,rgba(255,226,178,.20) 0%,rgba(255,214,152,.07) 55%,transparent 82%);
+  filter:blur(14px);
+  animation:dgAmbLamp 6.8s ease-in-out infinite}
+.dg-amb-chair{
+  position:absolute;
+  left:76%;top:52%;width:24%;height:40%;
+  background:radial-gradient(ellipse 60% 64% at 54% 46%,rgba(255,222,168,.17) 0%,rgba(255,205,140,.06) 56%,transparent 82%);
+  filter:blur(14px);
+  animation:dgAmbLamp 7.4s ease-in-out reverse infinite}
 @keyframes dgAmbBeam{
   0%,100%{opacity:.78}
   32%{opacity:.96}
@@ -962,7 +974,7 @@ body:not(.portrait) #darkGallery{
   inset:0;
   pointer-events:none;
   z-index:7;
-  background:radial-gradient(ellipse 84% 78% at 50% 48%,transparent 52%,rgba(4,4,6,.48) 100%)}
+  background:radial-gradient(ellipse 92% 86% at 50% 50%,transparent 58%,rgba(4,4,6,.34) 100%)}
 .dg-cursor-glow{
   position:absolute;
   inset:0;
@@ -1028,10 +1040,10 @@ body:not(.portrait) #darkGallery{
   left:calc(var(--pad-l,0px) + var(--chrome-px,18px) + 4px);
   z-index:20;
   font-family:var(--font-sans);
-  font-size:18px;
+  font-size:20px;
   font-weight:600;
   letter-spacing:-.03em;
-  color:rgba(243,243,241,.82);
+  color:rgba(243,243,241,.95);
   text-shadow:0 2px 12px rgba(0,0,0,.65);
   pointer-events:none;
   user-select:none}
