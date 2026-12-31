@@ -3605,3 +3605,10 @@ body.ys-cover-mode .ys-spine-img,body.ys-cover-mode .ys-spine-title{opacity:0}
 @media (orientation:portrait){.spine-popover{width:min(170px,46vw)}}
 
 .ys-row{touch-action:pan-y}
+/* Year shelf: no dead black — warm room light fills the space */
+#bookYearShelf{background:
+  radial-gradient(70% 55% at 28% 42%,rgba(255,214,156,.13) 0%,rgba(255,200,140,.05) 46%,transparent 74%),
+  radial-gradient(55% 45% at 82% 70%,rgba(180,140,100,.08) 0%,transparent 70%),
+  linear-gradient(180deg,#171310 0%,#100d0a 55%,#0b0908 100%)}
+.ys-spine{--hk:1.62}
+@media (max-height:500px){.ys-spine{--hk:1.22}}
