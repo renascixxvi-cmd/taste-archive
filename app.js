@@ -2229,7 +2229,17 @@ function ensureFullscreen() {
   // Standalone PWA still shows system bars, so only skip when already true fullscreen.
   if (!fullscreenSupported || fsAttempted || isFullscreenDisplayMode() || fullscreenElementNow()) return;
   fsAttempted = true;
-  const fail = () => { fsAttempted = false; };
+  const fail = (err) => {
+    fsAttempted = false;
+    if (window.__tasteFsDebug) {
+      const mode = ["fullscreen","standalone","minimal-ui","browser"].find((m) => window.matchMedia(`(display-mode: ${m})`).matches) || "?";
+      const t = document.createElement("div");
+      t.textContent = `전체 화면 실패: ${err && err.name ? err.name : "blocked"} · ${mode}`;
+      t.style.cssText = "position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:9999;background:rgba(20,16,12,.92);color:#f3ead9;padding:10px 16px;border-radius:999px;font-size:13px;border:1px solid rgba(255,244,224,.25)";
+      document.body.appendChild(t);
+      setTimeout(() => t.remove(), 4200);
+    }
+  };
   try {
     if (fsTarget.requestFullscreen) {
       let p;
@@ -2268,6 +2278,7 @@ document.addEventListener("fullscreenchange", syncFullscreenBtn);
 document.addEventListener("webkitfullscreenchange", syncFullscreenBtn);
 syncFullscreenBtn();
 if (fullscreenBtn) fullscreenBtn.addEventListener("click", () => {
+  window.__tasteFsDebug = true;
   if (fullscreenElementNow()) {
     (document.exitFullscreen || document.webkitExitFullscreen || function(){}).call(document);
   } else {
