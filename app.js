@@ -2179,17 +2179,29 @@ function checkOrientation() {
   document.body.classList.toggle("rotated-ccw", portrait !== physical && !physical);
   if (changed && !roomEl.hidden && window.TasteStackMorph && typeof window.TasteStackMorph.onOrientationChange === "function") {
     clearTimeout(_orientMorphTimer);
-    _orientMorphTimer = setTimeout(() => {
+    // Wait for the viewport size to settle (auto-rotate fires several resizes with
+    // intermediate sizes); only start the stacking morph on a stable size.
+    let lastW = window.innerWidth, lastH = window.innerHeight, tries = 0;
+    const settle = () => {
+      const w = window.innerWidth, h = window.innerHeight;
+      if ((w !== lastW || h !== lastH) && tries < 8) {
+        lastW = w; lastH = h; tries++;
+        _orientMorphTimer = setTimeout(settle, 90);
+        return;
+      }
       const nowPortrait = effectivePortrait();
       if (nowPortrait === portrait && !roomEl.hidden) {
+        syncStageSize(); syncRoomLayout();
         window.TasteStackMorph.onOrientationChange(prev, nowPortrait);
       }
-    }, 60);
+    };
+    _orientMorphTimer = setTimeout(settle, 90);
   }
   syncRoomLayout();
 }
 window.addEventListener("resize", () => { checkOrientation(); syncStageSize(); syncRoomLayout(); if (!shelfEl.hidden) layoutShelf(); });
 window.addEventListener("orientationchange", () => { checkOrientation(); syncStageSize(); syncRoomLayout(); if (!shelfEl.hidden) layoutShelf(); });
+if (window.visualViewport) window.visualViewport.addEventListener("resize", () => { checkOrientation(); syncStageSize(); syncRoomLayout(); });
 
 /* ---------------- fullscreen handling ----------------
    Installed PWA already runs in native fullscreen/standalone via manifest.webmanifest,

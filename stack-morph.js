@@ -33,7 +33,7 @@
     stageEl.id = "morphStage";
     stageEl.className = "morph-stage";
     stageEl.setAttribute("aria-hidden", "true");
-    document.body.appendChild(stageEl);
+    (document.getElementById("stage") || document.body).appendChild(stageEl);
     return stageEl;
   }
 
@@ -126,8 +126,17 @@
   }
 
   /* ---- A) LANDSCAPE ROOM → PORTRAIT LIST (1.2s) ---- */
+  function manuallyRotated() {
+    return document.body.classList.contains("rotated") || document.body.classList.contains("rotated-ccw");
+  }
   function runToPortrait() {
     clearMorph();
+    if (manuallyRotated()) {
+      document.body.classList.add("morph-to-portrait", "morph-room-dim");
+      activeTimers.push(setTimeout(() => document.body.classList.add("morph-reveal-meta"), 420));
+      activeTimers.push(setTimeout(clearMorph, 950));
+      return;
+    }
     const room = document.getElementById("room");
     if (REDUCED || !room || room.hidden) return;
 
@@ -237,6 +246,15 @@
   /* ---- B) PORTRAIT LIST → LANDSCAPE ROOM (1.2s, reverse) ---- */
   function runToLandscape(snapshot) {
     clearMorph();
+    if (manuallyRotated()) {
+      document.body.classList.add("morph-to-landscape", "morph-room-dim");
+      activeTimers.push(setTimeout(() => {
+        document.body.classList.remove("morph-room-dim");
+        if (window.TasteDarkGallery && typeof window.TasteDarkGallery.playIntro === "function") window.TasteDarkGallery.playIntro();
+      }, 480));
+      activeTimers.push(setTimeout(clearMorph, 1050));
+      return;
+    }
     const room = document.getElementById("room");
     if (REDUCED || !room || room.hidden) return;
 
@@ -348,6 +366,8 @@
     lastPortraitSnapshot = capturePortraitCards();
   }
   window.addEventListener("scroll", refreshSnapshotSoon, { capture: true, passive: true });
+  window.addEventListener("resize", () => setTimeout(refreshSnapshotSoon, 160), { passive: true });
+  setTimeout(refreshSnapshotSoon, 600);
   document.addEventListener("click", () => setTimeout(refreshSnapshotSoon, 80), { passive: true });
 
   window.TasteStackMorph = {
