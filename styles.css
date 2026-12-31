@@ -3739,3 +3739,5 @@ html body.view-shelf #portraitHome{display:flex !important;flex-direction:column
 }
 /* full screen is automatic (installed app: manifest fullscreen · browser: first tap), so no button */
 #fullscreenBtn{display:none !important}
+/* first screen starts with the image itself: no "Taste" wordmark (the app icon carries the name) */
+.dg-brand,.ph-brand{display:none !important}
