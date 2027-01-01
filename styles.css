@@ -4152,3 +4152,9 @@ button,input,select,textarea{font-family:var(--font-sans)}
 .item.music>.face,.item.music>.lp-spine,.item.music>.lp-disc{opacity:var(--item-op,1)}
 .item.music .lp-spine{left:calc(-1 * var(--lp-thick));right:auto;transform-origin:right center;transform:rotateY(-90deg)}
 .item.music .lp-spine.lp-spine-r{left:100%;right:auto;transform-origin:left center;transform:rotateY(90deg)}
+/* the record lives inside the sleeve: half the sleeve's depth behind the cover, never in its plane,
+   and it can only slip out through the open top, so it never crosses the cover or the spine walls */
+#shelf .item.music>.lp-disc{
+  transform:translateZ(calc(var(--lp-thick,9px) * -.5)) translateY(calc(var(--disc-out,0)*-28%))
+    translateX(clamp(-2%, var(--lp-slide,0px), 2%)) rotate(var(--lp-disc-rot,0deg))}
+#shelf .item.music>.face{transform:translateZ(0)}
