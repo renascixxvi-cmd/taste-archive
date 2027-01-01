@@ -381,7 +381,7 @@
             <div class="studio-figure" id="studioFigure">
               <div class="studio-board-empty" id="studioBoardEmpty">
                 <span class="sbe-kicker">FLAT-LAY BOARD</span>
-                <span class="sbe-copy">오른쪽 옷장에서 옷과 액세서리를 골라<br>컬러와 실루엣 조화를 맞춰 보세요</span>
+                <span class="sbe-copy">옷장에서 옷과 액세서리를 골라<br>컬러와 실루엣을 맞춰 보세요</span>
               </div>
               <img class="studio-layer" data-slot="BOTTOM" alt="" draggable="false" hidden>
               <img class="studio-layer" data-slot="TOP" alt="" draggable="false" hidden>
