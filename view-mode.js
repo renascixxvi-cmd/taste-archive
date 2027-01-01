@@ -255,9 +255,63 @@
     }
   }
 
+  /* long press on the mode button: a small menu with the tools that used to sit in the top bar
+     (random pick, INBOX, install when offered). Nothing else stays on screen. */
+  let pressTimer = 0, longFired = false, menuEl = null;
+  function closeMenu() {
+    if (!menuEl) return;
+    menuEl.classList.remove("open");
+    const m = menuEl; menuEl = null;
+    setTimeout(() => m.remove(), 220);
+  }
+  function openMenu(btn) {
+    closeMenu();
+    const items = [];
+    const rnd = $("randomPickBtn"), inbox = $("openInbox"), inst = $("installAppBtn");
+    if (rnd) items.push(["random", "랜덤으로 하나 꺼내보기", '<path d="M10 2.6 L11.7 8.3 L17.4 10 L11.7 11.7 L10 17.4 L8.3 11.7 L2.6 10 L8.3 8.3 Z"/>', rnd]);
+    if (inbox) items.push(["inbox", "INBOX", '<path d="M3 10.9V14.6A1.9 1.9 0 0 0 4.9 16.5H15.1A1.9 1.9 0 0 0 17 14.6V10.9"/><path d="M3 10.9L5.2 4.9A1.6 1.6 0 0 1 6.7 3.8H13.3A1.6 1.6 0 0 1 14.8 4.9L17 10.9"/><path d="M3 10.9H7L8.1 12.9H11.9L13 10.9H17"/>', inbox]);
+    if (inst && !inst.hidden) items.push(["install", "앱으로 설치", '<path d="M10 3.5V12.5"/><path d="M6.8 9.4L10 12.6L13.2 9.4"/><path d="M4 14.2V15.3A1.2 1.2 0 0 0 5.2 16.5H14.8A1.2 1.2 0 0 0 16 15.3V14.2"/>', inst]);
+    if (!items.length) return;
+    const m = document.createElement("div");
+    m.id = "viewModeMenu";
+    m.setAttribute("role", "menu");
+    m.innerHTML = items.map(([k, label, d]) =>
+      `<button type="button" role="menuitem" data-k="${k}" aria-label="${label}" title="${label}"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg></button>`).join("");
+    (btn.parentNode || document.body).appendChild(m);
+    m.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-k]");
+      if (!b) return;
+      e.stopPropagation();
+      const it = items.find((x) => x[0] === b.dataset.k);
+      closeMenu();
+      if (it && it[3]) it[3].click();
+    });
+    menuEl = m;
+    requestAnimationFrame(() => m.classList.add("open"));
+    if (navigator.vibrate) { try { navigator.vibrate(12); } catch (e) {} }
+  }
+  document.addEventListener("pointerdown", (e) => {
+    if (menuEl && !e.target.closest("#viewModeMenu") && !e.target.closest("#viewModeBtn")) closeMenu();
+  }, { capture: true, passive: true });
+
   function init() {
     const btn = $("viewModeBtn");
-    if (btn) btn.addEventListener("click", (e) => { e.stopPropagation(); toggle(); });
+    if (btn) {
+      btn.addEventListener("pointerdown", () => {
+        longFired = false;
+        clearTimeout(pressTimer);
+        pressTimer = setTimeout(() => { longFired = true; openMenu(btn); }, 480);
+      });
+      ["pointerup", "pointerleave", "pointercancel"].forEach((ev) =>
+        btn.addEventListener(ev, () => clearTimeout(pressTimer)));
+      btn.addEventListener("contextmenu", (e) => e.preventDefault());
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (longFired) { longFired = false; return; }
+        if (menuEl) { closeMenu(); return; }
+        toggle();
+      });
+    }
     wrapOpeners();
     apply();
     if (effective() === "room" && isPortrait()) walkIn();

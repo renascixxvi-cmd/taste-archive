@@ -3938,3 +3938,21 @@ html body.view-shelf #portraitHome{display:flex !important;flex-direction:column
   76%{opacity:1;transform:translateZ(-3px) rotateY(-4deg) skewY(-.8deg);animation-timing-function:cubic-bezier(.4,.05,.3,1)}
   100%{opacity:1;transform:translateZ(-3px) rotateY(-64deg) skewY(-2.8deg)}}
 .tmb-leaf,.tmb-leaf2,.tmb-leaf3{backface-visibility:visible}
+
+/* ---- shelf mode at full height (2027-01-01): no top icon row, tabs sit right under the status bar.
+   Random pick / INBOX / install live in a small menu on a long press of the mode button. ---- */
+html body.view-shelf #roomChrome{display:none !important}
+#portraitHome .ph-brand-row{display:none !important}
+#portraitHome .ph-top{padding-top:calc(var(--pad-t,0px) + 10px)}
+#viewModeMenu{position:absolute;z-index:66;right:calc(14px + var(--pad-r));bottom:calc(74px + var(--pad-b));
+  display:flex;flex-direction:column;gap:8px;padding:6px;border-radius:28px;
+  background:rgba(16,13,10,.62);border:1px solid rgba(255,244,224,.14);
+  -webkit-backdrop-filter:blur(16px) saturate(1.2);backdrop-filter:blur(16px) saturate(1.2);
+  box-shadow:0 10px 30px rgba(0,0,0,.45);
+  opacity:0;transform:translateY(8px) scale(.96);transform-origin:50% 100%;
+  transition:opacity .22s var(--ease),transform .26s cubic-bezier(.22,1,.36,1)}
+#viewModeMenu.open{opacity:1;transform:none}
+#viewModeMenu button{width:44px;height:44px;border-radius:50%;border:0;padding:0;display:flex;align-items:center;justify-content:center;
+  color:rgba(246,240,228,.92);background:transparent;-webkit-tap-highlight-color:transparent}
+#viewModeMenu button:active{background:rgba(255,244,224,.10)}
+#viewModeBtn{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
