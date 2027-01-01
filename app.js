@@ -99,7 +99,9 @@ function checkCenterTick() {
   const ci = Math.round(pos);
   if (ci !== lastTickIndex) {
     lastTickIndex = ci;
-    if (Math.abs(velocity) > 0.3) hapticTick(5); // selection tick ~8ms@0.3 native
+    // LPs: one clear tick per record as it passes the centre (felt like flipping through a crate)
+    if (currentCat === "music") hapticTick(Math.abs(velocity) > 6 ? 12 : 20);
+    else if (Math.abs(velocity) > 0.3) hapticTick(5); // selection tick ~8ms@0.3 native
   }
 }
 
