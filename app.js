@@ -1543,7 +1543,14 @@ function layoutShelf() {
     els[i].style.setProperty("--sheen-x", sheenX.toFixed(1) + "%");
     els[i].style.zIndex = String(100 - Math.round(abs * 10));
     const op = (abs > 4.6 ? 0 : 1 - 0.14 * speedFade * (1 - centerF)) * eop;
-    els[i].style.opacity = op.toFixed(3);
+    if (currentCat === "music") {
+      // opacity on the sleeve itself would flatten its 3D (the spines fold to nothing mid-swipe),
+      // so the fade goes to its parts and the sleeve stays fully 3D at every moment.
+      els[i].style.opacity = op <= 0.001 ? "0" : "";
+      els[i].style.setProperty("--item-op", op.toFixed(3));
+    } else {
+      els[i].style.opacity = op.toFixed(3);
+    }
     els[i].style.pointerEvents = abs > 4.6 ? "none" : "auto";
   }
   const ci = Math.round(pos);

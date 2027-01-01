@@ -4147,3 +4147,8 @@ button,input,select,textarea{font-family:var(--font-sans)}
 /* a spine on each edge; only the one turned toward you is drawn, so its text is never mirrored */
 .item.music .lp-spine{backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .item.music .lp-spine.lp-spine-r{left:auto;right:0;transform-origin:right center;transform:rotateY(90deg)}
+/* spines: each sits behind the cover like a real sleeve's edge, facing outward; only the
+   edge that truly faces you is drawn. The fade lives on the parts so 3D never flattens. */
+.item.music>.face,.item.music>.lp-spine,.item.music>.lp-disc{opacity:var(--item-op,1)}
+.item.music .lp-spine{left:calc(-1 * var(--lp-thick));right:auto;transform-origin:right center;transform:rotateY(-90deg)}
+.item.music .lp-spine.lp-spine-r{left:100%;right:auto;transform-origin:left center;transform:rotateY(90deg)}
