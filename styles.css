@@ -4156,5 +4156,8 @@ button,input,select,textarea{font-family:var(--font-sans)}
    and it can only slip out through the open top, so it never crosses the cover or the spine walls */
 #shelf .item.music>.lp-disc{
   transform:translateZ(calc(var(--lp-thick,9px) * -.5)) translateY(calc(var(--disc-out,0)*-28%))
-    translateX(clamp(-2%, var(--lp-slide,0px), 2%)) rotate(var(--lp-disc-rot,0deg))}
+    translateX(clamp(-2%, var(--lp-slide,0px), 2%));
+  /* only the part of the record that has come up out of the sleeve is drawn; everything still
+     inside (below the sleeve's top edge) is cut away, so nothing can show through the cover at any angle */
+  clip-path:inset(0 0 calc(100% - var(--disc-out,0) * 28% + 2.4%) 0)}
 #shelf .item.music>.face{transform:translateZ(0)}
