@@ -101,6 +101,7 @@ function checkCenterTick() {
     lastTickIndex = ci;
     // LPs: one clear tick per record as it passes the centre (felt like flipping through a crate)
     if (currentCat === "music") hapticTick(Math.abs(velocity) > 6 ? 12 : 20);
+    else if (currentCat === "book" || currentCat === "film") hapticTick(Math.abs(velocity) > 6 ? 9 : 14);
     else if (Math.abs(velocity) > 0.3) hapticTick(5); // selection tick ~8ms@0.3 native
   }
 }
@@ -1437,7 +1438,7 @@ function layoutShelf() {
       // first one clears the cover's edge, the rest step by one spine width (no overlap onto the cover)
       const a = abs, sg = Math.sign(off);
       const first = bookW * 0.6 + bookThick * 0.5 + 6;
-      const step = bookThick * 1.08 + 3;
+      const step = bookThick * 1.12 + bookW * 0.05 + 3; // spine + the sliver of cover a near-edge-on book still shows
       x = sg * (a <= 1 ? a * first : first + (a - 1) * step) * compression;
       x -= lead;
     }
@@ -1461,7 +1462,7 @@ function layoutShelf() {
       : currentCat === "fashion" ? -34 * Math.tanh(off * 1.25)
       // books on both sides turn their spine to you, like volumes standing on a shelf
       // (before: the right-hand books showed their cream page block, which read as a stack of paper)
-      : currentCat === "book" ? 80 * Math.tanh(Math.abs(off) * 1.45)
+      : currentCat === "book" ? 87 * Math.tanh(Math.abs(off) * 1.6)
       : currentCat === "film" ? -78 * Math.tanh(off * 1.40)
       : -72 * Math.tanh(off * 1.35);
     const scale = (0.78 + 0.22 * Math.exp(-abs * 0.55)) * (1 - 0.015 * press * centerF);

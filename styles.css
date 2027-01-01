@@ -370,8 +370,8 @@ body.rotated .chrome,body.guide-on .chrome{padding-right:calc(var(--chrome-px) +
   0%,52%{opacity:0;transform:translateZ(-.6px) rotateY(0deg) skewY(0deg);animation-timing-function:ease-out}
   58%{opacity:1;transform:translateZ(-.6px) rotateY(-6deg) skewY(-.6deg);animation-timing-function:cubic-bezier(.4,.05,.3,1)}
   74%{transform:translateZ(-.6px) rotateY(-58deg) skewY(-2.2deg);animation-timing-function:cubic-bezier(.3,.4,.3,1)}
-  90%{transform:translateZ(-2px) rotateY(-94deg) skewY(-.8deg);animation-timing-function:cubic-bezier(.2,.8,.3,1)}
-  100%{opacity:1;transform:translateZ(-3px) rotateY(-100deg) skewY(0deg)}
+  90%{transform:translateZ(-2px) rotateY(-106deg) skewY(-.8deg);animation-timing-function:cubic-bezier(.2,.8,.3,1)}
+  100%{opacity:1;transform:translateZ(-3px) rotateY(-112deg) skewY(0deg)}
 }
 #room[data-cat="book"].zooming .tmb-gutter{animation:tmBookGutter 1.6s linear both}
 @keyframes tmBookGutter{0%,50%{opacity:0}68%{opacity:.55}88%,100%{opacity:1}}
@@ -3923,3 +3923,18 @@ html body.view-shelf #portraitHome{display:flex !important;flex-direction:column
   html body.view-room #darkGallery .dg-room-img{transform:translate3d(calc(var(--pan-x,0px) * .035),0,0) scale(1.06);will-change:transform}
   html body.view-room #darkGallery .dg-room-fg{display:block;transform:scale(1.06)}
 }
+
+/* leaves never share a plane: each turned leaf rests at its own angle (earlier leaves lower), and the
+   waiting leaves sit a clear pixel apart, so turning pages no longer flicker through each other */
+.tmb-leaf2{transform:translateZ(-1.8px)}
+.tmb-leaf3{transform:translateZ(-3px)}
+@keyframes tmBookLeaf2{
+  0%,62%{opacity:0;transform:translateZ(-1.8px) rotateY(0deg) skewY(0deg);animation-timing-function:ease-out}
+  66%{opacity:1;transform:translateZ(-1.8px) rotateY(-5deg) skewY(-.8deg);animation-timing-function:cubic-bezier(.4,.05,.3,1)}
+  82%{transform:translateZ(-1.8px) rotateY(-62deg) skewY(-2.6deg);animation-timing-function:cubic-bezier(.3,.4,.3,1)}
+  96%,100%{opacity:1;transform:translateZ(-1.8px) rotateY(-101deg) skewY(-.4deg)}}
+@keyframes tmBookLeaf3{
+  0%,72%{opacity:0;transform:translateZ(-3px) rotateY(0deg) skewY(0deg);animation-timing-function:ease-out}
+  76%{opacity:1;transform:translateZ(-3px) rotateY(-4deg) skewY(-.8deg);animation-timing-function:cubic-bezier(.4,.05,.3,1)}
+  100%{opacity:1;transform:translateZ(-3px) rotateY(-64deg) skewY(-2.8deg)}}
+.tmb-leaf,.tmb-leaf2,.tmb-leaf3{backface-visibility:visible}
