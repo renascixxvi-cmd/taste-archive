@@ -4057,3 +4057,29 @@ html body.view-shelf #roomChrome{display:none !important}
 .tf-cast{background:linear-gradient(to right,rgba(38,26,12,.34),rgba(38,26,12,.12) 35%,rgba(38,26,12,0))}
 .tf-curl{background:linear-gradient(to right,rgba(40,28,14,.34) 0,rgba(255,255,255,.5) 13%,rgba(255,255,255,.12) 36%,
   rgba(255,255,255,0) 60%,rgba(60,44,24,0) 82%,rgba(60,44,24,.13) 100%)}
+
+/* ---- BOOKS entry v3 (2027-01-01): slower and legible. The book settles, the cover opens all the way
+   flat (so turned pages land on it), then two pages fold over; the book fades only after they land. ---- */
+.tmb-folds{position:absolute;inset:0;transform:translateZ(3px);transform-style:flat;opacity:0;pointer-events:none}
+.tmb-fold,.tmb-fold + .tmb-fold{transform:none}
+#room[data-cat="book"].zooming .tm-book3d{animation:tmBookIn3 2.3s linear both}
+#room[data-cat="book"].zooming .tmb-hinge{animation:tmBookOpen3 2.3s linear both}
+#room[data-cat="book"].zooming .tmb-gutter{animation:tmBookGutter3 2.3s linear both}
+#room[data-cat="book"].zooming .tmb-shadow{animation:tmBookShadow3 2.3s linear both}
+#room[data-cat="book"].zooming .tmb-cover{animation:none}
+@keyframes tmBookIn3{
+  0%,6%{opacity:0;transform:translate3d(-6%,3%,-60px) rotateX(16deg) rotateY(-34deg) scale(.86);animation-timing-function:cubic-bezier(.22,1,.36,1)}
+  24%{opacity:1;transform:translate3d(0,0,0) rotateX(12deg) rotateY(0deg) scale(1);animation-timing-function:cubic-bezier(.4,0,.6,1)}
+  50%{transform:translate3d(18%,1%,0) rotateX(14deg) rotateY(0deg) scale(1.02);animation-timing-function:cubic-bezier(.4,0,.6,1)}
+  92%{opacity:1;transform:translate3d(20%,0,10px) rotateX(14deg) rotateY(0deg) scale(1.05);animation-timing-function:cubic-bezier(.4,0,.6,1)}
+  100%{opacity:0;transform:translate3d(20%,-1%,30px) rotateX(14deg) rotateY(0deg) scale(1.09)}
+}
+/* cover swings open on the spine and comes to rest flat, like a book opened on a desk */
+@keyframes tmBookOpen3{
+  0%,24%{transform:translateZ(1.5px) rotateY(0deg);animation-timing-function:cubic-bezier(.5,0,.3,1)}
+  38%{transform:translateZ(1.5px) rotateY(-70deg);animation-timing-function:cubic-bezier(.25,.5,.25,1)}
+  50%,100%{transform:translateZ(1.5px) rotateY(-178deg)}
+}
+@keyframes tmBookGutter3{0%,30%{opacity:0}45%{opacity:.6}55%,100%{opacity:1}}
+@keyframes tmBookShadow3{0%,8%{opacity:0;transform:translateZ(-14px) scaleX(.7)}26%{opacity:.8;transform:translateZ(-14px) scaleX(.9)}
+  52%,92%{opacity:.9;transform:translateZ(-14px) translateX(-30%) scaleX(1.8)}100%{opacity:0;transform:translateZ(-14px) translateX(-30%) scaleX(1.85)}}

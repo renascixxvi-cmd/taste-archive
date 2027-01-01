@@ -13,13 +13,18 @@
 
   /* DOM: one fold rig per leaf. The rig spans the right page and the same width to its left, so a
      page that has gone over the spine still has room to land. */
+  // both leaves live in one flat layer so their stacking is decided by z-index, not by depth
+  // (two sheets at almost the same depth flicker through each other)
+  const layer = document.createElement("div");
+  layer.className = "tmb-folds";
+  book.appendChild(layer);
   function makeRig() {
     const rig = document.createElement("div");
     rig.className = "tmb-fold";
     rig.innerHTML =
       '<div class="tf-layer tf-page"><span class="tf-cast"></span></div>' +
       '<div class="tf-layer tf-flap"><span class="tf-curl"></span></div>';
-    book.appendChild(rig);
+    layer.appendChild(rig);
     return {
       rig,
       page: rig.querySelector(".tf-page"), flap: rig.querySelector(".tf-flap"),
@@ -52,11 +57,15 @@
       R.page.style.clipPath = css([[w, 0], [2 * w, 0], [2 * w, h], [w, h]]);
       R.flap.style.opacity = "0"; R.cast.style.opacity = "0"; return;
     }
-    const gy = h * 0.86;                                        // grabbed near the lower outer corner
+    const gy = h * 0.88;                                        // grabbed near the lower outer corner
     const C = { x: 2 * w, y: gy };
-    const e = ease(s);
+    // peel (first 22%): the corner lifts and creeps in a little, as a finger picks a page up;
+    // then the sweep over the spine accelerates and lands softly (no bounce)
+    let e, lift;
+    if (s < 0.22) { const q = s / 0.22; e = 0.07 * q * q; lift = 0.09 * (q * q * (3 - 2 * q)); }
+    else { const q = (s - 0.22) / 0.78; e = 0.07 + 0.93 * ease(q); lift = 0.09 * (1 - q) + 0.2 * Math.sin(Math.PI * q); }
     const u = w - 2 * w * e;                                    // corner travels from the edge (w) to the far side (-w)
-    const P = { x: w + u, y: gy - Math.sin(Math.PI * e) * h * 0.2 }; // and lifts on the way over
+    const P = { x: w + u, y: gy - lift * h };
     const dx = P.x - C.x, dy = P.y - C.y, d = Math.hypot(dx, dy) || 0.0001;
     const n = { x: dx / d, y: dy / d }, M = { x: (C.x + P.x) / 2, y: (C.y + P.y) / 2 };
     const page = [[w, 0], [2 * w, 0], [2 * w, h], [w, h]];
@@ -76,24 +85,31 @@
     };
     strip(R.curl, depth, ang);
     strip(R.cast, Math.min(0.42 * w, 0.32 * d + 0.03 * w), ang + Math.PI);
-    const k = clamp(d / (0.16 * w)) * clamp((1 - e) / 0.12);  // shading fades as the leaf lands
+    const k = clamp(d / (0.12 * w)) * clamp((1 - e) / 0.14);  // shading fades as the leaf lands
     R.flap.style.opacity = "1";
     R.curl.style.opacity = k.toFixed(3);
     R.cast.style.opacity = k.toFixed(3);
   }
 
-  /* the entry timeline (same 1.6s as the CSS book entry): cover swings open 0.74–1.41s,
-     first leaf 0.98–1.50s, second leaf 1.14–1.60s */
-  const LEAVES = [[980, 520], [1140, 470]];
+  /* the entry timeline (2.3s, matches the CSS book entry): cover opens flat 0.55–1.15s,
+     pages appear once the cover is out of the way (0.88s), first leaf 1.10–1.90s,
+     second leaf 1.36–2.08s, book fades 2.14–2.30s */
+  const LEAVES = [[1100, 800], [1360, 720]];
+  const SHOW_AT = 880;
   let raf = 0, t0 = 0;
   function frame(now) {
     const t = now - t0;
+    layer.style.opacity = clamp((t - SHOW_AT) / 140).toFixed(3);
     rigs.forEach((R, i) => draw(R, clamp((t - LEAVES[i][0]) / LEAVES[i][1])));
-    if (t < 1700 && room.classList.contains("zooming")) raf = requestAnimationFrame(frame);
+    // the sheet in the air is always on top; a sheet that has landed stays above the ones before it
+    rigs[0].rig.style.zIndex = "2";
+    rigs[1].rig.style.zIndex = t >= LEAVES[1][0] ? "3" : "1";
+    if (t < 2400 && room.classList.contains("zooming")) raf = requestAnimationFrame(frame);
     else reset();
   }
   function reset() {
     cancelAnimationFrame(raf); raf = 0;
+    layer.style.opacity = "0";
     rigs.forEach((R) => draw(R, 0));
   }
   function play() {
