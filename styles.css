@@ -3767,3 +3767,29 @@ html body.view-shelf #portraitHome{display:flex !important;flex-direction:column
 @media (orientation: portrait){
   .item.book{height:min(calc(var(--stage-h) * .44 * var(--hvar,1)), calc(var(--stage-w) * .96), calc(var(--stage-h) * .72 - 96px - var(--pad-t)))}
 }
+
+/* ---- BOOKS entry symbol: a blank black clothbound book (no title, no real cover) ----
+   Same opening choreography; cloth board + blind-pressed frame, cream page block. */
+.tmb-back,.tmb-cover{background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='c'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1 .35' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23c)' opacity='.55'/%3E%3C/svg%3E") 0 0/120px 120px,
+    linear-gradient(160deg,#2a2824 0%,#1b1a17 52%,#121110 100%) !important;
+  background-blend-mode:soft-light,normal}
+.tmb-back{filter:none}
+.tmb-cover{box-shadow:inset 0 0 0 1px rgba(255,250,240,.07),inset -10px 0 18px rgba(0,0,0,.35),inset 2px 0 8px rgba(0,0,0,.3),0 12px 26px rgba(0,0,0,.45)}
+.tmb-cover::before{background:radial-gradient(120% 95% at 14% 6%,rgba(255,250,238,.10) 0%,transparent 55%),
+    linear-gradient(104deg,transparent 46%,rgba(255,248,232,.05) 55%,transparent 64%)}
+.tmb-cover::after{width:12%;background:linear-gradient(90deg,rgba(0,0,0,.35),transparent)}
+/* blind-pressed frame instead of the gold TASTE foil */
+.tmb-foil,.tmb-rule{display:none !important}
+.tmb-emboss{display:block !important;position:absolute;inset:9% 11% 9% 14%;border-radius:1px;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.5),0 0 0 1px rgba(255,248,232,.06)}
+.tmb-spine{background:linear-gradient(90deg,rgba(0,0,0,.55) 0%,rgba(255,248,236,.07) 30%,rgba(0,0,0,.25) 64%,rgba(0,0,0,.6) 100%),
+    linear-gradient(160deg,#24221f,#141311) !important}
+.tmb-spine::before,.tmb-spine::after{background:linear-gradient(90deg,transparent,rgba(255,248,232,.10) 50%,transparent) !important}
+
+/* ---- FASHION entry symbol: the centre hanger carries a plain tailored coat shape ---- */
+.tm-garment-hero::before{content:"";position:absolute;left:50%;top:2%;width:62%;height:92%;transform:translateX(-50%);
+  clip-path:polygon(30% 0,43% 0,50% 14%,57% 0,70% 0,100% 14%,96% 100%,52% 100%,50% 36%,48% 100%,4% 100%,0 14%);
+  background:repeating-linear-gradient(90deg,rgba(255,255,255,.025) 0 2px,rgba(0,0,0,.06) 2px 4px),
+    linear-gradient(170deg,#3a3631 0%,#25221e 55%,#171513 100%)}
+.tm-garment-img.has-real ~ .tm-garment-sheen{opacity:inherit}

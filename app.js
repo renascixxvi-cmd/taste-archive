@@ -429,14 +429,14 @@ function hydrateThematicProp(cat) {
     }
   } else if (cat === "fashion") {
     const imgEl = $(".tm-garment-img");
-    const heroUrl = first && (first.imageUrl || (first.metadata && first.metadata.front_url)) || "";
+    const heroUrl = ""; // symbol, not a garment from the archive: a plain tailored coat shape
     if (imgEl) {
       if (heroUrl) { imgEl.src = heroUrl; imgEl.classList.add("has-real"); }
       else { imgEl.removeAttribute("src"); imgEl.classList.remove("has-real"); }
     }
   } else if (cat === "furniture") {
     const imgEl = $(".tm-chair-img");
-    const chairUrl = first && first.imageUrl || "";
+    const chairUrl = ""; // symbol only: the lamp's pool of light, no chair photo from the archive
     if (imgEl) {
       if (chairUrl) { imgEl.src = chairUrl; imgEl.classList.add("has-real"); }
       else { imgEl.removeAttribute("src"); imgEl.classList.remove("has-real"); }
