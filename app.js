@@ -1412,6 +1412,13 @@ function layoutShelf() {
   const compression = 1 - Math.min(speed * 0.02, 0.09);
   const speedFade = Math.min(speed / 5, 1); // motion-blur illusion on neighbors
   const nowMs = performance.now();
+  // books: measure once per frame (before any writes) so side books can sit clear of the focal cover
+  let bookW = 0, bookThick = 0;
+  if (currentCat === "book" && els.length) {
+    const ci = Math.max(0, Math.min(els.length - 1, Math.round(pos)));
+    bookW = els[ci].offsetWidth || stageH * 0.37;
+    bookThick = stageH * (screenPortrait() ? 0.05 : 0.082);
+  }
   for (let i = 0; i < els.length; i++) {
     const off = i - pos;
     const abs = Math.abs(off);
@@ -1424,6 +1431,12 @@ function layoutShelf() {
       // Anchor the focal book gently left-of-center so remaining books flow naturally to the right
       const stageW = $("#stage").clientWidth || 844;
       const lead = stageW > 640 ? Math.min(stageW * 0.13, 148) : 0;
+      // side books stand beside the focal cover, spine forward, packed like a shelf:
+      // first one clears the cover's edge, the rest step by one spine width (no overlap onto the cover)
+      const a = abs, sg = Math.sign(off);
+      const first = bookW * 0.6 + bookThick * 0.5 + 6;
+      const step = bookThick * 1.08 + 3;
+      x = sg * (a <= 1 ? a * first : first + (a - 1) * step) * compression;
       x -= lead;
     }
     if (currentCat === "fashion") {
@@ -1500,7 +1513,7 @@ function layoutShelf() {
     const cssRotX = erx;
     const cssRotZ = currentCat === "fashion" ? 0 : lean + erz;
     els[i].style.transform =
-      `translate(-50%,${ty}) translateX(${(x + ex).toFixed(2)}px) translateY(${(-lift + ey).toFixed(2)}px) translateZ(${(-abs * 46 + centerF * 30 + setZ + ez).toFixed(1)}px) rotateY(${cssRotY.toFixed(2)}deg) rotateX(${cssRotX.toFixed(2)}deg) rotateZ(${cssRotZ.toFixed(3)}deg) scale(${(scale * esc).toFixed(4)})`;
+      `translate(-50%,${ty}) translateX(${(x + ex).toFixed(2)}px) translateY(${(-lift + ey).toFixed(2)}px) translateZ(${(-abs * 46 + centerF * 30 + setZ + ez + (currentCat === "book" ? -Math.min(abs, 1) * bookW * 0.52 : 0)).toFixed(1)}px) rotateY(${cssRotY.toFixed(2)}deg) rotateX(${cssRotX.toFixed(2)}deg) rotateZ(${cssRotZ.toFixed(3)}deg) scale(${(scale * esc).toFixed(4)})`;
     els[i].style.setProperty("--shade", shade.toFixed(3));
     // per-object life: LP slides out + spins at center, book opens a
     // whisper showing its page block, furniture turntable-sways,
