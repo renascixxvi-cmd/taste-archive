@@ -4140,3 +4140,10 @@ button,input,select,textarea{font-family:var(--font-sans)}
 .studio-panel,.studio-side,.studio-body,#filmToolbar,#fashionToolbar,.inbox-panel,#detailInfo{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.14) transparent}
 .studio-panel ::-webkit-scrollbar,.studio-side::-webkit-scrollbar,.studio-body::-webkit-scrollbar,.inbox-panel ::-webkit-scrollbar{width:4px;height:4px;background:transparent}
 .studio-panel ::-webkit-scrollbar-thumb,.studio-side::-webkit-scrollbar-thumb,.studio-body::-webkit-scrollbar-thumb,.inbox-panel ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.14);border-radius:2px}
+
+/* ===== Jan 1 · MUSIC without type rows; spines read the right way on both sides ===== */
+.music-seg,#shelf[data-cat="music"] .music-seg,
+.music-tag-bar,#shelf[data-cat="music"] .music-tag-bar:not([hidden]){display:none !important}
+/* a spine on each edge; only the one turned toward you is drawn, so its text is never mirrored */
+.item.music .lp-spine{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.item.music .lp-spine.lp-spine-r{left:auto;right:0;transform-origin:right center;transform:rotateY(90deg)}

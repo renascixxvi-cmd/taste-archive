@@ -767,6 +767,8 @@
       .map(([tag]) => tag);
   }
   function applyMusicView(list) {
+    // Jan 1: the type/tag rows are gone from MUSIC, so nothing may stay filtered out of sight.
+    musicState.tab = "ALL"; musicState.tag = "ALL";
     let arr = Array.isArray(list) ? list.slice() : [];
     if (musicState.tab === "TRACKS") arr = arr.filter((it) => !isAlbumItem(it));
     else if (musicState.tab === "ALBUMS") arr = arr.filter((it) => isAlbumItem(it));

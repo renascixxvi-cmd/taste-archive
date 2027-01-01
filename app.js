@@ -818,7 +818,7 @@ function shelfItemHTML(item, i, cat) {
   if (cat === "music") {
     const vStyle = window.TasteV9 ? window.TasteV9.vinylCssVars(item) : "";
     return `
-    <div class="lp-disc" ${vStyle ? `style="${vStyle}"` : ""} aria-hidden="true"><div class="lp-spin"><div class="lp-grooves"></div><div class="lp-label" ${item.imageUrl ? `style="background-image:url('${item.imageUrl}')"` : ""}></div></div><div class="lp-glint"></div></div><div class="lp-spine" aria-hidden="true"><span class="lp-spine-title">${escapeHtml(item.title)}</span></div>${face}`;
+    <div class="lp-disc" ${vStyle ? `style="${vStyle}"` : ""} aria-hidden="true"><div class="lp-spin"><div class="lp-grooves"></div><div class="lp-label" ${item.imageUrl ? `style="background-image:url('${item.imageUrl}')"` : ""}></div></div><div class="lp-glint"></div></div><div class="lp-spine" aria-hidden="true"><span class="lp-spine-title">${escapeHtml(item.title)}</span></div><div class="lp-spine lp-spine-r" aria-hidden="true"><span class="lp-spine-title">${escapeHtml(item.title)}</span></div>${face}`;
   }
   if (cat === "book") {
     const spine = (item.metadata && item.metadata.spine_url) || item.spineUrl || "";
