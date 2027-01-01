@@ -4043,3 +4043,17 @@ html body.view-shelf #roomChrome{display:none !important}
   88%{opacity:1;transform:translate3d(-7%,2%,0) rotateX(33deg) scale(1.05);animation-timing-function:cubic-bezier(.4,0,.6,1)}
   100%{opacity:0;transform:translate3d(-8%,1%,0) rotateX(34deg) scale(1.08)}
 }
+
+/* ---- BOOKS entry: paper-fold leaves (book-turn.js) replace the rigid CSS leaves ---- */
+.tm-book3d.has-fold .tmb-leaf{display:none !important}
+.tmb-fold{position:absolute;top:1.8%;bottom:1.8%;left:-79%;width:178%;pointer-events:none;transform:translateZ(-.4px)}
+.tmb-fold + .tmb-fold{transform:translateZ(-.9px)}
+.tf-layer{position:absolute;inset:0;overflow:hidden}
+.tf-page{background:
+  repeating-linear-gradient(180deg,transparent 0 13px,rgba(112,88,54,.07) 13px 14px) 0 14%/100% 72% no-repeat,
+  linear-gradient(90deg,#d9ccb1 50%,#efe6d3 53%,#f7f0e2 75%,#ece1cb 100%)}
+.tf-flap{opacity:0;background:linear-gradient(90deg,#e9dfca 0%,#f3ebdb 60%,#e4d8c0 100%)}
+.tf-cast,.tf-curl{position:absolute;transform-origin:0 50%;opacity:0;will-change:transform,opacity}
+.tf-cast{background:linear-gradient(to right,rgba(38,26,12,.34),rgba(38,26,12,.12) 35%,rgba(38,26,12,0))}
+.tf-curl{background:linear-gradient(to right,rgba(40,28,14,.34) 0,rgba(255,255,255,.5) 13%,rgba(255,255,255,.12) 36%,
+  rgba(255,255,255,0) 60%,rgba(60,44,24,0) 82%,rgba(60,44,24,.13) 100%)}

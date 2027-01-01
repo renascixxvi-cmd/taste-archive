@@ -1,5 +1,5 @@
 /* Taste 독립 PWA 서비스 워커 — 취향 아카이브 (renascixxvi-cmd/taste-archive)
-   버전: taste-v98
+   버전: taste-v99
 
    캐시 전략
    - 프리캐시: 앱 셸(HTML·CSS·JS·매니페스트·아이콘·햇살 룸 배경) — 깔끔하고 가볍게
@@ -11,9 +11,9 @@
 */
 'use strict';
 
-const VERSION = 'taste-v98';
-const SHELL_CACHE = VERSION + '-shell'; // taste-v98-shell
-const IMG_CACHE = VERSION + '-img';     // taste-v98-img
+const VERSION = 'taste-v99';
+const SHELL_CACHE = VERSION + '-shell'; // taste-v99-shell
+const IMG_CACHE = VERSION + '-img';     // taste-v99-img
 const SUPABASE_HOST = 'ynelintrgvgrgdisbmfe.supabase.co';
 const NETWORK_TIMEOUT_MS = 4000;
 
@@ -33,6 +33,7 @@ const PRECACHE = [
   './tonight-set.js',
   './fashion3d.js',
   './tilt-physics.js',
+  './book-turn.js',
   './view-mode.js',
   './pwa.js',
   './manifest.webmanifest',
