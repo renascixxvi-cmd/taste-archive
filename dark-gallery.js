@@ -234,6 +234,7 @@
       <div class="dg-scene" id="dgScene">
         <div class="dg-stage3d" id="dgStage3d">
           <img class="dg-room-img" src="assets/room/nocturnal-room.webp" alt="야간 취향의 방" decoding="async" draggable="false">
+          <img class="dg-room-fg" src="assets/room/nocturnal-room.webp" alt="" aria-hidden="true" decoding="async" draggable="false">
           <div class="dg-screen-carry" id="dgScreenCarry" aria-hidden="true"></div>
           <div class="dg-ambient-lights" aria-hidden="true">
             <span class="dg-amb-beam"></span>
@@ -305,6 +306,17 @@
       <div class="dg-caption" id="dgCaption" aria-live="polite"></div>`;
 
     sceneEl = root.querySelector("#dgScene");
+    // portrait room panning: the far wall trails the finger slightly while the furniture in front
+    // moves with it, so a sideways swipe reads as turning your head inside the room
+    const panEl = root.querySelector("#dgPan");
+    let panRaf = 0;
+    if (panEl) panEl.addEventListener("scroll", () => {
+      if (panRaf) return;
+      panRaf = requestAnimationFrame(() => {
+        panRaf = 0;
+        sceneEl.style.setProperty("--pan-x", panEl.scrollLeft.toFixed(1) + "px");
+      });
+    }, { passive: true });
     stage3dEl = root.querySelector("#dgStage3d");
     dustCanvas = root.querySelector("#dgDust");
     captionEl = root.querySelector("#dgCaption");

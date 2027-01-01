@@ -3911,3 +3911,15 @@ html body.view-shelf #portraitHome{display:flex !important;flex-direction:column
   background:conic-gradient(from 24deg,transparent 0 6%,rgba(255,250,240,.12) 10%,transparent 15%,transparent 50%,rgba(255,250,240,.09) 58%,transparent 64%);
   -webkit-mask:radial-gradient(circle,transparent 0 17%,#000 18% 97%,transparent 98%);
           mask:radial-gradient(circle,transparent 0 17%,#000 18% 97%,transparent 98%)}
+
+/* ---- portrait room: depth while panning (2027-01-01) ----
+   back layer (wall) lags the swipe by ~3.5%; a feathered copy of the lower room (furniture) rides
+   with the finger on top. Taps follow the furniture layer. */
+.dg-room-fg{display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 64%;
+  pointer-events:none;user-select:none;filter:contrast(1.07) saturate(1.06) brightness(1.03);
+  -webkit-mask-image:linear-gradient(180deg,transparent 0%,transparent 50%,#000 74%);
+          mask-image:linear-gradient(180deg,transparent 0%,transparent 50%,#000 74%)}
+@media (orientation: portrait){
+  html body.view-room #darkGallery .dg-room-img{transform:translate3d(calc(var(--pan-x,0px) * .035),0,0) scale(1.06);will-change:transform}
+  html body.view-room #darkGallery .dg-room-fg{display:block;transform:scale(1.06)}
+}
