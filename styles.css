@@ -352,10 +352,10 @@ body.rotated .chrome,body.guide-on .chrome{padding-right:calc(var(--chrome-px) +
 @keyframes tmBookIn{
   0%,12%{opacity:0;transform:translate3d(-10%,2%,-70px) rotateX(4deg) rotateY(-72deg) scale(.82);animation-timing-function:cubic-bezier(.22,1,.36,1)}
   20%{opacity:1;transform:translate3d(-8%,1.4%,30px) rotateX(2.5deg) rotateY(-66deg) scale(.86);animation-timing-function:cubic-bezier(.3,.05,.3,1)}
-  38%{transform:translate3d(-2.5%,.4%,52px) rotateX(1deg) rotateY(-30deg) scale(.95);animation-timing-function:cubic-bezier(.3,.3,.2,1)}
-  52%{opacity:1;transform:translate3d(0,0,0) rotateX(0deg) rotateY(0deg) scale(1);animation-timing-function:cubic-bezier(.4,0,.4,1)}
-  78%{transform:translate3d(1.5%,-.6%,10px) rotateX(0deg) rotateY(-5deg) scale(1.018);animation-timing-function:cubic-bezier(.4,0,.6,1)}
-  100%{opacity:0;transform:translate3d(2%,-1.6%,34px) rotateX(0deg) rotateY(-7deg) scale(1.05)}
+  38%{transform:translate3d(-2.5%,.4%,52px) rotateX(7deg) rotateY(-30deg) scale(.95);animation-timing-function:cubic-bezier(.3,.3,.2,1)}
+  52%{opacity:1;transform:translate3d(0,0,0) rotateX(11deg) rotateY(0deg) scale(1);animation-timing-function:cubic-bezier(.4,0,.4,1)}
+  78%{transform:translate3d(1.5%,-.6%,10px) rotateX(11deg) rotateY(-5deg) scale(1.018);animation-timing-function:cubic-bezier(.4,0,.6,1)}
+  100%{opacity:0;transform:translate3d(2%,-1.6%,34px) rotateX(11deg) rotateY(-7deg) scale(1.05)}
 }
 #room[data-cat="book"].zooming .tmb-hinge{animation:tmBookOpen 1.6s linear both}
 @keyframes tmBookOpen{
@@ -3864,3 +3864,50 @@ html body.view-shelf #portraitHome{display:flex !important;flex-direction:column
   .tm-door{animation:none !important}
   .tm-wardrobe-back,.tm-wardrobe-doors{display:none}
 }
+
+/* ---- BOOKS entry, more real (2027-01-01): the book lies back a little like on a desk, three leaves
+   turn one after another with a slight curve, and a soft cast shadow follows the opening cover ---- */
+.tmb-back,.tmb-pages,.tmb-fore,.tmb-endpaper,.tmb-gutter,.tmb-hinge,.tmb-shadow{position:absolute}
+.tmb-leaf2,.tmb-leaf3{opacity:0}
+.tmb-leaf2{transform:translateZ(-1.1px)}
+.tmb-leaf3{transform:translateZ(-1.6px)}
+#room[data-cat="book"].zooming .tmb-leaf2{animation:tmBookLeaf2 1.6s linear both}
+#room[data-cat="book"].zooming .tmb-leaf3{animation:tmBookLeaf3 1.6s linear both}
+@keyframes tmBookLeaf2{
+  0%,62%{opacity:0;transform:translateZ(-1.1px) rotateY(0deg) skewY(0deg);animation-timing-function:ease-out}
+  66%{opacity:1;transform:translateZ(-1.1px) rotateY(-5deg) skewY(-.8deg);animation-timing-function:cubic-bezier(.4,.05,.3,1)}
+  82%{transform:translateZ(-1.1px) rotateY(-62deg) skewY(-2.6deg);animation-timing-function:cubic-bezier(.3,.4,.3,1)}
+  96%,100%{opacity:1;transform:translateZ(-2.4px) rotateY(-96deg) skewY(-.4deg)}}
+@keyframes tmBookLeaf3{
+  0%,72%{opacity:0;transform:translateZ(-1.6px) rotateY(0deg) skewY(0deg);animation-timing-function:ease-out}
+  76%{opacity:1;transform:translateZ(-1.6px) rotateY(-4deg) skewY(-.8deg);animation-timing-function:cubic-bezier(.4,.05,.3,1)}
+  100%{opacity:1;transform:translateZ(-1.6px) rotateY(-66deg) skewY(-2.8deg)}}
+.tmb-shadow{left:-6%;right:-34%;bottom:-9%;height:16%;border-radius:50%;transform:translateZ(-14px);
+  background:radial-gradient(ellipse 50% 50% at 46% 50%,rgba(0,0,0,.55) 0%,rgba(0,0,0,.22) 52%,transparent 74%);
+  filter:blur(6px);opacity:0}
+#room[data-cat="book"].zooming .tmb-shadow{animation:tmBookShadow 1.6s linear both}
+@keyframes tmBookShadow{0%,14%{opacity:0;transform:translateZ(-14px) scaleX(.7)}40%{opacity:.8;transform:translateZ(-14px) scaleX(.9)}
+  88%{opacity:.9;transform:translateZ(-14px) translateX(-14%) scaleX(1.35)}100%{opacity:0;transform:translateZ(-14px) translateX(-16%) scaleX(1.4)}}
+
+/* ---- MUSIC entry in 3D (2027-01-01): camera rises over the turntable, the record slides out of the
+   sleeve onto a platter, picks up speed; the groove highlight stays put while the record turns ---- */
+.tm-music{perspective:1150px;perspective-origin:50% 30%}
+.tm-lp-set{transform-style:preserve-3d}
+@keyframes tmLpSet{
+  0%,10%{opacity:0;transform:translate3d(0,10%,0) rotateX(8deg) scale(.84);animation-timing-function:cubic-bezier(.22,1,.36,1)}
+  22%{opacity:1;transform:translate3d(0,0,0) rotateX(12deg) scale(1);animation-timing-function:cubic-bezier(.45,0,.25,1)}
+  66%{opacity:1;transform:translate3d(-8%,4%,0) rotateX(48deg) scale(1.02);animation-timing-function:cubic-bezier(.3,0,.3,1)}
+  88%{opacity:1;transform:translate3d(-10%,4%,0) rotateX(54deg) scale(1.06);animation-timing-function:cubic-bezier(.4,0,.6,1)}
+  100%{opacity:0;transform:translate3d(-11%,3%,0) rotateX(56deg) scale(1.1)}
+}
+.tm-lp-set::before{content:"";position:absolute;left:62%;top:-5%;width:100%;height:100%;border-radius:50%;z-index:0;opacity:0;
+  transform:scale(1.1);
+  background:radial-gradient(circle,#191816 0 64%,#34312c 64.5% 66%,#111010 66.5% 100%);
+  box-shadow:0 26px 60px rgba(0,0,0,.65),inset 0 0 0 1px rgba(255,248,236,.06),0 3px 0 #0b0a09}
+#room[data-cat="music"].zooming .tm-lp-set::before{animation:tmPlatter 1.15s linear both}
+@keyframes tmPlatter{0%,26%{opacity:0}46%,100%{opacity:1}}
+.tm-lp-disc{box-shadow:0 2px 0 #050505,0 18px 44px rgba(0,0,0,.70),inset 0 0 0 1px rgba(236,231,221,.10)}
+.tm-lp-disc::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;z-index:2;
+  background:conic-gradient(from 24deg,transparent 0 6%,rgba(255,250,240,.12) 10%,transparent 15%,transparent 50%,rgba(255,250,240,.09) 58%,transparent 64%);
+  -webkit-mask:radial-gradient(circle,transparent 0 17%,#000 18% 97%,transparent 98%);
+          mask:radial-gradient(circle,transparent 0 17%,#000 18% 97%,transparent 98%)}
