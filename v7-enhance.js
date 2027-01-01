@@ -711,6 +711,14 @@
     renderOutfits();
   }
 
+  /* the canvas can change size (rotation, the larger full-screen board): re-place the pieces,
+     whose offsets are stored as % of the board, so saved outfits keep their proportions */
+  let studioResizeRaf = 0;
+  window.addEventListener("resize", () => {
+    if (!studio.open || studioResizeRaf) return;
+    studioResizeRaf = requestAnimationFrame(() => { studioResizeRaf = 0; if (studio.open) renderStudioFigure(); });
+  }, { passive: true });
+
   function openStudio() {
     buildStudio();
     closeFashionPanel();
